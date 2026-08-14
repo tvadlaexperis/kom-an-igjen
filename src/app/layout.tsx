@@ -26,15 +26,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Hopp til innhold
         </a>
         <Providers>
-          <div className="fixed top-4 left-4 z-40">
-            <NavMenu />
-          </div>
-          <div className="fixed top-3 left-1/2 z-30 -translate-x-1/2">
-            <Logo />
-          </div>
-          <div className="fixed top-4 right-4 z-40">
-            <ThemeToggle />
-          </div>
+          <header className="fixed inset-x-0 top-0 z-40 bg-background">
+            <div className="mx-auto flex w-full max-w-md items-center justify-between px-4 py-2.5">
+              <NavMenu />
+              <Logo />
+              <ThemeToggle />
+            </div>
+          </header>
           {children}
         </Providers>
       </body>
