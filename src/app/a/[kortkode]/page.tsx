@@ -51,7 +51,7 @@ export default async function ArrangorSide({ params }: Props) {
   });
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-16">
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16">
       <p className="rounded-xl bg-primary/10 px-4 py-3 text-xs font-medium text-primary" role="note">
         Arrangørsiden simulerer admintilgang foreløpig — ekte passordbeskyttelse kommer senere.
       </p>

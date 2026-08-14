@@ -42,12 +42,12 @@ export function DateTimeField({
     >
       <Label className="text-sm font-medium text-foreground/80">{label}</Label>
       <Group
-        className={`flex items-center justify-between gap-2 rounded-xl ${bg} px-4 py-3 text-base data-focus-within:outline-2 data-focus-within:outline-primary`}
+        className={`flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl ${bg} px-4 py-3 text-base data-focus-within:outline-2 data-focus-within:outline-primary`}
       >
-        <DateInput className="flex">
+        <DateInput className="flex flex-1 flex-wrap">
           {(segment) => <DateSegment segment={segment} className={segmentClass} />}
         </DateInput>
-        <Button className="shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
+        <Button className="ml-auto shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
           Velg
         </Button>
       </Group>
