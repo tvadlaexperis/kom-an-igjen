@@ -1,0 +1,94 @@
+"use client";
+
+import {
+  Button,
+  Calendar,
+  CalendarCell,
+  CalendarGrid,
+  CalendarGridBody,
+  CalendarGridHeader,
+  CalendarHeaderCell,
+  DateInput,
+  DatePicker,
+  DateSegment,
+  Dialog,
+  Group,
+  Heading,
+  Label,
+  Popover,
+} from "react-aria-components";
+
+const segmentClass =
+  "px-0.5 tabular-nums outline-none rounded focus:bg-primary focus:text-primary-foreground";
+
+export function DateTimeField({
+  name,
+  label,
+  required,
+  bg = "bg-background",
+}: {
+  name: string;
+  label: string;
+  required?: boolean;
+  bg?: "bg-background" | "bg-surface";
+}) {
+  return (
+    <DatePicker
+      name={name}
+      granularity="minute"
+      hourCycle={24}
+      isRequired={required}
+      className="flex flex-col gap-1.5"
+    >
+      <Label className="text-sm font-medium text-foreground/80">{label}</Label>
+      <Group
+        className={`flex items-center justify-between gap-2 rounded-xl ${bg} px-4 py-3 text-base data-focus-within:outline-2 data-focus-within:outline-primary`}
+      >
+        <DateInput className="flex">
+          {(segment) => <DateSegment segment={segment} className={segmentClass} />}
+        </DateInput>
+        <Button className="shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
+          Velg
+        </Button>
+      </Group>
+      <Popover className="entering:animate-in entering:fade-in entering:zoom-in-95 exiting:animate-out exiting:fade-out exiting:zoom-out-95 rounded-2xl bg-surface p-4 shadow-lg">
+        <Dialog className="outline-none">
+          <Calendar>
+            <header className="mb-3 flex items-center justify-between">
+              <Button
+                slot="previous"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-lg data-[hovered]:bg-primary/10"
+              >
+                ‹
+              </Button>
+              <Heading className="text-sm font-semibold" />
+              <Button
+                slot="next"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-lg data-[hovered]:bg-primary/10"
+              >
+                ›
+              </Button>
+            </header>
+            <CalendarGrid className="border-collapse">
+              <CalendarGridHeader>
+                {(day) => (
+                  <CalendarHeaderCell className="pb-2 text-xs font-medium text-foreground/40">
+                    {day}
+                  </CalendarHeaderCell>
+                )}
+              </CalendarGridHeader>
+              <CalendarGridBody>
+                {(date) => (
+                  <CalendarCell
+                    date={date}
+                    className="h-9 w-9 cursor-pointer rounded-full text-center text-sm leading-9 outline-none data-[hovered]:bg-primary/10 data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-primary-foreground data-[outside-month]:text-foreground/30 data-[unavailable]:line-through"
+                  />
+                )}
+              </CalendarGridBody>
+            </CalendarGrid>
+          </Calendar>
+        </Dialog>
+      </Popover>
+    </DatePicker>
+  );
+}

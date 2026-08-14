@@ -8,6 +8,12 @@ import { hashPassord } from "@/lib/password";
 
 export type OpprettArrangementState = { error?: string };
 
+function parseDato(raw: string): Date | null {
+  if (!raw) return null;
+  const dato = new Date(raw);
+  return Number.isNaN(dato.getTime()) ? null : dato;
+}
+
 export async function opprettArrangement(
   _prevState: OpprettArrangementState,
   formData: FormData,
@@ -21,14 +27,16 @@ export async function opprettArrangement(
     return { error: "Fyll ut tittel, tidspunkt, sted og et adminpassord (minst 4 tegn)." };
   }
 
-  const tidspunkt = new Date(tidspunktRaw);
-  if (Number.isNaN(tidspunkt.getTime())) {
+  const tidspunkt = parseDato(tidspunktRaw);
+  if (!tidspunkt) {
     return { error: "Ugyldig tidspunkt." };
   }
+  const sluttTidspunkt = parseDato(String(formData.get("sluttTidspunkt") ?? ""));
 
   const delarrangementNavn = formData.getAll("delarrangementNavn").map(String);
   const delarrangementTidspunkt = formData.getAll("delarrangementTidspunkt").map(String);
-  const delarrangementMiddag = formData.getAll("delarrangementMiddag").map(String);
+  const delarrangementSluttTidspunkt = formData.getAll("delarrangementSluttTidspunkt").map(String);
+  const delarrangementSted = formData.getAll("delarrangementSted").map(String);
 
   const gjester = String(formData.get("gjester") ?? "")
     .split("\n")
@@ -36,9 +44,9 @@ export async function opprettArrangement(
     .filter(Boolean)
     .map((line) => {
       const [navn, epost] = line.split(",").map((s) => s.trim());
-      return { navn, epost };
+      return { navn, epost: epost || null };
     })
-    .filter((g) => g.navn && g.epost);
+    .filter((g) => g.navn);
 
   const arrangementId = nyId();
   const kortkode = nyKortkode();
@@ -49,6 +57,7 @@ export async function opprettArrangement(
       kortkode,
       tittel,
       tidspunkt,
+      sluttTidspunkt,
       stedNavn,
       adminPassordHash: await hashPassord(adminPassord),
     });
@@ -56,8 +65,9 @@ export async function opprettArrangement(
     const delarrangementRader = delarrangementNavn
       .map((navn, i) => ({
         navn: navn.trim(),
-        tidspunktRaw: delarrangementTidspunkt[i] || tidspunktRaw,
-        middag: delarrangementMiddag[i] === "on",
+        tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
+        sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
+        stedNavn: delarrangementSted[i]?.trim() || null,
       }))
       .filter((rad) => rad.navn);
 
@@ -67,8 +77,9 @@ export async function opprettArrangement(
           id: nyId(),
           arrangementId,
           navn: rad.navn,
-          tidspunkt: new Date(rad.tidspunktRaw),
-          tilbyrMiddag: rad.middag,
+          tidspunkt: rad.tidspunkt,
+          sluttTidspunkt: rad.sluttTidspunkt,
+          stedNavn: rad.stedNavn,
         })),
       );
     }

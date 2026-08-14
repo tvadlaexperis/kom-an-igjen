@@ -3,6 +3,7 @@ CREATE TABLE `arrangementer` (
 	`kortkode` text NOT NULL,
 	`tittel` text NOT NULL,
 	`tidspunkt` integer NOT NULL,
+	`slutt_tidspunkt` integer,
 	`sted_navn` text NOT NULL,
 	`sted_lat` real,
 	`sted_lng` real,
@@ -16,10 +17,10 @@ CREATE TABLE `delarrangementer` (
 	`arrangement_id` text NOT NULL,
 	`navn` text NOT NULL,
 	`tidspunkt` integer NOT NULL,
+	`slutt_tidspunkt` integer,
 	`sted_navn` text,
 	`sted_lat` real,
 	`sted_lng` real,
-	`tilbyr_middag` integer DEFAULT false NOT NULL,
 	FOREIGN KEY (`arrangement_id`) REFERENCES `arrangementer`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
@@ -27,7 +28,7 @@ CREATE TABLE `personer` (
 	`id` text PRIMARY KEY NOT NULL,
 	`arrangement_id` text NOT NULL,
 	`navn` text NOT NULL,
-	`epost` text NOT NULL,
+	`epost` text,
 	`telefon` text,
 	`allergier` text DEFAULT '[]' NOT NULL,
 	`verified` integer DEFAULT true NOT NULL,
@@ -43,7 +44,6 @@ CREATE TABLE `svar` (
 	`person_id` text NOT NULL,
 	`delarrangement_id` text NOT NULL,
 	`status` text NOT NULL,
-	`vil_ha_middag` integer,
 	FOREIGN KEY (`person_id`) REFERENCES `personer`(`id`) ON UPDATE no action ON DELETE cascade,
 	FOREIGN KEY (`delarrangement_id`) REFERENCES `delarrangementer`(`id`) ON UPDATE no action ON DELETE cascade
 );

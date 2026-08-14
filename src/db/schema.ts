@@ -9,6 +9,7 @@ export const arrangementer = sqliteTable("arrangementer", {
   kortkode: text("kortkode").notNull().unique(),
   tittel: text("tittel").notNull(),
   tidspunkt: integer("tidspunkt", { mode: "timestamp" }).notNull(),
+  sluttTidspunkt: integer("slutt_tidspunkt", { mode: "timestamp" }),
   stedNavn: text("sted_navn").notNull(),
   stedLat: real("sted_lat"),
   stedLng: real("sted_lng"),
@@ -25,10 +26,10 @@ export const delarrangementer = sqliteTable("delarrangementer", {
     .references(() => arrangementer.id, { onDelete: "cascade" }),
   navn: text("navn").notNull(),
   tidspunkt: integer("tidspunkt", { mode: "timestamp" }).notNull(),
+  sluttTidspunkt: integer("slutt_tidspunkt", { mode: "timestamp" }),
   stedNavn: text("sted_navn"),
   stedLat: real("sted_lat"),
   stedLng: real("sted_lng"),
-  tilbyrMiddag: integer("tilbyr_middag", { mode: "boolean" }).notNull().default(false),
 });
 
 export const personer = sqliteTable(
@@ -39,7 +40,7 @@ export const personer = sqliteTable(
       .notNull()
       .references(() => arrangementer.id, { onDelete: "cascade" }),
     navn: text("navn").notNull(),
-    epost: text("epost").notNull(),
+    epost: text("epost"),
     telefon: text("telefon"),
     allergier: text("allergier", { mode: "json" }).$type<string[]>().notNull().default([]),
     verified: integer("verified", { mode: "boolean" }).notNull().default(true),
@@ -65,7 +66,6 @@ export const svar = sqliteTable(
       .notNull()
       .references(() => delarrangementer.id, { onDelete: "cascade" }),
     status: text("status", { enum: svarStatus }).notNull(),
-    vilHaMiddag: integer("vil_ha_middag", { mode: "boolean" }),
   },
   (table) => [uniqueIndex("svar_person_delarrangement_idx").on(table.personId, table.delarrangementId)],
 );

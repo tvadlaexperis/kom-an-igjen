@@ -2,14 +2,15 @@
 
 import { useActionState, useId, useState } from "react";
 import { opprettArrangement, type OpprettArrangementState } from "@/app/opprett/actions";
+import { DateTimeField } from "@/components/DateTimeField";
 import { SubmitButton } from "@/components/SubmitButton";
 
 const inputClass =
-  "w-full rounded-xl border border-border bg-surface px-4 py-3 text-base text-foreground placeholder:text-foreground/40";
+  "w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40";
 const labelClass = "text-sm font-medium text-foreground/80";
-const cardClass = "rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-border";
+const cardClass = "rounded-2xl bg-surface p-5";
 
-type DelRad = { key: string; navn: string; tidspunkt: string; middag: boolean };
+type DelRad = { key: string };
 
 const initialState: OpprettArrangementState = {};
 
@@ -19,10 +20,7 @@ export function OpprettForm() {
   const formId = useId();
 
   function leggTilDelarrangement() {
-    setDelrader((rader) => [
-      ...rader,
-      { key: `${Date.now()}-${rader.length}`, navn: "", tidspunkt: "", middag: false },
-    ]);
+    setDelrader((rader) => [...rader, { key: `${Date.now()}-${rader.length}` }]);
   }
 
   function fjernDelarrangement(key: string) {
@@ -47,17 +45,9 @@ export function OpprettForm() {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${formId}-tidspunkt`} className={labelClass}>
-              Tidspunkt
-            </label>
-            <input
-              id={`${formId}-tidspunkt`}
-              name="tidspunkt"
-              type="datetime-local"
-              required
-              className={inputClass}
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <DateTimeField name="tidspunkt" label="Starter" required />
+            <DateTimeField name="sluttTidspunkt" label="Slutter (valgfritt)" />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -109,13 +99,14 @@ export function OpprettForm() {
 
         {delrader.length === 0 ? (
           <p className="mt-3 text-sm text-foreground/50">
-            Valgfritt — legg til f.eks. &quot;Innedag&quot; og &quot;Minigolf&quot; hvis
-            arrangementet har flere deler.
+            Valgfritt — legg til f.eks. &quot;Minigolf&quot; eller &quot;Middag&quot; som egne
+            delarrangementer hvis de har eget tidspunkt eller sted. Middag er ikke en
+            avkrysning — den legges til på samme måte som Minigolf.
           </p>
         ) : (
           <ul className="mt-4 flex flex-col gap-4">
             {delrader.map((rad, i) => (
-              <li key={rad.key} className="rounded-xl border border-border p-4">
+              <li key={rad.key} className="rounded-xl bg-background p-4">
                 <div className="flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-3">
                     <label htmlFor={`${formId}-del-${i}-navn`} className="sr-only">
@@ -126,8 +117,8 @@ export function OpprettForm() {
                       name="delarrangementNavn"
                       type="text"
                       required
-                      placeholder="Navn, f.eks. Minigolf"
-                      className={inputClass}
+                      placeholder="Navn, f.eks. Minigolf eller Middag"
+                      className={`${inputClass} bg-surface`}
                     />
                     <button
                       type="button"
@@ -138,23 +129,31 @@ export function OpprettForm() {
                       Fjern
                     </button>
                   </div>
-                  <label htmlFor={`${formId}-del-${i}-tid`} className="sr-only">
-                    Tidspunkt for delarrangement {i + 1}
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <DateTimeField
+                      name="delarrangementTidspunkt"
+                      label="Starter"
+                      required
+                      bg="bg-surface"
+                    />
+                    <DateTimeField
+                      name="delarrangementSluttTidspunkt"
+                      label="Slutter (valgfritt)"
+                      bg="bg-surface"
+                    />
+                  </div>
+
+                  <label htmlFor={`${formId}-del-${i}-sted`} className="sr-only">
+                    Sted for delarrangement {i + 1}
                   </label>
                   <input
-                    id={`${formId}-del-${i}-tid`}
-                    name="delarrangementTidspunkt"
-                    type="datetime-local"
-                    className={inputClass}
+                    id={`${formId}-del-${i}-sted`}
+                    name="delarrangementSted"
+                    type="text"
+                    placeholder="Sted (valgfritt — arver hovedarrangementets hvis tomt)"
+                    className={`${inputClass} bg-surface`}
                   />
-                  <label className="flex items-center gap-2 text-sm text-foreground/70">
-                    <input
-                      type="checkbox"
-                      name="delarrangementMiddag"
-                      className="h-5 w-5 rounded border-border accent-primary"
-                    />
-                    Tilbyr middag
-                  </label>
                 </div>
               </li>
             ))}
@@ -167,13 +166,14 @@ export function OpprettForm() {
           Gjesteliste
         </label>
         <p className="mt-1 text-xs text-foreground/50">
-          Én gjest per linje: <code>Navn, epost</code>
+          Ett navn per linje. E-post er valgfritt her — gjesten fyller inn resten selv når de
+          svarer: <code>Navn</code> eller <code>Navn, epost</code>
         </p>
         <textarea
           id={`${formId}-gjester`}
           name="gjester"
           rows={6}
-          placeholder={"Kari Nordmann, kari@firma.no\nOla Nordmann, ola@firma.no"}
+          placeholder={"Kari Nordmann\nOla Nordmann, ola@firma.no"}
           className={`${inputClass} mt-3 font-mono text-sm`}
         />
       </div>

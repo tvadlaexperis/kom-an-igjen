@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9a82a9b6-50f5-465b-8e16-ab3230130847",
+  "id": "33ef44c5-5a50-4f61-9608-435c34192b89",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "arrangementer": {
@@ -33,6 +33,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "slutt_tidspunkt": {
+          "name": "slutt_tidspunkt",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "sted_navn": {
@@ -117,6 +124,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "slutt_tidspunkt": {
+          "name": "slutt_tidspunkt",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "sted_navn": {
           "name": "sted_navn",
           "type": "text",
@@ -137,14 +151,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "tilbyr_middag": {
-          "name": "tilbyr_middag",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
         }
       },
       "indexes": {},
@@ -195,7 +201,7 @@
           "name": "epost",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "telefon": {
@@ -303,13 +309,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "vil_ha_middag": {
-          "name": "vil_ha_middag",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         }
       },

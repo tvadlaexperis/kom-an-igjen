@@ -22,13 +22,21 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #000000;
     --foreground: #f5f5f7;
     --surface: #1c1c1e;
     --primary: #0a84ff;
     --border: rgba(255, 255, 255, 0.12);
   }
+}
+
+:root[data-theme="dark"] {
+  --background: #000000;
+  --foreground: #f5f5f7;
+  --surface: #1c1c1e;
+  --primary: #0a84ff;
+  --border: rgba(255, 255, 255, 0.12);
 }
 
 body {

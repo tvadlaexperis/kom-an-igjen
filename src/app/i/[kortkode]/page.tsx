@@ -3,13 +3,21 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, delarrangementer } from "@/db/schema";
 
-const datoFormat = new Intl.DateTimeFormat("nb-NO", {
+const dagFormat = new Intl.DateTimeFormat("nb-NO", {
   weekday: "long",
   day: "numeric",
   month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
 });
+const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
+
+function formaterPeriode(start: Date, slutt: Date | null): string {
+  const startTekst = `${dagFormat.format(start)} kl. ${tidFormat.format(start)}`;
+  if (!slutt) return startTekst;
+
+  const sammeDag = start.toDateString() === slutt.toDateString();
+  if (sammeDag) return `${startTekst}–${tidFormat.format(slutt)}`;
+  return `${startTekst} – ${dagFormat.format(slutt)} kl. ${tidFormat.format(slutt)}`;
+}
 
 type Props = { params: Promise<{ kortkode: string }>; searchParams: Promise<{ ny?: string }> };
 
@@ -60,21 +68,25 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
 
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{arrangement.tittel}</h1>
-        <p className="text-sm text-foreground/60">{datoFormat.format(arrangement.tidspunkt)}</p>
+        <p className="text-sm text-foreground/60">
+          {formaterPeriode(arrangement.tidspunkt, arrangement.sluttTidspunkt)}
+        </p>
         <p className="text-sm text-foreground/60">{arrangement.stedNavn}</p>
       </header>
 
       {deler.length > 0 && (
-        <section aria-labelledby="deler-heading" className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-border">
+        <section aria-labelledby="deler-heading" className="rounded-2xl bg-surface p-5">
           <h2 id="deler-heading" className="text-base font-semibold">
             Delarrangementer
           </h2>
           <ul className="mt-3 flex flex-col gap-3">
             {deler.map((del) => (
-              <li key={del.id} className="rounded-xl border border-border p-3">
+              <li key={del.id} className="rounded-xl bg-background p-3">
                 <p className="font-medium">{del.navn}</p>
-                <p className="text-sm text-foreground/60">{datoFormat.format(del.tidspunkt)}</p>
-                {del.tilbyrMiddag && <p className="text-sm text-foreground/60">Middag tilbys</p>}
+                <p className="text-sm text-foreground/60">
+                  {formaterPeriode(del.tidspunkt, del.sluttTidspunkt)}
+                </p>
+                {del.stedNavn && <p className="text-sm text-foreground/60">{del.stedNavn}</p>}
               </li>
             ))}
           </ul>
