@@ -19,7 +19,7 @@ export default function Home() {
 
       <Link
         href="/opprett"
-        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground shadow-sm transition-opacity active:opacity-80 sm:w-auto"
+        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-opacity active:opacity-80 sm:w-auto"
       >
         Lag arrangement
       </Link>

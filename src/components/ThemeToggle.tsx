@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { IconMoon, IconSun, IconSystem } from "@/components/icons";
 
 type Tema = "system" | "lys" | "mork";
 
@@ -30,7 +31,7 @@ function getServerSnapshot(): Tema {
   return "system";
 }
 
-const ikon: Record<Tema, string> = { system: "💻", lys: "☀️", mork: "🌙" };
+const ikon: Record<Tema, typeof IconSystem> = { system: IconSystem, lys: IconSun, mork: IconMoon };
 const etikett: Record<Tema, string> = {
   system: "Følger systeminnstilling",
   lys: "Lyst tema",
@@ -39,6 +40,7 @@ const etikett: Record<Tema, string> = {
 
 export function ThemeToggle() {
   const tema = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const Ikon = ikon[tema];
 
   function bytt() {
     const neste = rekkefolge[(rekkefolge.indexOf(tema) + 1) % rekkefolge.length];
@@ -53,9 +55,9 @@ export function ThemeToggle() {
       onClick={bytt}
       aria-label={`Tema: ${etikett[tema]}. Trykk for å bytte.`}
       title={etikett[tema]}
-      className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-lg"
+      className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-foreground"
     >
-      <span aria-hidden="true">{ikon[tema]}</span>
+      <Ikon />
     </button>
   );
 }

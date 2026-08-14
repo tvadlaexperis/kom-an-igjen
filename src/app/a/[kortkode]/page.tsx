@@ -1,0 +1,168 @@
+import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { db } from "@/db";
+import { arrangementer, delarrangementer, personer, svar, svarStatus } from "@/db/schema";
+import { KopierTekstboks } from "@/components/KopierTekstboks";
+import { lagInvitasjonstekster } from "@/lib/invitasjonstekst";
+import { godkjennPerson } from "./actions";
+
+const cardClass = "rounded-2xl bg-surface p-5";
+
+type Props = { params: Promise<{ kortkode: string }> };
+
+export default async function ArrangorSide({ params }: Props) {
+  const { kortkode } = await params;
+
+  const rader = await db
+    .select()
+    .from(arrangementer)
+    .where(eq(arrangementer.kortkode, kortkode))
+    .limit(1);
+  const arrangement = rader[0];
+  if (!arrangement) notFound();
+
+  const [deler, gjester, alleSvar] = await Promise.all([
+    db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
+    db.select().from(personer).where(eq(personer.arrangementId, arrangement.id)),
+    db
+      .select({ personId: svar.personId, delarrangementId: svar.delarrangementId, status: svar.status })
+      .from(svar)
+      .innerJoin(personer, eq(svar.personId, personer.id))
+      .where(eq(personer.arrangementId, arrangement.id)),
+  ]);
+
+  const godkjenteGjester = gjester.filter((g) => g.verified);
+  const ventendeGjester = gjester.filter((g) => !g.verified);
+  const allergier = godkjenteGjester
+    .flatMap((g) => g.allergier.map((a) => ({ navn: g.navn, allergi: a })))
+    .filter((a) => a.allergi.trim());
+
+  const host = (await headers()).get("host");
+  const protokoll = host?.startsWith("localhost") ? "http" : "https";
+  const lenke = `${protokoll}://${host}/i/${kortkode}`;
+
+  const { epost, sms } = lagInvitasjonstekster({
+    tittel: arrangement.tittel,
+    stedNavn: arrangement.stedNavn,
+    lenke,
+    periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
+    delarrangementNavn: deler.map((d) => d.navn),
+  });
+
+  return (
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-16">
+      <p className="rounded-xl bg-primary/10 px-4 py-3 text-xs font-medium text-primary" role="note">
+        Arrangørsiden simulerer admintilgang foreløpig — ekte passordbeskyttelse kommer senere.
+      </p>
+
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{arrangement.tittel}</h1>
+        <p className="text-sm text-foreground/60">Arrangørside</p>
+      </header>
+
+      <section aria-labelledby="tekst-heading" className={cardClass}>
+        <h2 id="tekst-heading" className="text-base font-semibold">
+          Invitasjonstekst
+        </h2>
+        <div className="mt-4 flex flex-col gap-5">
+          <KopierTekstboks label="E-post" tekst={epost} />
+          <KopierTekstboks label="SMS" tekst={sms} />
+        </div>
+      </section>
+
+      {ventendeGjester.length > 0 && (
+        <section aria-labelledby="kø-heading" className={cardClass}>
+          <h2 id="kø-heading" className="text-base font-semibold">
+            Godkjenningskø
+          </h2>
+          <ul className="mt-3 flex flex-col gap-2">
+            {ventendeGjester.map((gjest) => (
+              <li
+                key={gjest.id}
+                className="flex items-center justify-between gap-3 rounded-xl bg-background p-3"
+              >
+                <div>
+                  <p className="font-medium">{gjest.navn}</p>
+                  {gjest.epost && <p className="text-sm text-foreground/60">{gjest.epost}</p>}
+                </div>
+                <form action={godkjennPerson.bind(null, kortkode, gjest.id)}>
+                  <button
+                    type="submit"
+                    className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                  >
+                    Godkjenn
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="gjeste-heading" className={cardClass}>
+        <h2 id="gjeste-heading" className="text-base font-semibold">
+          Gjesteliste ({godkjenteGjester.length})
+        </h2>
+        {godkjenteGjester.length === 0 ? (
+          <p className="mt-3 text-sm text-foreground/50">Ingen gjester lagt til ennå.</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-2">
+            {godkjenteGjester.map((gjest) => (
+              <li key={gjest.id} className="rounded-xl bg-background p-3">
+                <p className="font-medium">{gjest.navn}</p>
+                <p className="text-sm text-foreground/60">
+                  {gjest.epost ?? "Ingen e-post registrert ennå"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="opptelling-heading" className={cardClass}>
+        <h2 id="opptelling-heading" className="text-base font-semibold">
+          Opptelling per delarrangement
+        </h2>
+        {deler.length === 0 ? (
+          <p className="mt-3 text-sm text-foreground/50">
+            Ingen delarrangementer — opptelling gjelder hovedarrangementet når RSVP-flyten er på plass.
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-3">
+            {deler.map((del) => {
+              const delSvar = alleSvar.filter((s) => s.delarrangementId === del.id);
+              return (
+                <li key={del.id} className="rounded-xl bg-background p-3">
+                  <p className="font-medium">{del.navn}</p>
+                  <p className="mt-1 text-sm text-foreground/60">
+                    {svarStatus
+                      .map((status) => `${status}: ${delSvar.filter((s) => s.status === status).length}`)
+                      .join(" · ")}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="allergi-heading" className={cardClass}>
+        <h2 id="allergi-heading" className="text-base font-semibold">
+          Allergier
+        </h2>
+        {allergier.length === 0 ? (
+          <p className="mt-3 text-sm text-foreground/50">Ingen registrerte allergier ennå.</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-2">
+            {allergier.map((a, i) => (
+              <li key={i} className="rounded-xl bg-background p-3 text-sm">
+                <span className="font-medium">{a.navn}:</span> {a.allergi}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

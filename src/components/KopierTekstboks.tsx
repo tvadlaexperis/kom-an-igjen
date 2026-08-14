@@ -1,0 +1,34 @@
+"use client";
+
+import { useState } from "react";
+
+export function KopierTekstboks({ label, tekst }: { label: string; tekst: string }) {
+  const [kopiert, setKopiert] = useState(false);
+
+  async function kopier() {
+    await navigator.clipboard.writeText(tekst);
+    setKopiert(true);
+    setTimeout(() => setKopiert(false), 2000);
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-medium text-foreground/80">{label}</h3>
+        <button
+          type="button"
+          onClick={kopier}
+          className="rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary"
+        >
+          {kopiert ? "Kopiert!" : "Kopier"}
+        </button>
+      </div>
+      <p aria-live="polite" className="sr-only">
+        {kopiert ? "Teksten er kopiert til utklippstavlen" : ""}
+      </p>
+      <pre className="whitespace-pre-wrap rounded-xl bg-background p-4 font-sans text-sm text-foreground/80">
+        {tekst}
+      </pre>
+    </div>
+  );
+}

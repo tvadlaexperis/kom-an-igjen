@@ -50,6 +50,7 @@ Font: systemfont-stack (-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, H
 Hjørneradius: alt rundet — rounded-2xl på kort/tiles, rounded-full på primærknapper (iOS-pill-stil)
 Skygger/borders: INGEN. Flate kort — kontrast mellom nøstede flater lages med bakgrunnsfarge (--background vs --surface), ikke border eller shadow. Unntak: flytende overlays (kalender-popover) kan ha shadow-lg siden de må lese som løsrevet fra siden. Eksplisitt valgt bort fra glassmorphism/blur — "Apple er veldig glass nå, det er ikke så fint" (bruker, 2026-08-14).
 Signature-detalj: primærhandling er alltid én stor, tommel-vennlig pill-knapp nederst/i fokus — aldri flere konkurrerende CTA-er på samme skjerm
+Ikoner: ALDRI emoji i UI eller generert tekst — egne linje-SVG-er i src/components/icons.tsx (stroke, currentColor, SF Symbols-aktig stil). "aldri emojis, hallo! skal være en proff app" (bruker, 2026-08-14).
 
 Decisions
 2026-08-14: Next.js 16 (ikke 14 som opprinnelig brief sa) — nyeste stable major, jf. global "alltid nyeste stable major"-regel. React 19.2.8.
@@ -61,6 +62,8 @@ Decisions
 2026-08-14: E-post er valgfritt når admin legger inn gjesteliste. Gjesten fyller inn resten (e-post, telefon, allergier) selv når de svarer på invitasjonen første gang → blir verified. Mangler admin en gjest i lista kan de melde seg på selv (unverified) til admin godkjenner/purrer.
 2026-08-14: Delarrangement har eget valgfritt stedNavn-felt (arver arrangementets sted hvis tomt). Nominatim-autocomplete på adressefelt vurdert lav innsats, men ikke bygget ennå — kart-rute mellom arrangement/delarrangement krever egen routing-engine, utsatt.
 2026-08-14: Blåfarge/logo trenger videre arbeid — eksplisitt utsatt av bruker ("det kan vi ta på sikt").
+2026-08-14: Arrangørside (/a/[kortkode]) bygget med SIMULERT admintilgang — ingen passordsjekk/cookie-gate ennå, per eksplisitt brukerønske om å bygge ut UI-en først. Ekte auth (passord → http-only cookie, jf. tech stack over) er ikke fjernet fra planen, bare utsatt. Inneholder invitasjonstekst-generator (e-post/SMS, kopier-knapp), godkjenningskø for uverifiserte gjester, gjesteliste, opptelling per delarrangement (tom inntil RSVP-spørreskjemaet finnes) og allergioversikt.
+2026-08-14: Hamburgermeny (NavMenu) lagt til øverst til venstre for navigasjon (Forside/Lag arrangement), speiler ThemeToggle øverst til høyre.
 2026-08-14 (foreslått, IKKE startet): "Gruppe"-entitet foreslått av bruker — man oppretter først en gruppe (f.eks. "Experis Bergen") med egne admins, admins blir automatisk event-admin for arrangementer i gruppen, og gruppen får sin egen adminside. Dette bryter med v1-scopet under ("ikke en stor flerbrukerplattform i v1") og er en arkitekturendring (auth/roller over Arrangement). Anbefaling: ferdigstill nåværende bruker-synlige flyt (RSVP-spørreskjema + arrangørside) først, ta Gruppe som egen bevisst greenfield-beslutning etterpå — ikke bygg det underveis i annet arbeid.
 
 Oppstart — foreslått rekkefølge

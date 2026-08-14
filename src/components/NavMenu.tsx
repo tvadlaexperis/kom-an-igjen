@@ -1,0 +1,68 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { IconClose, IconMenu } from "@/components/icons";
+
+const lenker = [
+  { href: "/", label: "Forside" },
+  { href: "/opprett", label: "Lag arrangement" },
+];
+
+export function NavMenu() {
+  const [apen, setApen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!apen) return;
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setApen(false);
+    }
+    function onClickOutside(e: MouseEvent) {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+        setApen(false);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
+  }, [apen]);
+
+  return (
+    <div ref={panelRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setApen((v) => !v)}
+        aria-expanded={apen}
+        aria-controls="hovednavigasjon"
+        aria-label={apen ? "Lukk meny" : "Åpne meny"}
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-foreground"
+      >
+        {apen ? <IconClose /> : <IconMenu />}
+      </button>
+
+      {apen && (
+        <nav
+          id="hovednavigasjon"
+          aria-label="Hovednavigasjon"
+          className="absolute top-13 left-0 flex w-48 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg"
+        >
+          {lenker.map((lenke) => (
+            <Link
+              key={lenke.href}
+              href={lenke.href}
+              onClick={() => setApen(false)}
+              className="rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-primary hover:bg-background"
+            >
+              {lenke.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}

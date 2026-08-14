@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, delarrangementer } from "@/db/schema";
@@ -61,9 +62,14 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
       {ny === "1" && (
-        <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary" role="status">
-          Arrangementet er opprettet! Lenken under er klar til å deles.
-        </p>
+        <div className="flex flex-col gap-2 rounded-xl bg-primary/10 px-4 py-3" role="status">
+          <p className="text-sm font-medium text-primary">
+            Arrangementet er opprettet! Lenken under er klar til å deles.
+          </p>
+          <Link href={`/a/${kortkode}`} className="text-sm font-medium text-primary underline">
+            Gå til arrangørsiden →
+          </Link>
+        </div>
       )}
 
       <header className="flex flex-col gap-2">
