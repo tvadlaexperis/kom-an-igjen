@@ -21,9 +21,9 @@ Datamodell
 
 Se eInvitt-plan.md for full modell. Kort:
 
-Arrangement: id, kortkode, tittel, tidspunkt, sted, adminpassord
-Delarrangement: id, arrangementId, navn, tidspunkt, sted (valgfritt, arver arrangementets), tilbyrMiddag
-Person: id, navn, epost (nøkkel), telefon (valgfritt), allergier[], verified (bool), svar[] (per delarrangement: status ja/nei/kanskje + vilHaMiddag), kommentar, opprettet, sistOppdatert
+Arrangement: id, kortkode, tittel, tidspunkt, sluttTidspunkt (valgfritt), sted, adminpassord
+Delarrangement: id, arrangementId, navn, tidspunkt, sluttTidspunkt (valgfritt), sted (valgfritt, arver arrangementets). Middag er IKKE et eget felt — den legges til som et vanlig delarrangement (samme UX som f.eks. "Minigolf").
+Person: id, navn, epost (valgfritt ved admin-registrering — gjesten fyller inn selv når de svarer, da blir de verified), telefon (valgfritt), allergier[], verified (bool), svar[] (per delarrangement: status ja/nei/kanskje), kommentar, opprettet, sistOppdatert
 Sider
 Forside — "Lag arrangement"
 Opprett arrangement (admin) — tittel/tid/sted, delarrangementer, gjesteliste
@@ -48,12 +48,20 @@ Design-brief (v1)
 Primærfarge: iOS system blue #007AFF (lys), #0A84FF (mørk modus) — én tydelig aksent, resten er lys/mørk gråskala
 Font: systemfont-stack (-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif) — ingen eksterne fonter lastes inn
 Hjørneradius: alt rundet — rounded-2xl på kort/tiles, rounded-full på primærknapper (iOS-pill-stil)
-Skygger: myke, lave (shadow-sm/shadow-md, aldri harde/skarpe skygger)
+Skygger/borders: INGEN. Flate kort — kontrast mellom nøstede flater lages med bakgrunnsfarge (--background vs --surface), ikke border eller shadow. Unntak: flytende overlays (kalender-popover) kan ha shadow-lg siden de må lese som løsrevet fra siden. Eksplisitt valgt bort fra glassmorphism/blur — "Apple er veldig glass nå, det er ikke så fint" (bruker, 2026-08-14).
 Signature-detalj: primærhandling er alltid én stor, tommel-vennlig pill-knapp nederst/i fokus — aldri flere konkurrerende CTA-er på samme skjerm
 
 Decisions
 2026-08-14: Next.js 16 (ikke 14 som opprinnelig brief sa) — nyeste stable major, jf. global "alltid nyeste stable major"-regel. React 19.2.8.
 2026-08-14: create-next-app sin --agents-md-funksjon overskrev claude.md med en AGENTS.md-stub ved scaffolding. Gjenopprettet fra kontekst. Husk å sjekke/committe claude.md FØR create-next-app kjøres i fremtidige prosjekter.
+2026-08-14: Middag modelleres som et vanlig delarrangement, ikke en tilbyrMiddag/vilHaMiddag-avkrysning. Fjernet fra skjema.
+2026-08-14: Native <input type="datetime-local"> byttet ut med egen DateTimeField (react-aria-components + I18nProvider locale="nb-NO") — native input kan ikke restyles og viser dato i OS/nettleser-locale, ikke norsk. Lagt til sluttTidspunkt på både arrangement og delarrangement.
+2026-08-14: Flatt design — borders/shadows fjernet til fordel for bakgrunnsfarge-kontrast. Se design-brief over.
+2026-08-14: 3-delt tema-bryter (system/lys/mørk) lagt til, ikke bare automatisk OS-følging.
+2026-08-14: E-post er valgfritt når admin legger inn gjesteliste. Gjesten fyller inn resten (e-post, telefon, allergier) selv når de svarer på invitasjonen første gang → blir verified. Mangler admin en gjest i lista kan de melde seg på selv (unverified) til admin godkjenner/purrer.
+2026-08-14: Delarrangement har eget valgfritt stedNavn-felt (arver arrangementets sted hvis tomt). Nominatim-autocomplete på adressefelt vurdert lav innsats, men ikke bygget ennå — kart-rute mellom arrangement/delarrangement krever egen routing-engine, utsatt.
+2026-08-14: Blåfarge/logo trenger videre arbeid — eksplisitt utsatt av bruker ("det kan vi ta på sikt").
+2026-08-14 (foreslått, IKKE startet): "Gruppe"-entitet foreslått av bruker — man oppretter først en gruppe (f.eks. "Experis Bergen") med egne admins, admins blir automatisk event-admin for arrangementer i gruppen, og gruppen får sin egen adminside. Dette bryter med v1-scopet under ("ikke en stor flerbrukerplattform i v1") og er en arkitekturendring (auth/roller over Arrangement). Anbefaling: ferdigstill nåværende bruker-synlige flyt (RSVP-spørreskjema + arrangørside) først, ta Gruppe som egen bevisst greenfield-beslutning etterpå — ikke bygg det underveis i annet arbeid.
 
 Oppstart — foreslått rekkefølge
 npx create-next-app@latest med TypeScript + Tailwind + App Router
