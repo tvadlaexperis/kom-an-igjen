@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Logo } from "@/components/Logo";
 import { NavMenu } from "@/components/NavMenu";
 import { Providers } from "@/components/Providers";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -27,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Providers>
           <div className="fixed top-4 left-4 z-40">
             <NavMenu />
+          </div>
+          <div className="fixed top-3 left-1/2 z-30 -translate-x-1/2">
+            <Logo />
           </div>
           <div className="fixed top-4 right-4 z-40">
             <ThemeToggle />
