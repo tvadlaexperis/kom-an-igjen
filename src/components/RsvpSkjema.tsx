@@ -1,0 +1,490 @@
+"use client";
+
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/i/[kortkode]/actions";
+import { IconArrowLeft, IconCheck } from "@/components/icons";
+import { Loader } from "@/components/Loader";
+import { SubmitButton } from "@/components/SubmitButton";
+import type { SvarStatus } from "@/db/schema";
+
+type Person = { id: string; navn: string };
+type Delarrangement = {
+  id: string;
+  navn: string;
+  tidspunkt: Date;
+  sluttTidspunkt: Date | null;
+  stedNavn: string | null;
+  matservering: boolean;
+  matType: string | null;
+};
+
+type Steg =
+  | { type: "person" }
+  | { type: "delarrangement"; del: Delarrangement }
+  | { type: "allergier" }
+  | { type: "kontakt" }
+  | { type: "kommentar" }
+  | { type: "oppsummering" };
+
+type PersonValg = { type: "eksisterende"; id: string; navn: string } | { type: "ny"; navn: string };
+
+const inputClass = "w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40";
+const cardClass = "rounded-2xl bg-surface p-6";
+const nesteKnappClass =
+  "mt-2 h-12 w-full rounded-full bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-40";
+
+const svarEtikett: Record<SvarStatus, string> = { ja: "Ja, jeg kommer", nei: "Nei, kan ikke", kanskje: "Kanskje" };
+const initialState: SendSvarState = {};
+const tidFormat = new Intl.DateTimeFormat("nb-NO", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export function RsvpSkjema({
+  kortkode,
+  personer,
+  deler,
+}: {
+  kortkode: string;
+  personer: Person[];
+  deler: Delarrangement[];
+}) {
+  const [state, formAction] = useActionState(sendSvar.bind(null, kortkode), initialState);
+  const [stegIndeks, setStegIndeks] = useState(0);
+  const [retning, setRetning] = useState(1);
+  const [sokTekst, setSokTekst] = useState("");
+  const [henterInfo, startHenting] = useTransition();
+
+  const [personValg, setPersonValg] = useState<PersonValg | null>(null);
+  const [nyttNavnFelt, setNyttNavnFelt] = useState("");
+  const [svarValg, setSvarValg] = useState<Record<string, SvarStatus>>({});
+  const [allergiListe, setAllergiListe] = useState<string[]>([]);
+  const [allergiFelt, setAllergiFelt] = useState("");
+  const [epost, setEpost] = useState("");
+  const [telefon, setTelefon] = useState("");
+  const [kommentar, setKommentar] = useState("");
+
+  const redusertBevegelse = useReducedMotion();
+  const formId = useId();
+  const overskriftRef = useRef<HTMLHeadingElement>(null);
+
+  const steg: Steg[] = useMemo(
+    () => [
+      { type: "person" },
+      ...deler.map((del) => ({ type: "delarrangement" as const, del })),
+      { type: "allergier" },
+      { type: "kontakt" },
+      { type: "kommentar" },
+      { type: "oppsummering" },
+    ],
+    [deler],
+  );
+
+  const aktivtSteg = steg[stegIndeks];
+  const antallSteg = steg.length;
+
+  useEffect(() => {
+    overskriftRef.current?.focus();
+  }, [stegIndeks]);
+
+  function gaVidere() {
+    setRetning(1);
+    setStegIndeks((i) => Math.min(i + 1, steg.length - 1));
+  }
+  function gaTilbake() {
+    setRetning(-1);
+    setStegIndeks((i) => Math.max(i - 1, 0));
+  }
+
+  function velgEksisterendePerson(p: Person) {
+    setPersonValg({ type: "eksisterende", id: p.id, navn: p.navn });
+    startHenting(async () => {
+      const info = await hentGjesteInfo(kortkode, p.id);
+      if (info) {
+        setEpost(info.epost ?? "");
+        setTelefon(info.telefon ?? "");
+        setAllergiListe(info.allergier);
+        setKommentar(info.kommentar ?? "");
+        const forrigeSvar: Record<string, SvarStatus> = {};
+        for (const s of info.svar) forrigeSvar[s.delarrangementId] = s.status;
+        setSvarValg(forrigeSvar);
+      }
+      gaVidere();
+    });
+  }
+
+  function velgNyPerson() {
+    if (!nyttNavnFelt.trim()) return;
+    setPersonValg({ type: "ny", navn: nyttNavnFelt.trim() });
+    gaVidere();
+  }
+
+  function svarPaDelarrangement(delId: string, status: SvarStatus) {
+    setSvarValg((v) => ({ ...v, [delId]: status }));
+    gaVidere();
+  }
+
+  function leggTilAllergi() {
+    const verdi = allergiFelt.trim();
+    if (!verdi) return;
+    setAllergiListe((liste) => (liste.includes(verdi) ? liste : [...liste, verdi]));
+    setAllergiFelt("");
+  }
+  function fjernAllergi(verdi: string) {
+    setAllergiListe((liste) => liste.filter((a) => a !== verdi));
+  }
+
+  const filtrertePersoner = personer.filter((p) => p.navn.toLowerCase().includes(sokTekst.toLowerCase()));
+
+  const variants = {
+    enter: (dir: number) => (redusertBevegelse ? { opacity: 0 } : { x: dir > 0 ? 32 : -32, opacity: 0 }),
+    center: { x: 0, opacity: 1 },
+    exit: (dir: number) => (redusertBevegelse ? { opacity: 0 } : { x: dir > 0 ? -32 : 32, opacity: 0 }),
+  };
+
+  if (state.success) {
+    return (
+      <div className={`${cardClass} flex flex-col items-center gap-3 text-center`}>
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <IconCheck className="h-7 w-7" />
+        </div>
+        <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+          Takk for svaret!
+        </h2>
+        {state.verified ? (
+          <p className="text-sm text-foreground/60">Svaret ditt er registrert.</p>
+        ) : (
+          <p className="text-sm text-foreground/60">
+            Du står ikke på gjestelisten ennå — arrangøren godkjenner deg snart, så er svaret ditt synlig i
+            oversikten.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <div aria-live="polite" className="sr-only">
+        Steg {stegIndeks + 1} av {antallSteg}
+      </div>
+
+      <div className="h-1 w-full overflow-hidden rounded-full bg-surface">
+        <div
+          className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+          style={{ width: `${((stegIndeks + 1) / antallSteg) * 100}%` }}
+        />
+      </div>
+
+      <div className={`${cardClass} relative overflow-hidden`}>
+        <AnimatePresence mode="wait" custom={retning} initial={false}>
+          <motion.div
+            key={stegIndeks}
+            custom={retning}
+            variants={variants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: redusertBevegelse ? 0 : 0.22, ease: "easeOut" }}
+          >
+            {aktivtSteg.type === "person" && (
+              <div className="flex flex-col gap-4">
+                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+                  Hvem er du?
+                </h2>
+                <input
+                  type="text"
+                  value={sokTekst}
+                  onChange={(e) => setSokTekst(e.target.value)}
+                  placeholder="Søk etter navnet ditt…"
+                  aria-label="Søk etter navnet ditt"
+                  className={inputClass}
+                />
+
+                {henterInfo ? (
+                  <div className="flex items-center justify-center py-6">
+                    <Loader label="Henter info" />
+                  </div>
+                ) : (
+                  <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+                    {filtrertePersoner.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          onClick={() => velgEksisterendePerson(p)}
+                          className="flex w-full items-center justify-between rounded-xl bg-background px-4 py-3 text-left font-medium text-foreground transition-colors hover:bg-primary-hover/15"
+                        >
+                          {p.navn}
+                        </button>
+                      </li>
+                    ))}
+                    {filtrertePersoner.length === 0 && (
+                      <p className="px-1 text-sm text-foreground/50">Ingen treff.</p>
+                    )}
+                  </ul>
+                )}
+
+                <div className="flex flex-col gap-2 border-t border-border pt-4">
+                  <label htmlFor={`${formId}-nytt-navn`} className="text-sm font-medium text-foreground/80">
+                    Står du ikke på listen?
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id={`${formId}-nytt-navn`}
+                      type="text"
+                      value={nyttNavnFelt}
+                      onChange={(e) => setNyttNavnFelt(e.target.value)}
+                      placeholder="Fullt navn"
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={velgNyPerson}
+                      disabled={!nyttNavnFelt.trim()}
+                      className="shrink-0 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-40"
+                    >
+                      Meld på
+                    </button>
+                  </div>
+                  <p className="text-xs text-foreground/50">
+                    Du blir lagt til gjestelisten når arrangøren har godkjent deg.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {aktivtSteg.type === "delarrangement" && (
+              <div className="flex flex-col gap-4">
+                <div>
+                  <h2
+                    ref={overskriftRef}
+                    tabIndex={-1}
+                    className="text-lg font-semibold tracking-tight outline-none"
+                  >
+                    Kommer du på {aktivtSteg.del.navn}?
+                  </h2>
+                  <p className="mt-1 text-sm text-foreground/60">
+                    {tidFormat.format(aktivtSteg.del.tidspunkt)}
+                    {aktivtSteg.del.stedNavn ? ` · ${aktivtSteg.del.stedNavn}` : ""}
+                  </p>
+                  {aktivtSteg.del.matservering && (
+                    <p className="mt-1 text-sm text-foreground/60">
+                      Det blir servert mat{aktivtSteg.del.matType ? `: ${aktivtSteg.del.matType}` : ""}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  {(["ja", "kanskje", "nei"] as SvarStatus[]).map((status) => {
+                    const valgt = svarValg[aktivtSteg.del.id] === status;
+                    return (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={() => svarPaDelarrangement(aktivtSteg.del.id, status)}
+                        aria-pressed={valgt}
+                        className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
+                          valgt
+                            ? "bg-primary text-primary-foreground hover:bg-primary-hover"
+                            : "bg-background text-foreground hover:bg-primary-hover/15"
+                        }`}
+                      >
+                        {svarEtikett[status]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {aktivtSteg.type === "allergier" && (
+              <div className="flex flex-col gap-4">
+                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+                  Noen allergier eller matpreferanser?
+                </h2>
+                <div className="flex gap-2">
+                  <label htmlFor={`${formId}-allergi`} className="sr-only">
+                    Legg til allergi
+                  </label>
+                  <input
+                    id={`${formId}-allergi`}
+                    type="text"
+                    value={allergiFelt}
+                    onChange={(e) => setAllergiFelt(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        leggTilAllergi();
+                      }
+                    }}
+                    placeholder="F.eks. nøtter, gluten…"
+                    className={inputClass}
+                  />
+                  <button
+                    type="button"
+                    onClick={leggTilAllergi}
+                    disabled={!allergiFelt.trim()}
+                    className="shrink-0 rounded-xl bg-primary/10 px-4 text-sm font-medium text-primary disabled:opacity-40"
+                  >
+                    Legg til
+                  </button>
+                </div>
+                {allergiListe.length > 0 && (
+                  <ul className="flex flex-wrap gap-2">
+                    {allergiListe.map((a) => (
+                      <li key={a}>
+                        <button
+                          type="button"
+                          onClick={() => fjernAllergi(a)}
+                          aria-label={`Fjern ${a}`}
+                          className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground"
+                        >
+                          {a}
+                          <span aria-hidden="true" className="text-foreground/40">
+                            ×
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button type="button" onClick={gaVidere} className={nesteKnappClass}>
+                  Neste
+                </button>
+              </div>
+            )}
+
+            {aktivtSteg.type === "kontakt" && (
+              <div className="flex flex-col gap-4">
+                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+                  Kontaktinfo
+                </h2>
+                <p className="text-sm text-foreground/60">Valgfritt, men gjør det lettere for arrangøren å nå deg.</p>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={`${formId}-epost`} className="text-sm font-medium text-foreground/80">
+                    E-post
+                  </label>
+                  <input
+                    id={`${formId}-epost`}
+                    type="email"
+                    value={epost}
+                    onChange={(e) => setEpost(e.target.value)}
+                    placeholder="deg@epost.no"
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={`${formId}-telefon`} className="text-sm font-medium text-foreground/80">
+                    Telefon
+                  </label>
+                  <input
+                    id={`${formId}-telefon`}
+                    type="tel"
+                    value={telefon}
+                    onChange={(e) => setTelefon(e.target.value)}
+                    placeholder="Valgfritt"
+                    className={inputClass}
+                  />
+                </div>
+                <button type="button" onClick={gaVidere} className={nesteKnappClass}>
+                  Neste
+                </button>
+              </div>
+            )}
+
+            {aktivtSteg.type === "kommentar" && (
+              <div className="flex flex-col gap-4">
+                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+                  Noe du vil si til arrangøren?
+                </h2>
+                <label htmlFor={`${formId}-kommentar`} className="sr-only">
+                  Kommentar
+                </label>
+                <textarea
+                  id={`${formId}-kommentar`}
+                  value={kommentar}
+                  onChange={(e) => setKommentar(e.target.value)}
+                  rows={4}
+                  placeholder="Valgfritt"
+                  className={inputClass}
+                />
+                <button type="button" onClick={gaVidere} className={nesteKnappClass}>
+                  Neste
+                </button>
+              </div>
+            )}
+
+            {aktivtSteg.type === "oppsummering" && (
+              <div className="flex flex-col gap-4">
+                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+                  Stemmer dette?
+                </h2>
+                <dl className="flex flex-col gap-3 text-sm">
+                  <div className="flex flex-col gap-0.5 rounded-xl bg-background p-3">
+                    <dt className="text-foreground/50">Navn</dt>
+                    <dd className="font-medium">{personValg?.navn}</dd>
+                  </div>
+                  {deler.map((del) => (
+                    <div key={del.id} className="flex items-center justify-between rounded-xl bg-background p-3">
+                      <dt>{del.navn}</dt>
+                      <dd className="font-medium">
+                        {svarValg[del.id] ? svarEtikett[svarValg[del.id]] : "Ikke svart"}
+                      </dd>
+                    </div>
+                  ))}
+                  {allergiListe.length > 0 && (
+                    <div className="flex flex-col gap-0.5 rounded-xl bg-background p-3">
+                      <dt className="text-foreground/50">Allergier</dt>
+                      <dd className="font-medium">{allergiListe.join(", ")}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                {personValg?.type === "eksisterende" && <input type="hidden" name="personId" value={personValg.id} />}
+                {personValg?.type === "ny" && <input type="hidden" name="nyttNavn" value={personValg.navn} />}
+                {deler.map((del) =>
+                  svarValg[del.id] ? (
+                    <span key={del.id}>
+                      <input type="hidden" name="delarrangementId" value={del.id} />
+                      <input type="hidden" name="delarrangementStatus" value={svarValg[del.id]} />
+                    </span>
+                  ) : null,
+                )}
+                {allergiListe.map((a) => (
+                  <input key={a} type="hidden" name="allergi" value={a} />
+                ))}
+                <input type="hidden" name="epost" value={epost} />
+                <input type="hidden" name="telefon" value={telefon} />
+                <input type="hidden" name="kommentar" value={kommentar} />
+
+                <div aria-live="polite">
+                  {state.error && (
+                    <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400">
+                      {state.error}
+                    </p>
+                  )}
+                </div>
+
+                <SubmitButton pendingText="Sender…">Send svar</SubmitButton>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {stegIndeks > 0 && (
+        <button
+          type="button"
+          onClick={gaTilbake}
+          className="flex items-center gap-1.5 self-start rounded-full px-3 py-2 text-sm font-medium text-foreground/60 transition-colors hover:bg-primary-hover/15"
+        >
+          <IconArrowLeft className="h-4 w-4" />
+          Tilbake
+        </button>
+      )}
+    </form>
+  );
+}

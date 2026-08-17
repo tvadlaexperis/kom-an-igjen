@@ -1,10 +1,12 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, personer, svar, svarStatus } from "@/db/schema";
+import { arrangementer, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
 import { lagInvitasjonstekster } from "@/lib/invitasjonstekst";
+import { harOrgSesjon } from "@/lib/orgSesjon";
+import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { godkjennPerson } from "./actions";
 
 const cardClass = "rounded-2xl bg-surface p-5";
@@ -15,21 +17,32 @@ export default async function ArrangorSide({ params }: Props) {
   const { kortkode } = await params;
 
   const rader = await db
-    .select()
+    .select({ arrangement: arrangementer, organisasjon: organisasjoner })
     .from(arrangementer)
+    .innerJoin(organisasjoner, eq(arrangementer.organisasjonId, organisasjoner.id))
     .where(eq(arrangementer.kortkode, kortkode))
     .limit(1);
-  const arrangement = rader[0];
-  if (!arrangement) notFound();
+  const rad = rader[0];
+  if (!rad) notFound();
+  const { arrangement, organisasjon } = rad;
+
+  const innlogget = await harOrgSesjon(organisasjon.id);
+  if (!innlogget) {
+    return (
+      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-20 pb-10">
+        <OrgLoggInnForm orgSlug={organisasjon.slug} orgNavn={organisasjon.navn} neste={`/a/${kortkode}`} />
+      </main>
+    );
+  }
 
   const [deler, gjester, alleSvar] = await Promise.all([
     db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
-    db.select().from(personer).where(eq(personer.arrangementId, arrangement.id)),
+    db.select().from(personer).where(eq(personer.organisasjonId, arrangement.organisasjonId)),
     db
       .select({ personId: svar.personId, delarrangementId: svar.delarrangementId, status: svar.status })
       .from(svar)
       .innerJoin(personer, eq(svar.personId, personer.id))
-      .where(eq(personer.arrangementId, arrangement.id)),
+      .where(and(eq(personer.organisasjonId, arrangement.organisasjonId), eq(personer.verified, true))),
   ]);
 
   const godkjenteGjester = gjester.filter((g) => g.verified);
@@ -52,12 +65,8 @@ export default async function ArrangorSide({ params }: Props) {
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16">
-      <p className="rounded-xl bg-primary/10 px-4 py-3 text-xs font-medium text-primary" role="note">
-        Arrangørsiden simulerer admintilgang foreløpig — ekte passordbeskyttelse kommer senere.
-      </p>
-
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{arrangement.tittel}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{arrangement.tittel}</h1>
         <p className="text-sm text-foreground/60">Arrangørside</p>
       </header>
 
@@ -89,7 +98,7 @@ export default async function ArrangorSide({ params }: Props) {
                 <form action={godkjennPerson.bind(null, kortkode, gjest.id)}>
                   <button
                     type="submit"
-                    className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                    className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                   >
                     Godkjenn
                   </button>
@@ -122,12 +131,10 @@ export default async function ArrangorSide({ params }: Props) {
 
       <section aria-labelledby="opptelling-heading" className={cardClass}>
         <h2 id="opptelling-heading" className="text-base font-semibold">
-          Opptelling per delarrangement
+          Opptelling per programpost
         </h2>
         {deler.length === 0 ? (
-          <p className="mt-3 text-sm text-foreground/50">
-            Ingen delarrangementer — opptelling gjelder hovedarrangementet når RSVP-flyten er på plass.
-          </p>
+          <p className="mt-3 text-sm text-foreground/50">Ingen programposter lagt til.</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-3">
             {deler.map((del) => {
@@ -140,6 +147,11 @@ export default async function ArrangorSide({ params }: Props) {
                       .map((status) => `${status}: ${delSvar.filter((s) => s.status === status).length}`)
                       .join(" · ")}
                   </p>
+                  {del.matservering && (
+                    <p className="mt-1 text-sm text-foreground/60">
+                      Matservering{del.matType ? `: ${del.matType}` : ""}
+                    </p>
+                  )}
                 </li>
               );
             })}

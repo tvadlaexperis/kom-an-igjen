@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { opprettArrangement, type OpprettArrangementState } from "@/app/opprett/actions";
+import { opprettArrangement, type OpprettArrangementState } from "@/app/[orgSlug]/opprett/actions";
 import { DateTimeField } from "@/components/DateTimeField";
 import { SubmitButton } from "@/components/SubmitButton";
 
@@ -14,8 +14,93 @@ type DelRad = { key: string };
 
 const initialState: OpprettArrangementState = {};
 
-export function OpprettForm() {
-  const [state, formAction] = useActionState(opprettArrangement, initialState);
+function ProgramPostRad({
+  formId,
+  index,
+  onFjern,
+}: {
+  formId: string;
+  index: number;
+  onFjern: () => void;
+}) {
+  const [matservering, setMatservering] = useState(false);
+
+  return (
+    <li className="rounded-xl bg-background p-4">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <label htmlFor={`${formId}-del-${index}-navn`} className="sr-only">
+            Navn på programpost {index + 1}
+          </label>
+          <input
+            id={`${formId}-del-${index}-navn`}
+            name="delarrangementNavn"
+            type="text"
+            required
+            placeholder="Navn, f.eks. Minigolf"
+            className={`${inputClass} bg-surface`}
+          />
+          <button
+            type="button"
+            onClick={onFjern}
+            aria-label={`Fjern programpost ${index + 1}`}
+            className="mt-1 shrink-0 text-sm font-medium text-foreground/40"
+          >
+            Fjern
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <DateTimeField name="delarrangementTidspunkt" label="Starter" required bg="bg-surface" />
+          <DateTimeField name="delarrangementSluttTidspunkt" label="Slutter (valgfritt)" bg="bg-surface" />
+        </div>
+
+        <label htmlFor={`${formId}-del-${index}-sted`} className="sr-only">
+          Sted for programpost {index + 1}
+        </label>
+        <input
+          id={`${formId}-del-${index}-sted`}
+          name="delarrangementSted"
+          type="text"
+          placeholder="Sted (valgfritt — arver hovedarrangementets hvis tomt)"
+          className={`${inputClass} bg-surface`}
+        />
+
+        <label className="flex items-center gap-2.5 text-sm font-medium text-foreground/80">
+          <input
+            type="checkbox"
+            name={`delarrangementMatservering-${index}`}
+            checked={matservering}
+            onChange={(e) => setMatservering(e.target.checked)}
+            className="h-5 w-5 rounded-md accent-primary"
+          />
+          Blir det matservering?
+        </label>
+
+        {matservering && (
+          <>
+            <label htmlFor={`${formId}-del-${index}-mattype`} className="sr-only">
+              Hva slags mat blir det på programpost {index + 1}?
+            </label>
+            <input
+              id={`${formId}-del-${index}-mattype`}
+              name={`delarrangementMatType-${index}`}
+              type="text"
+              placeholder="Type mat (valgfritt), f.eks. Pizza"
+              className={`${inputClass} bg-surface`}
+            />
+          </>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function OpprettForm({ organisasjonId }: { organisasjonId: string }) {
+  const [state, formAction] = useActionState(
+    opprettArrangement.bind(null, organisasjonId),
+    initialState,
+  );
   const [delrader, setDelrader] = useState<DelRad[]>([]);
   const formId = useId();
 
@@ -45,7 +130,7 @@ export function OpprettForm() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-4">
             <DateTimeField name="tidspunkt" label="Starter" required />
             <DateTimeField name="sluttTidspunkt" label="Slutter (valgfritt)" />
           </div>
@@ -62,6 +147,35 @@ export function OpprettForm() {
               placeholder="Adresse eller stedsnavn"
               className={inputClass}
             />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${formId}-infotekst`} className={labelClass}>
+              Infotekst (valgfritt)
+            </label>
+            <textarea
+              id={`${formId}-infotekst`}
+              name="infotekst"
+              rows={4}
+              placeholder="Velkomsthilsen og praktisk info gjestene bør vite før de kommer"
+              className={`${inputClass} resize-y`}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${formId}-allergener`} className={labelClass}>
+              Allergivarsler (valgfritt)
+            </label>
+            <input
+              id={`${formId}-allergener`}
+              name="allergener"
+              type="text"
+              placeholder="Kommaseparert, f.eks. Skalldyr, Kan inneholde spor av peanøtter"
+              className={inputClass}
+            />
+            <p className="text-xs text-foreground/50">
+              Vises som tags nederst i infoboksen på invitasjonssiden.
+            </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -87,7 +201,7 @@ export function OpprettForm() {
 
       <div className={cardClass}>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">Delarrangementer</h2>
+          <h2 className="text-base font-semibold">Program</h2>
           <button
             type="button"
             onClick={leggTilDelarrangement}
@@ -99,83 +213,22 @@ export function OpprettForm() {
 
         {delrader.length === 0 ? (
           <p className="mt-3 text-sm text-foreground/50">
-            Valgfritt — legg til f.eks. &quot;Minigolf&quot; eller &quot;Middag&quot; som egne
-            delarrangementer hvis de har eget tidspunkt eller sted. Middag er ikke en
-            avkrysning — den legges til på samme måte som Minigolf.
+            Valgfritt — legg til programposter gjestene kan svare ja/nei/kanskje på, f.eks.
+            &quot;Innedag&quot; eller &quot;Minigolf&quot;. Blir det servert mat på en post, kan
+            du hake av og skrive hva slags mat.
           </p>
         ) : (
           <ul className="mt-4 flex flex-col gap-4">
             {delrader.map((rad, i) => (
-              <li key={rad.key} className="rounded-xl bg-background p-4">
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <label htmlFor={`${formId}-del-${i}-navn`} className="sr-only">
-                      Navn på delarrangement {i + 1}
-                    </label>
-                    <input
-                      id={`${formId}-del-${i}-navn`}
-                      name="delarrangementNavn"
-                      type="text"
-                      required
-                      placeholder="Navn, f.eks. Minigolf eller Middag"
-                      className={`${inputClass} bg-surface`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fjernDelarrangement(rad.key)}
-                      aria-label={`Fjern delarrangement ${i + 1}`}
-                      className="mt-1 shrink-0 text-sm font-medium text-foreground/40"
-                    >
-                      Fjern
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <DateTimeField
-                      name="delarrangementTidspunkt"
-                      label="Starter"
-                      required
-                      bg="bg-surface"
-                    />
-                    <DateTimeField
-                      name="delarrangementSluttTidspunkt"
-                      label="Slutter (valgfritt)"
-                      bg="bg-surface"
-                    />
-                  </div>
-
-                  <label htmlFor={`${formId}-del-${i}-sted`} className="sr-only">
-                    Sted for delarrangement {i + 1}
-                  </label>
-                  <input
-                    id={`${formId}-del-${i}-sted`}
-                    name="delarrangementSted"
-                    type="text"
-                    placeholder="Sted (valgfritt — arver hovedarrangementets hvis tomt)"
-                    className={`${inputClass} bg-surface`}
-                  />
-                </div>
-              </li>
+              <ProgramPostRad
+                key={rad.key}
+                formId={formId}
+                index={i}
+                onFjern={() => fjernDelarrangement(rad.key)}
+              />
             ))}
           </ul>
         )}
-      </div>
-
-      <div className={cardClass}>
-        <label htmlFor={`${formId}-gjester`} className={labelClass}>
-          Gjesteliste
-        </label>
-        <p className="mt-1 text-xs text-foreground/50">
-          Ett navn per linje. E-post er valgfritt her — gjesten fyller inn resten selv når de
-          svarer: <code>Navn</code> eller <code>Navn, epost</code>
-        </p>
-        <textarea
-          id={`${formId}-gjester`}
-          name="gjester"
-          rows={6}
-          placeholder={"Kari Nordmann\nOla Nordmann, ola@firma.no"}
-          className={`${inputClass} mt-3 font-mono text-sm`}
-        />
       </div>
 
       <div aria-live="polite">

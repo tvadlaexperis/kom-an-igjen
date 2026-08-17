@@ -2,7 +2,10 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, delarrangementer } from "@/db/schema";
+import { arrangementer, delarrangementer, personer } from "@/db/schema";
+import { RsvpSkjema } from "@/components/RsvpSkjema";
+import { Kart } from "@/components/Kart";
+import { geokodeAdresse } from "@/lib/geokoding";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", {
   weekday: "long",
@@ -44,7 +47,7 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
   if (arrangement === undefined) {
     return (
       <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-        <h1 className="text-xl font-semibold">Noe gikk galt</h1>
+        <h1 className="text-lg font-semibold">Noe gikk galt</h1>
         <p className="text-sm text-foreground/60">
           Klarte ikke å hente arrangementet akkurat nå. Prøv å laste siden på nytt om litt.
         </p>
@@ -54,10 +57,14 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
 
   if (!arrangement) notFound();
 
-  const deler = await db
-    .select()
-    .from(delarrangementer)
-    .where(eq(delarrangementer.arrangementId, arrangement.id));
+  const [deler, personerRoster, koordinat] = await Promise.all([
+    db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
+    db
+      .select({ id: personer.id, navn: personer.navn })
+      .from(personer)
+      .where(eq(personer.organisasjonId, arrangement.organisasjonId)),
+    geokodeAdresse(arrangement.stedNavn),
+  ]);
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-10">
@@ -73,17 +80,49 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
       )}
 
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{arrangement.tittel}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{arrangement.tittel}</h1>
         <p className="text-sm text-foreground/60">
           {formaterPeriode(arrangement.tidspunkt, arrangement.sluttTidspunkt)}
         </p>
         <p className="text-sm text-foreground/60">{arrangement.stedNavn}</p>
       </header>
 
+      {(arrangement.infotekst || (arrangement.allergener?.length ?? 0) > 0) && (
+        <section aria-labelledby="info-heading" className="rounded-2xl bg-surface p-5">
+          <h2 id="info-heading" className="sr-only">
+            Om arrangementet
+          </h2>
+          {arrangement.infotekst && (
+            <p className="whitespace-pre-line text-sm text-foreground/80">
+              {arrangement.infotekst}
+            </p>
+          )}
+          {arrangement.allergener && arrangement.allergener.length > 0 && (
+            <ul
+              className={`flex flex-wrap gap-2 ${arrangement.infotekst ? "mt-4" : ""}`}
+              aria-label="Allergivarsler"
+            >
+              {arrangement.allergener.map((a) => (
+                <li
+                  key={a}
+                  className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                >
+                  {a}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {koordinat && (
+        <Kart lat={koordinat.lat} lon={koordinat.lon} stedNavn={arrangement.stedNavn} />
+      )}
+
       {deler.length > 0 && (
         <section aria-labelledby="deler-heading" className="rounded-2xl bg-surface p-5">
           <h2 id="deler-heading" className="text-base font-semibold">
-            Delarrangementer
+            Program
           </h2>
           <ul className="mt-3 flex flex-col gap-3">
             {deler.map((del) => (
@@ -93,15 +132,18 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
                   {formaterPeriode(del.tidspunkt, del.sluttTidspunkt)}
                 </p>
                 {del.stedNavn && <p className="text-sm text-foreground/60">{del.stedNavn}</p>}
+                {del.matservering && (
+                  <p className="text-sm text-foreground/60">
+                    Matservering{del.matType ? `: ${del.matType}` : ""}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <p className="text-sm text-foreground/50">
-        Spørreskjemaet for påmelding kommer her — RSVP-flyten er neste steg.
-      </p>
+      <RsvpSkjema kortkode={kortkode} personer={personerRoster} deler={deler} />
     </main>
   );
 }

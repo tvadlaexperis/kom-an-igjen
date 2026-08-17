@@ -6,6 +6,7 @@ export default function Loading() {
         <div className="h-4 w-1/2 animate-pulse rounded-lg bg-foreground/10" />
         <div className="h-4 w-2/5 animate-pulse rounded-lg bg-foreground/10" />
       </div>
+      <div className="h-56 animate-pulse rounded-2xl bg-foreground/10" />
       <div className="h-32 animate-pulse rounded-2xl bg-foreground/10" />
     </main>
   );

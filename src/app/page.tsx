@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExperisLogo } from "@/components/ExperisLogo";
 
 export default function Home() {
   return (
@@ -6,20 +7,27 @@ export default function Home() {
       id="main"
       className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 px-6 py-16 text-center"
     >
+      <div className="flex items-center gap-2.5 text-primary">
+        <span className="text-sm font-semibold tracking-tight">eVent</span>
+        <span className="text-foreground/25" aria-hidden="true">
+          |
+        </span>
+        <ExperisLogo className="h-4 w-auto" />
+      </div>
+
       <div className="flex flex-col gap-3">
-        <span className="text-sm font-medium text-primary">eVent</span>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">
           Lag og del invitasjonen på under to minutter
         </h1>
-        <p className="text-base text-foreground/60 text-balance">
-          Ett arrangement, én lenke. Gjestene svarer per delarrangement, melder
+        <p className="text-sm text-foreground/60 text-balance">
+          Ett arrangement, én lenke. Gjestene svarer per programpost, melder
           allergier, og du har full oversikt — uten innlogging for gjestene.
         </p>
       </div>
 
       <Link
-        href="/opprett"
-        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-opacity active:opacity-80 sm:w-auto"
+        href="/experis-bergen/opprett"
+        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 sm:w-auto"
       >
         Lag arrangement
       </Link>

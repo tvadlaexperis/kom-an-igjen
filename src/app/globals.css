@@ -5,6 +5,7 @@
   --foreground: #1d1d1f;
   --surface: #ffffff;
   --primary: #007aff;
+  --primary-hover: color-mix(in srgb, var(--primary) 82%, white 18%);
   --primary-foreground: #ffffff;
   --border: rgba(0, 0, 0, 0.08);
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
@@ -16,6 +17,7 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-border: var(--border);
   --font-sans: var(--font-sans);
@@ -52,6 +54,24 @@ body {
   border-radius: 4px;
 }
 
+@keyframes loader-e-stretch {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scaleX(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.loader-e {
+  display: inline-block;
+  transform-origin: left center;
+  animation: loader-e-stretch 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -61,4 +81,82 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 0.15);
+}
+
+.leaflet-popup-tip {
+  background: var(--surface);
+}
+
+.leaflet-popup-content {
+  margin: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--foreground);
+  opacity: 0.5;
+}
+
+.leaflet-kartMorkFliser-pane {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .leaflet-kartMorkFliser-pane {
+    display: block;
+  }
+}
+
+:root[data-theme="dark"] .leaflet-kartMorkFliser-pane {
+  display: block;
+}
+
+.leaflet-control-zoom {
+  border: none !important;
+  box-shadow: none !important;
+  margin: 12px !important;
+}
+
+.leaflet-control-zoom a {
+  width: 26px !important;
+  height: 26px !important;
+  line-height: 26px !important;
+  font-size: 15px;
+  color: var(--foreground) !important;
+  background: color-mix(in srgb, var(--surface) 55%, transparent) !important;
+  backdrop-filter: blur(6px);
+  border: none !important;
+}
+
+.leaflet-control-zoom a:first-child {
+  border-radius: 0.65rem 0.65rem 0 0 !important;
+}
+
+.leaflet-control-zoom a:last-child {
+  border-radius: 0 0 0.65rem 0.65rem !important;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent) !important;
+}
+
+.leaflet-control-attribution {
+  border-radius: 0.5rem !important;
+  background: color-mix(in srgb, var(--surface) 55%, transparent) !important;
+  backdrop-filter: blur(6px);
+  color: var(--foreground) !important;
+  font-size: 0.6rem !important;
+  line-height: 1.2 !important;
+  padding: 1px 6px !important;
+  box-shadow: none !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--foreground) !important;
+  opacity: 0.7;
 }

@@ -1,5 +1,6 @@
 CREATE TABLE `arrangementer` (
 	`id` text PRIMARY KEY NOT NULL,
+	`organisasjon_id` text NOT NULL,
 	`kortkode` text NOT NULL,
 	`tittel` text NOT NULL,
 	`tidspunkt` integer NOT NULL,
@@ -8,7 +9,8 @@ CREATE TABLE `arrangementer` (
 	`sted_lat` real,
 	`sted_lng` real,
 	`admin_passord_hash` text NOT NULL,
-	`opprettet` integer DEFAULT (unixepoch()) NOT NULL
+	`opprettet` integer DEFAULT (unixepoch()) NOT NULL,
+	FOREIGN KEY (`organisasjon_id`) REFERENCES `organisasjoner`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `arrangementer_kortkode_unique` ON `arrangementer` (`kortkode`);--> statement-breakpoint
@@ -24,9 +26,18 @@ CREATE TABLE `delarrangementer` (
 	FOREIGN KEY (`arrangement_id`) REFERENCES `arrangementer`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE TABLE `organisasjoner` (
+	`id` text PRIMARY KEY NOT NULL,
+	`slug` text NOT NULL,
+	`navn` text NOT NULL,
+	`admin_passord_hash` text NOT NULL,
+	`opprettet` integer DEFAULT (unixepoch()) NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `organisasjoner_slug_unique` ON `organisasjoner` (`slug`);--> statement-breakpoint
 CREATE TABLE `personer` (
 	`id` text PRIMARY KEY NOT NULL,
-	`arrangement_id` text NOT NULL,
+	`organisasjon_id` text NOT NULL,
 	`navn` text NOT NULL,
 	`epost` text,
 	`telefon` text,
@@ -35,10 +46,10 @@ CREATE TABLE `personer` (
 	`kommentar` text,
 	`opprettet` integer DEFAULT (unixepoch()) NOT NULL,
 	`sist_oppdatert` integer DEFAULT (unixepoch()) NOT NULL,
-	FOREIGN KEY (`arrangement_id`) REFERENCES `arrangementer`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`organisasjon_id`) REFERENCES `organisasjoner`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `personer_arrangement_epost_idx` ON `personer` (`arrangement_id`,`epost`);--> statement-breakpoint
+CREATE UNIQUE INDEX `personer_organisasjon_epost_idx` ON `personer` (`organisasjon_id`,`epost`);--> statement-breakpoint
 CREATE TABLE `svar` (
 	`id` text PRIMARY KEY NOT NULL,
 	`person_id` text NOT NULL,

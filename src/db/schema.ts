@@ -4,8 +4,21 @@ import { sqliteTable, text, real, integer, uniqueIndex } from "drizzle-orm/sqlit
 export const svarStatus = ["ja", "nei", "kanskje"] as const;
 export type SvarStatus = (typeof svarStatus)[number];
 
+export const organisasjoner = sqliteTable("organisasjoner", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  navn: text("navn").notNull(),
+  adminPassordHash: text("admin_passord_hash").notNull(),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
 export const arrangementer = sqliteTable("arrangementer", {
   id: text("id").primaryKey(),
+  organisasjonId: text("organisasjon_id")
+    .notNull()
+    .references(() => organisasjoner.id, { onDelete: "cascade" }),
   kortkode: text("kortkode").notNull().unique(),
   tittel: text("tittel").notNull(),
   tidspunkt: integer("tidspunkt", { mode: "timestamp" }).notNull(),
@@ -13,6 +26,8 @@ export const arrangementer = sqliteTable("arrangementer", {
   stedNavn: text("sted_navn").notNull(),
   stedLat: real("sted_lat"),
   stedLng: real("sted_lng"),
+  infotekst: text("infotekst"),
+  allergener: text("allergener", { mode: "json" }).$type<string[]>(),
   adminPassordHash: text("admin_passord_hash").notNull(),
   opprettet: integer("opprettet", { mode: "timestamp" })
     .notNull()
@@ -30,15 +45,17 @@ export const delarrangementer = sqliteTable("delarrangementer", {
   stedNavn: text("sted_navn"),
   stedLat: real("sted_lat"),
   stedLng: real("sted_lng"),
+  matservering: integer("matservering", { mode: "boolean" }).notNull().default(false),
+  matType: text("mat_type"),
 });
 
 export const personer = sqliteTable(
   "personer",
   {
     id: text("id").primaryKey(),
-    arrangementId: text("arrangement_id")
+    organisasjonId: text("organisasjon_id")
       .notNull()
-      .references(() => arrangementer.id, { onDelete: "cascade" }),
+      .references(() => organisasjoner.id, { onDelete: "cascade" }),
     navn: text("navn").notNull(),
     epost: text("epost"),
     telefon: text("telefon"),
@@ -52,7 +69,7 @@ export const personer = sqliteTable(
       .notNull()
       .default(sql`(unixepoch())`),
   },
-  (table) => [uniqueIndex("personer_arrangement_epost_idx").on(table.arrangementId, table.epost)],
+  (table) => [uniqueIndex("personer_organisasjon_epost_idx").on(table.organisasjonId, table.epost)],
 );
 
 export const svar = sqliteTable(

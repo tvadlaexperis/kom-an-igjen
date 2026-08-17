@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, personer } from "@/db/schema";
+import { arrangementer, delarrangementer } from "@/db/schema";
 import { nyId, nyKortkode } from "@/lib/id";
 import { hashPassord } from "@/lib/password";
 
@@ -15,12 +15,19 @@ function parseDato(raw: string): Date | null {
 }
 
 export async function opprettArrangement(
+  organisasjonId: string,
   _prevState: OpprettArrangementState,
   formData: FormData,
 ): Promise<OpprettArrangementState> {
   const tittel = String(formData.get("tittel") ?? "").trim();
   const tidspunktRaw = String(formData.get("tidspunkt") ?? "");
   const stedNavn = String(formData.get("stedNavn") ?? "").trim();
+  const infotekst = String(formData.get("infotekst") ?? "").trim() || null;
+  const allergenerListe = String(formData.get("allergener") ?? "")
+    .split(",")
+    .map((a) => a.trim())
+    .filter(Boolean);
+  const allergener = allergenerListe.length > 0 ? allergenerListe : null;
   const adminPassord = String(formData.get("adminPassord") ?? "");
 
   if (!tittel || !tidspunktRaw || !stedNavn || adminPassord.length < 4) {
@@ -38,36 +45,34 @@ export async function opprettArrangement(
   const delarrangementSluttTidspunkt = formData.getAll("delarrangementSluttTidspunkt").map(String);
   const delarrangementSted = formData.getAll("delarrangementSted").map(String);
 
-  const gjester = String(formData.get("gjester") ?? "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const [navn, epost] = line.split(",").map((s) => s.trim());
-      return { navn, epost: epost || null };
-    })
-    .filter((g) => g.navn);
-
   const arrangementId = nyId();
   const kortkode = nyKortkode();
 
   try {
     await db.insert(arrangementer).values({
       id: arrangementId,
+      organisasjonId,
       kortkode,
       tittel,
       tidspunkt,
       sluttTidspunkt,
       stedNavn,
+      infotekst,
+      allergener,
       adminPassordHash: await hashPassord(adminPassord),
     });
 
+    // Avkrysningsbokser sender ingen verdi når de er uhuket, så matservering kan ikke
+    // leses via getAll() som en parallell array slik de andre feltene gjør — hvert
+    // felt navngis med radens indeks (delarrangementMatservering-0, -1, …) i stedet.
     const delarrangementRader = delarrangementNavn
       .map((navn, i) => ({
         navn: navn.trim(),
         tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
         sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
         stedNavn: delarrangementSted[i]?.trim() || null,
+        matservering: formData.get(`delarrangementMatservering-${i}`) === "on",
+        matType: String(formData.get(`delarrangementMatType-${i}`) ?? "").trim() || null,
       }))
       .filter((rad) => rad.navn);
 
@@ -80,18 +85,8 @@ export async function opprettArrangement(
           tidspunkt: rad.tidspunkt,
           sluttTidspunkt: rad.sluttTidspunkt,
           stedNavn: rad.stedNavn,
-        })),
-      );
-    }
-
-    if (gjester.length > 0) {
-      await db.insert(personer).values(
-        gjester.map((g) => ({
-          id: nyId(),
-          arrangementId,
-          navn: g.navn,
-          epost: g.epost,
-          verified: true,
+          matservering: rad.matservering,
+          matType: rad.matservering ? rad.matType : null,
         })),
       );
     }

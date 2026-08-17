@@ -51,3 +51,29 @@ export function IconClose({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function IconSettings({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="13" cy="7" r="2" />
+      <circle cx="7" cy="17" r="2" />
+    </svg>
+  );
+}
+
+export function IconArrowLeft({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
+export function IconCheck({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 12.5l5 5L19 7" />
+    </svg>
+  );
+}

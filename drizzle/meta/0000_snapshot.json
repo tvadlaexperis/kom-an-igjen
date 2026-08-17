@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "33ef44c5-5a50-4f61-9608-435c34192b89",
+  "id": "0393c82b-b4ba-4962-85f2-47bd196681c3",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "arrangementer": {
@@ -11,6 +11,13 @@
           "name": "id",
           "type": "text",
           "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "organisasjon_id": {
+          "name": "organisasjon_id",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
@@ -88,7 +95,21 @@
           "isUnique": true
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "arrangementer_organisasjon_id_organisasjoner_id_fk": {
+          "name": "arrangementer_organisasjon_id_organisasjoner_id_fk",
+          "tableFrom": "arrangementer",
+          "tableTo": "organisasjoner",
+          "columnsFrom": [
+            "organisasjon_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -173,6 +194,60 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "organisasjoner": {
+      "name": "organisasjoner",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "navn": {
+          "name": "navn",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "admin_passord_hash": {
+          "name": "admin_passord_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "opprettet": {
+          "name": "opprettet",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch())"
+        }
+      },
+      "indexes": {
+        "organisasjoner_slug_unique": {
+          "name": "organisasjoner_slug_unique",
+          "columns": [
+            "slug"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "personer": {
       "name": "personer",
       "columns": {
@@ -183,8 +258,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "arrangement_id": {
-          "name": "arrangement_id",
+        "organisasjon_id": {
+          "name": "organisasjon_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -252,22 +327,22 @@
         }
       },
       "indexes": {
-        "personer_arrangement_epost_idx": {
-          "name": "personer_arrangement_epost_idx",
+        "personer_organisasjon_epost_idx": {
+          "name": "personer_organisasjon_epost_idx",
           "columns": [
-            "arrangement_id",
+            "organisasjon_id",
             "epost"
           ],
           "isUnique": true
         }
       },
       "foreignKeys": {
-        "personer_arrangement_id_arrangementer_id_fk": {
-          "name": "personer_arrangement_id_arrangementer_id_fk",
+        "personer_organisasjon_id_organisasjoner_id_fk": {
+          "name": "personer_organisasjon_id_organisasjoner_id_fk",
           "tableFrom": "personer",
-          "tableTo": "arrangementer",
+          "tableTo": "organisasjoner",
           "columnsFrom": [
-            "arrangement_id"
+            "organisasjon_id"
           ],
           "columnsTo": [
             "id"
