@@ -85,3 +85,30 @@ export function IconSend({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function IconDownload({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3v12M7 10.5l5 5 5-5M5 20h14" />
+    </svg>
+  );
+}
+
+export function IconPrint({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M7 8V4h10v4M7 17h10v4H7v-4ZM5 8h14a2 2 0 0 1 2 2v5h-4M5 8a2 2 0 0 0-2 2v5h4" />
+    </svg>
+  );
+}
+
+export function IconQrCode({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="3.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="14.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="3.5" y="14.5" width="6" height="6" rx="1" />
+      <path d="M14.5 15h2.5v2.5M20.5 15v2M15 20.5h2M19 19.5h1.5v1" />
+    </svg>
+  );
+}

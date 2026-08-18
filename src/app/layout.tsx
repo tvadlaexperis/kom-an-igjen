@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Hopp til innhold
         </a>
         <Providers>
-          <header className="fixed inset-x-0 top-0 z-40 bg-background">
+          <header className="print:hidden fixed inset-x-0 top-0 z-40 bg-background">
             <div className="mx-auto flex w-full max-w-md items-center justify-between px-4 py-2.5">
               <NavMenu />
               <Logo />

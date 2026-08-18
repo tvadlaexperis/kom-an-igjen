@@ -11,6 +11,8 @@ const STANDARD_ORG_SLUG = "experis-bergen";
 const lenker = [
   { href: "/", label: "Forside" },
   { href: `/${STANDARD_ORG_SLUG}`, label: "Experis Bergen" },
+  { href: `/${STANDARD_ORG_SLUG}/forslag`, label: "Aktivitetsforslag" },
+  { href: `/${STANDARD_ORG_SLUG}/qr`, label: "QR-kode" },
 ];
 
 export function NavMenu() {
