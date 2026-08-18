@@ -7,6 +7,12 @@ const LEVETID_SEKUNDER = 60 * 60 * 24 * 30;
 function hemmelighet(): string {
   const fraEnv = process.env.SESSION_SECRET;
   if (fraEnv) return fraEnv;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SESSION_SECRET mangler i produksjon. Sett en ekte, tilfeldig verdi (f.eks. `openssl rand -base64 32`) " +
+        "som miljøvariabel — uten den kan hvem som helst som leser kildekoden forfalske en gyldig admin-sesjon.",
+    );
+  }
   console.warn(
     "SESSION_SECRET er ikke satt — bruker en usikker dev-fallback. Ikke bruk i produksjon.",
   );
