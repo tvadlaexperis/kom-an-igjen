@@ -40,6 +40,7 @@ yarn-error.log*
 # local sqlite db (dev fallback before Turso is wired up)
 *.db
 *.db-journal
+local.db.bak-*
 
 # typescript
 *.tsbuildinfo
