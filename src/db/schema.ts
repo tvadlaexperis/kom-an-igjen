@@ -87,6 +87,22 @@ export const svar = sqliteTable(
   (table) => [uniqueIndex("svar_person_delarrangement_idx").on(table.personId, table.delarrangementId)],
 );
 
+// Anonyme aktivitetsforslag sendt inn av ansatte via /[orgSlug]/forslag (f.eks. via QR-kode
+// i fellesarealer). `ip` brukes kun til rate-limiting, aldri vist i UI. `brukt` settes til
+// true når arrangøren faktisk oppretter et arrangement basert på forslaget via chatboten.
+export const aktivitetsforslag = sqliteTable("aktivitetsforslag", {
+  id: text("id").primaryKey(),
+  organisasjonId: text("organisasjon_id")
+    .notNull()
+    .references(() => organisasjoner.id, { onDelete: "cascade" }),
+  tekst: text("tekst").notNull(),
+  ip: text("ip"),
+  brukt: integer("brukt", { mode: "boolean" }).notNull().default(false),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
 // Overordnet "kommer du?"-svar for hele arrangementet, uavhengig av programposter.
 // Adskilt fra `svar` (som er per programpost) siden et arrangement kan ha null
 // programposter og likevel trenge et sted å lagre om gjesten kommer eller ikke.

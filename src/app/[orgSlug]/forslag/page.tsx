@@ -29,7 +29,7 @@ export default async function ForslagSide({ params }: Props) {
         </p>
       </header>
 
-      <AktivitetsForslagForm />
+      <AktivitetsForslagForm orgSlug={orgSlug} />
     </main>
   );
 }

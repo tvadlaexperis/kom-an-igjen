@@ -72,6 +72,26 @@ body {
   animation: loader-e-stretch 1.2s ease-in-out infinite;
 }
 
+/* Tynn, tilbakeholden scrollbar for meldingslogger — matcher det flate,
+   border-/shadow-frie designspråket i stedet for nettleserens standardstygg. */
+.tynn-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 20%, transparent) transparent;
+}
+
+.tynn-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tynn-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tynn-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--foreground) 20%, transparent);
+  border-radius: 999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

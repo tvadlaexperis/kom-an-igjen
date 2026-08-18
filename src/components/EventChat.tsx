@@ -7,6 +7,7 @@ import {
   type UtkastData,
 } from "@/app/[orgSlug]/opprett/chatActions";
 import { IconSend } from "@/components/icons";
+import { Loader } from "@/components/Loader";
 
 const GREETING = "Fortell meg om arrangementet, så fyller jeg inn skjemaet under.";
 
@@ -14,22 +15,25 @@ export function EventChat({
   organisasjonId,
   orgSlug,
   onUtkast,
+  seedTekst,
 }: {
   organisasjonId: string;
   orgSlug: string;
   onUtkast: (utkast: UtkastData) => void;
+  seedTekst?: string;
 }) {
   const [meldinger, setMeldinger] = useState<(ChatMelding & { feil?: boolean })[]>([]);
   const [tekst, setTekst] = useState("");
   const [isPending, startTransition] = useTransition();
   const bunnRef = useRef<HTMLDivElement>(null);
+  const harSendtSeed = useRef(false);
 
   useEffect(() => {
     bunnRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [meldinger, isPending]);
 
-  function sendMelding() {
-    const innhold = tekst.trim();
+  function sendMelding(innholdOverride?: string) {
+    const innhold = (innholdOverride ?? tekst).trim();
     if (!innhold || isPending) return;
 
     const nyMelding: ChatMelding = { rolle: "bruker", innhold };
@@ -47,13 +51,20 @@ export function EventChat({
     });
   }
 
+  useEffect(() => {
+    if (!seedTekst || harSendtSeed.current) return;
+    harSendtSeed.current = true;
+    sendMelding(`Lag et forslag til arrangement basert på dette: "${seedTekst}"`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seedTekst]);
+
   return (
     <div className="rounded-2xl bg-surface p-5">
       <h2 className="text-base font-semibold">Lag arrangement med assistent</h2>
 
       <div
         aria-live="polite"
-        className="mt-4 flex max-h-80 flex-col gap-3 overflow-y-auto"
+        className="tynn-scroll mt-4 flex max-h-80 flex-col gap-3 overflow-y-auto"
       >
         <div className="max-w-[85%] rounded-2xl bg-background px-4 py-2.5 text-sm text-foreground/80">
           {GREETING}
@@ -75,8 +86,8 @@ export function EventChat({
         ))}
 
         {isPending && (
-          <div className="max-w-[85%] animate-pulse rounded-2xl bg-background px-4 py-2.5 text-sm text-foreground/50">
-            Tenker …
+          <div className="max-w-[85%] rounded-2xl bg-background px-4 py-2.5">
+            <Loader label="Tenker" storrelse="sm" />
           </div>
         )}
 
@@ -103,7 +114,7 @@ export function EventChat({
         />
         <button
           type="button"
-          onClick={sendMelding}
+          onClick={() => sendMelding()}
           disabled={isPending || !tekst.trim()}
           aria-label="Send melding"
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"

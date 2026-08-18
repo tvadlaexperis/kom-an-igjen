@@ -85,149 +85,174 @@ export default async function ArrangorSide({ params }: Props) {
     delarrangementNavn: deler.map((d) => d.navn),
   });
 
+  const statKort = [
+    { tittel: "Kommer", antall: gjesteGrupper[0].gjester.length },
+    { tittel: "Kommer kanskje", antall: gjesteGrupper[1].gjester.length },
+    { tittel: "Kommer ikke", antall: gjesteGrupper[2].gjester.length },
+    { tittel: "Har ikke svart", antall: harIkkeSvart.length },
+  ];
+
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16">
+    <main
+      id="main"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16 lg:max-w-5xl"
+    >
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{arrangement.tittel}</h1>
         <p className="text-sm text-foreground/60">Arrangørside</p>
       </header>
 
-      <section aria-labelledby="tekst-heading" className={cardClass}>
-        <h2 id="tekst-heading" className="text-base font-semibold">
-          Invitasjonstekst
-        </h2>
-        <div className="mt-4 flex flex-col gap-5">
-          <KopierTekstboks label="E-post" tekst={epost} />
-          <KopierTekstboks label="SMS" tekst={sms} />
-        </div>
-      </section>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {statKort.map((s) => (
+          <div key={s.tittel} className="rounded-2xl bg-surface p-4">
+            <p className="text-2xl font-semibold tracking-tight">{s.antall}</p>
+            <p className="text-sm text-foreground/60">{s.tittel}</p>
+          </div>
+        ))}
+      </div>
 
-      {ventendeGjester.length > 0 && (
-        <section aria-labelledby="kø-heading" className={cardClass}>
-          <h2 id="kø-heading" className="text-base font-semibold">
-            Godkjenningskø
-          </h2>
-          <ul className="mt-3 flex flex-col gap-2">
-            {ventendeGjester.map((gjest) => (
-              <li
-                key={gjest.id}
-                className="flex items-center justify-between gap-3 rounded-xl bg-background p-3"
-              >
-                <div>
-                  <p className="font-medium">{gjest.navn}</p>
-                  {gjest.epost && <p className="text-sm text-foreground/60">{gjest.epost}</p>}
-                </div>
-                <form action={godkjennPerson.bind(null, kortkode, gjest.id)}>
-                  <button
-                    type="submit"
-                    className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
-                  >
-                    Godkjenn
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-6 lg:col-span-2">
+          <section aria-labelledby="tekst-heading" className={cardClass}>
+            <h2 id="tekst-heading" className="text-base font-semibold">
+              Invitasjonstekst
+            </h2>
+            <div className="mt-4 flex flex-col gap-5">
+              <KopierTekstboks label="E-post" tekst={epost} />
+              <KopierTekstboks label="SMS" tekst={sms} />
+            </div>
+          </section>
 
-      <section aria-labelledby="gjeste-heading" className={cardClass}>
-        <h2 id="gjeste-heading" className="text-base font-semibold">
-          Gjesteliste ({godkjenteGjester.length})
-        </h2>
-        {godkjenteGjester.length === 0 ? (
-          <p className="mt-3 text-sm text-foreground/50">Ingen gjester lagt til ennå.</p>
-        ) : (
-          <div className="mt-3 flex flex-col gap-5">
-            {gjesteGrupper.map((gruppe) => (
-              <div key={gruppe.status}>
-                <h3 className="text-sm font-medium text-foreground/60">
-                  {gruppe.tittel} ({gruppe.gjester.length})
-                </h3>
-                {gruppe.gjester.length === 0 ? (
-                  <p className="mt-2 text-sm text-foreground/40">Ingen ennå.</p>
-                ) : (
-                  <ul className="mt-2 flex flex-col gap-2">
-                    {gruppe.gjester.map((gjest) => (
-                      <li key={gjest.id} className="rounded-xl bg-background p-3">
-                        <p className="font-medium">{gjest.navn}</p>
-                        <p className="text-sm text-foreground/60">
-                          {gjest.epost ?? "Ingen e-post registrert ennå"}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
+          <section aria-labelledby="gjeste-heading" className={cardClass}>
+            <h2 id="gjeste-heading" className="text-base font-semibold">
+              Gjesteliste ({godkjenteGjester.length})
+            </h2>
+            {godkjenteGjester.length === 0 ? (
+              <p className="mt-3 text-sm text-foreground/50">Ingen gjester lagt til ennå.</p>
+            ) : (
+              <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {gjesteGrupper.map((gruppe) => (
+                  <div key={gruppe.status}>
+                    <h3 className="text-sm font-medium text-foreground/60">
+                      {gruppe.tittel} ({gruppe.gjester.length})
+                    </h3>
+                    {gruppe.gjester.length === 0 ? (
+                      <p className="mt-2 text-sm text-foreground/40">Ingen ennå.</p>
+                    ) : (
+                      <ul className="mt-2 flex flex-col gap-2">
+                        {gruppe.gjester.map((gjest) => (
+                          <li key={gjest.id} className="rounded-xl bg-background p-3">
+                            <p className="font-medium">{gjest.navn}</p>
+                            <p className="text-sm text-foreground/60">
+                              {gjest.epost ?? "Ingen e-post registrert ennå"}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+
+                {harIkkeSvart.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-medium text-foreground/60">
+                      Har ikke svart ({harIkkeSvart.length})
+                    </h3>
+                    <ul className="mt-2 flex flex-col gap-2">
+                      {harIkkeSvart.map((gjest) => (
+                        <li key={gjest.id} className="rounded-xl bg-background p-3">
+                          <p className="font-medium">{gjest.navn}</p>
+                          <p className="text-sm text-foreground/60">
+                            {gjest.epost ?? "Ingen e-post registrert ennå"}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
-            ))}
-
-            {harIkkeSvart.length > 0 && (
-              <div>
-                <h3 className="text-sm font-medium text-foreground/60">
-                  Har ikke svart ({harIkkeSvart.length})
-                </h3>
-                <ul className="mt-2 flex flex-col gap-2">
-                  {harIkkeSvart.map((gjest) => (
-                    <li key={gjest.id} className="rounded-xl bg-background p-3">
-                      <p className="font-medium">{gjest.navn}</p>
-                      <p className="text-sm text-foreground/60">
-                        {gjest.epost ?? "Ingen e-post registrert ennå"}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             )}
-          </div>
-        )}
-      </section>
+          </section>
 
-      <section aria-labelledby="opptelling-heading" className={cardClass}>
-        <h2 id="opptelling-heading" className="text-base font-semibold">
-          Opptelling per programpost
-        </h2>
-        {deler.length === 0 ? (
-          <p className="mt-3 text-sm text-foreground/50">Ingen programposter lagt til.</p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-3">
-            {deler.map((del) => {
-              const delSvar = alleSvar.filter((s) => s.delarrangementId === del.id);
-              return (
-                <li key={del.id} className="rounded-xl bg-background p-3">
-                  <p className="font-medium">{del.navn}</p>
-                  <p className="mt-1 text-sm text-foreground/60">
-                    {svarStatus
-                      .map((status) => `${status}: ${delSvar.filter((s) => s.status === status).length}`)
-                      .join(" · ")}
-                  </p>
-                  {del.matservering && (
-                    <p className="mt-1 text-sm text-foreground/60">
-                      Matservering{del.matType ? `: ${del.matType}` : ""}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+          <section aria-labelledby="opptelling-heading" className={cardClass}>
+            <h2 id="opptelling-heading" className="text-base font-semibold">
+              Opptelling per programpost
+            </h2>
+            {deler.length === 0 ? (
+              <p className="mt-3 text-sm text-foreground/50">Ingen programposter lagt til.</p>
+            ) : (
+              <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {deler.map((del) => {
+                  const delSvar = alleSvar.filter((s) => s.delarrangementId === del.id);
+                  return (
+                    <li key={del.id} className="rounded-xl bg-background p-3">
+                      <p className="font-medium">{del.navn}</p>
+                      <p className="mt-1 text-sm text-foreground/60">
+                        {svarStatus
+                          .map((status) => `${status}: ${delSvar.filter((s) => s.status === status).length}`)
+                          .join(" · ")}
+                      </p>
+                      {del.matservering && (
+                        <p className="mt-1 text-sm text-foreground/60">
+                          Matservering{del.matType ? `: ${del.matType}` : ""}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
 
-      <section aria-labelledby="allergi-heading" className={cardClass}>
-        <h2 id="allergi-heading" className="text-base font-semibold">
-          Allergier
-        </h2>
-        {allergier.length === 0 ? (
-          <p className="mt-3 text-sm text-foreground/50">Ingen registrerte allergier ennå.</p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {allergier.map((a, i) => (
-              <li key={i} className="rounded-xl bg-background p-3 text-sm">
-                <span className="font-medium">{a.navn}:</span> {a.allergi}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <div className="flex flex-col gap-6">
+          {ventendeGjester.length > 0 && (
+            <section aria-labelledby="kø-heading" className={cardClass}>
+              <h2 id="kø-heading" className="text-base font-semibold">
+                Godkjenningskø
+              </h2>
+              <ul className="mt-3 flex flex-col gap-2">
+                {ventendeGjester.map((gjest) => (
+                  <li
+                    key={gjest.id}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-background p-3"
+                  >
+                    <div>
+                      <p className="font-medium">{gjest.navn}</p>
+                      {gjest.epost && <p className="text-sm text-foreground/60">{gjest.epost}</p>}
+                    </div>
+                    <form action={godkjennPerson.bind(null, kortkode, gjest.id)}>
+                      <button
+                        type="submit"
+                        className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+                      >
+                        Godkjenn
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section aria-labelledby="allergi-heading" className={cardClass}>
+            <h2 id="allergi-heading" className="text-base font-semibold">
+              Allergier
+            </h2>
+            {allergier.length === 0 ? (
+              <p className="mt-3 text-sm text-foreground/50">Ingen registrerte allergier ennå.</p>
+            ) : (
+              <ul className="mt-3 flex flex-col gap-2">
+                {allergier.map((a, i) => (
+                  <li key={i} className="rounded-xl bg-background p-3 text-sm">
+                    <span className="font-medium">{a.navn}:</span> {a.allergi}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </main>
   );
 }

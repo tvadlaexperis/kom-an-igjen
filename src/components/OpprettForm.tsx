@@ -117,9 +117,11 @@ function ProgramPostRad({
 export function OpprettForm({
   organisasjonId,
   defaultVerdier,
+  forslagId,
 }: {
   organisasjonId: string;
   defaultVerdier?: UtkastData;
+  forslagId?: string;
 }) {
   const [state, formAction] = useActionState(
     opprettArrangement.bind(null, organisasjonId),
@@ -140,6 +142,7 @@ export function OpprettForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-6">
+      {forslagId && <input type="hidden" name="forslagId" value={forslagId} />}
       <div className={cardClass}>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">

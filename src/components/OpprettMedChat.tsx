@@ -8,9 +8,13 @@ import { OpprettForm } from "@/components/OpprettForm";
 export function OpprettMedChat({
   organisasjonId,
   orgSlug,
+  seedTekst,
+  forslagId,
 }: {
   organisasjonId: string;
   orgSlug: string;
+  seedTekst?: string;
+  forslagId?: string;
 }) {
   const [utkast, setUtkast] = useState<UtkastData | undefined>(undefined);
   const [versjon, setVersjon] = useState(0);
@@ -20,12 +24,18 @@ export function OpprettMedChat({
       <EventChat
         organisasjonId={organisasjonId}
         orgSlug={orgSlug}
+        seedTekst={seedTekst}
         onUtkast={(nyttUtkast) => {
           setUtkast(nyttUtkast);
           setVersjon((v) => v + 1);
         }}
       />
-      <OpprettForm key={versjon} organisasjonId={organisasjonId} defaultVerdier={utkast} />
+      <OpprettForm
+        key={versjon}
+        organisasjonId={organisasjonId}
+        defaultVerdier={utkast}
+        forslagId={forslagId}
+      />
     </div>
   );
 }

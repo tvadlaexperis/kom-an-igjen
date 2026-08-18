@@ -3,16 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconClose, IconMenu } from "@/components/icons";
-
-// Hardkodet til den ene organisasjonen vi kjører v1 med (se claude.md) — NavMenu er
-// en Client Component og kan ikke slå opp organisasjoner i databasen selv.
-const STANDARD_ORG_SLUG = "experis-bergen";
+import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 
 const lenker = [
   { href: "/", label: "Forside" },
   { href: `/${STANDARD_ORG_SLUG}`, label: "Experis Bergen" },
   { href: `/${STANDARD_ORG_SLUG}/forslag`, label: "Aktivitetsforslag" },
   { href: `/${STANDARD_ORG_SLUG}/qr`, label: "QR-kode" },
+  { href: "/om-oss", label: "Om oss" },
+  { href: "/presse", label: "Presse" },
 ];
 
 export function NavMenu() {
@@ -46,7 +45,7 @@ export function NavMenu() {
         aria-expanded={apen}
         aria-controls="hovednavigasjon"
         aria-label={apen ? "Lukk meny" : "Åpne meny"}
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-foreground transition-colors hover:bg-primary-hover/15"
+        className="flex h-11 w-11 items-center justify-center text-foreground outline-none focus-visible:outline-2 focus-visible:outline-primary"
       >
         {apen ? <IconClose /> : <IconMenu />}
       </button>
@@ -55,7 +54,7 @@ export function NavMenu() {
         <nav
           id="hovednavigasjon"
           aria-label="Hovednavigasjon"
-          className="absolute top-13 left-0 flex w-48 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg"
+          className="absolute top-13 left-0 flex w-48 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg md:right-0 md:left-auto"
         >
           {lenker.map((lenke) => (
             <Link

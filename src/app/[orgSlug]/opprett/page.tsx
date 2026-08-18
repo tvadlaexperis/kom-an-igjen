@@ -1,15 +1,19 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { organisasjoner } from "@/db/schema";
+import { aktivitetsforslag, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OpprettMedChat } from "@/components/OpprettMedChat";
 
-type Props = { params: Promise<{ orgSlug: string }> };
+type Props = {
+  params: Promise<{ orgSlug: string }>;
+  searchParams: Promise<{ forslagId?: string }>;
+};
 
-export default async function OpprettSide({ params }: Props) {
+export default async function OpprettSide({ params, searchParams }: Props) {
   const { orgSlug } = await params;
+  const { forslagId } = await searchParams;
 
   const rader = await db
     .select()
@@ -29,10 +33,28 @@ export default async function OpprettSide({ params }: Props) {
     );
   }
 
+  let seedTekst: string | undefined;
+  if (forslagId) {
+    const forslagRader = await db
+      .select({ tekst: aktivitetsforslag.tekst, organisasjonId: aktivitetsforslag.organisasjonId })
+      .from(aktivitetsforslag)
+      .where(eq(aktivitetsforslag.id, forslagId))
+      .limit(1);
+    const forslag = forslagRader[0];
+    if (forslag && forslag.organisasjonId === organisasjon.id) {
+      seedTekst = forslag.tekst;
+    }
+  }
+
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16">
       <h1 className="text-xl font-semibold tracking-tight">Opprett arrangement</h1>
-      <OpprettMedChat organisasjonId={organisasjon.id} orgSlug={orgSlug} />
+      <OpprettMedChat
+        organisasjonId={organisasjon.id}
+        orgSlug={orgSlug}
+        seedTekst={seedTekst}
+        forslagId={seedTekst ? forslagId : undefined}
+      />
     </main>
   );
 }

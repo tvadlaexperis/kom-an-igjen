@@ -119,7 +119,7 @@ export function SettingsModal() {
         aria-label="Åpne innstillinger"
         aria-haspopup="dialog"
         title="Innstillinger"
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-foreground transition-colors hover:bg-primary-hover/15"
+        className="flex h-11 w-11 items-center justify-center text-foreground outline-none focus-visible:outline-2 focus-visible:outline-primary"
       >
         <IconSettings />
       </button>

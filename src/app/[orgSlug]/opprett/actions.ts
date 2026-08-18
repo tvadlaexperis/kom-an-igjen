@@ -1,8 +1,9 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, delarrangementer } from "@/db/schema";
+import { aktivitetsforslag, arrangementer, delarrangementer } from "@/db/schema";
 import { nyId, nyKortkode } from "@/lib/id";
 import { hashPassord } from "@/lib/password";
 
@@ -89,6 +90,13 @@ export async function opprettArrangement(
           matType: rad.matservering ? rad.matType : null,
         })),
       );
+    }
+    const forslagId = String(formData.get("forslagId") ?? "").trim();
+    if (forslagId) {
+      await db
+        .update(aktivitetsforslag)
+        .set({ brukt: true })
+        .where(eq(aktivitetsforslag.id, forslagId));
     }
   } catch (err) {
     console.error("opprettArrangement failed", err);

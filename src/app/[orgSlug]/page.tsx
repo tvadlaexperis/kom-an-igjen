@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, organisasjoner, personer } from "@/db/schema";
+import { aktivitetsforslag, arrangementer, organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { loggUtOrganisasjon } from "./actions";
@@ -33,12 +33,21 @@ export default async function OrganisasjonSide({ params }: Props) {
     );
   }
 
-  const [alleArrangementer, roster] = await Promise.all([
+  const [alleArrangementer, roster, ubrukteForslag] = await Promise.all([
     db
       .select()
       .from(arrangementer)
       .where(eq(arrangementer.organisasjonId, organisasjon.id)),
     db.select().from(personer).where(eq(personer.organisasjonId, organisasjon.id)),
+    db
+      .select({ id: aktivitetsforslag.id })
+      .from(aktivitetsforslag)
+      .where(
+        and(
+          eq(aktivitetsforslag.organisasjonId, organisasjon.id),
+          eq(aktivitetsforslag.brukt, false),
+        ),
+      ),
   ]);
 
   const sortert = [...alleArrangementer].sort(
@@ -46,7 +55,7 @@ export default async function OrganisasjonSide({ params }: Props) {
   );
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16">
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16 md:max-w-3xl">
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{organisasjon.navn}</h1>
@@ -59,12 +68,26 @@ export default async function OrganisasjonSide({ params }: Props) {
         </form>
       </header>
 
-      <Link
-        href={`/${orgSlug}/opprett`}
-        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
-      >
-        Opprett arrangement
-      </Link>
+      <div className="flex flex-col gap-3 md:flex-row">
+        <Link
+          href={`/${orgSlug}/opprett`}
+          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 md:flex-1"
+        >
+          Opprett arrangement
+        </Link>
+
+        <Link
+          href={`/${orgSlug}/forslag-oversikt`}
+          className="flex h-12 items-center justify-between gap-3 rounded-full bg-surface px-5 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary-hover/10 md:flex-1"
+        >
+          <span className="text-sm font-medium">Innkommende aktivitetsforslag</span>
+          {ubrukteForslag.length > 0 && (
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+              {ubrukteForslag.length}
+            </span>
+          )}
+        </Link>
+      </div>
 
       <section aria-labelledby="arrangementer-heading" className="rounded-2xl bg-surface p-5">
         <h2 id="arrangementer-heading" className="text-base font-semibold">
@@ -75,7 +98,7 @@ export default async function OrganisasjonSide({ params }: Props) {
             Ingen arrangementer ennå — opprett det første over.
           </p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">
+          <ul className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
             {sortert.map((a) => (
               <li key={a.id}>
                 <Link

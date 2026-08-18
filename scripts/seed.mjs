@@ -32,7 +32,9 @@ const TEAM = [
   { navn: "Steinar", epost: "steinar@no.experis.com", allergier: [] },
 ];
 
-const client = createClient({ url: process.env.TURSO_DATABASE_URL ?? "file:local.db" });
+const url = process.env.TURSO_DATABASE_URL ?? "file:local.db";
+const authToken = process.env.TURSO_AUTH_TOKEN;
+const client = createClient(url.startsWith("file:") ? { url } : { url, authToken });
 
 async function main() {
   const finnes = await client.execute({
