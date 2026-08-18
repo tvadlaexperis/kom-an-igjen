@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
+import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
 import { lagInvitasjonstekster } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
@@ -35,7 +35,7 @@ export default async function ArrangorSide({ params }: Props) {
     );
   }
 
-  const [deler, gjester, alleSvar] = await Promise.all([
+  const [deler, gjester, alleSvar, alleOverordnetSvar] = await Promise.all([
     db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
     db.select().from(personer).where(eq(personer.organisasjonId, arrangement.organisasjonId)),
     db
@@ -43,6 +43,17 @@ export default async function ArrangorSide({ params }: Props) {
       .from(svar)
       .innerJoin(personer, eq(svar.personId, personer.id))
       .where(and(eq(personer.organisasjonId, arrangement.organisasjonId), eq(personer.verified, true))),
+    db
+      .select({ personId: arrangementSvar.personId, status: arrangementSvar.status })
+      .from(arrangementSvar)
+      .innerJoin(personer, eq(arrangementSvar.personId, personer.id))
+      .where(
+        and(
+          eq(arrangementSvar.arrangementId, arrangement.id),
+          eq(personer.organisasjonId, arrangement.organisasjonId),
+          eq(personer.verified, true),
+        ),
+      ),
   ]);
 
   const godkjenteGjester = gjester.filter((g) => g.verified);
@@ -50,6 +61,17 @@ export default async function ArrangorSide({ params }: Props) {
   const allergier = godkjenteGjester
     .flatMap((g) => g.allergier.map((a) => ({ navn: g.navn, allergi: a })))
     .filter((a) => a.allergi.trim());
+
+  const overordnetStatusPerPerson = new Map(alleOverordnetSvar.map((s) => [s.personId, s.status]));
+  const gjesteGrupper = [
+    { status: "ja" as const, tittel: "Kommer" },
+    { status: "kanskje" as const, tittel: "Kommer kanskje" },
+    { status: "nei" as const, tittel: "Kommer ikke" },
+  ].map((gruppe) => ({
+    ...gruppe,
+    gjester: godkjenteGjester.filter((g) => overordnetStatusPerPerson.get(g.id) === gruppe.status),
+  }));
+  const harIkkeSvart = godkjenteGjester.filter((g) => !overordnetStatusPerPerson.has(g.id));
 
   const host = (await headers()).get("host");
   const protokoll = host?.startsWith("localhost") ? "http" : "https";
@@ -116,16 +138,47 @@ export default async function ArrangorSide({ params }: Props) {
         {godkjenteGjester.length === 0 ? (
           <p className="mt-3 text-sm text-foreground/50">Ingen gjester lagt til ennå.</p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {godkjenteGjester.map((gjest) => (
-              <li key={gjest.id} className="rounded-xl bg-background p-3">
-                <p className="font-medium">{gjest.navn}</p>
-                <p className="text-sm text-foreground/60">
-                  {gjest.epost ?? "Ingen e-post registrert ennå"}
-                </p>
-              </li>
+          <div className="mt-3 flex flex-col gap-5">
+            {gjesteGrupper.map((gruppe) => (
+              <div key={gruppe.status}>
+                <h3 className="text-sm font-medium text-foreground/60">
+                  {gruppe.tittel} ({gruppe.gjester.length})
+                </h3>
+                {gruppe.gjester.length === 0 ? (
+                  <p className="mt-2 text-sm text-foreground/40">Ingen ennå.</p>
+                ) : (
+                  <ul className="mt-2 flex flex-col gap-2">
+                    {gruppe.gjester.map((gjest) => (
+                      <li key={gjest.id} className="rounded-xl bg-background p-3">
+                        <p className="font-medium">{gjest.navn}</p>
+                        <p className="text-sm text-foreground/60">
+                          {gjest.epost ?? "Ingen e-post registrert ennå"}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             ))}
-          </ul>
+
+            {harIkkeSvart.length > 0 && (
+              <div>
+                <h3 className="text-sm font-medium text-foreground/60">
+                  Har ikke svart ({harIkkeSvart.length})
+                </h3>
+                <ul className="mt-2 flex flex-col gap-2">
+                  {harIkkeSvart.map((gjest) => (
+                    <li key={gjest.id} className="rounded-xl bg-background p-3">
+                      <p className="font-medium">{gjest.navn}</p>
+                      <p className="text-sm text-foreground/60">
+                        {gjest.epost ?? "Ingen e-post registrert ennå"}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
       </section>
 

@@ -21,6 +21,7 @@ type Delarrangement = {
 
 type Steg =
   | { type: "person" }
+  | { type: "overordnet" }
   | { type: "delarrangement"; del: Delarrangement }
   | { type: "allergier" }
   | { type: "kontakt" }
@@ -46,10 +47,12 @@ const tidFormat = new Intl.DateTimeFormat("nb-NO", {
 
 export function RsvpSkjema({
   kortkode,
+  arrangementTittel,
   personer,
   deler,
 }: {
   kortkode: string;
+  arrangementTittel: string;
   personer: Person[];
   deler: Delarrangement[];
 }) {
@@ -61,6 +64,7 @@ export function RsvpSkjema({
 
   const [personValg, setPersonValg] = useState<PersonValg | null>(null);
   const [nyttNavnFelt, setNyttNavnFelt] = useState("");
+  const [overordnetValg, setOverordnetValg] = useState<SvarStatus | null>(null);
   const [svarValg, setSvarValg] = useState<Record<string, SvarStatus>>({});
   const [allergiListe, setAllergiListe] = useState<string[]>([]);
   const [allergiFelt, setAllergiFelt] = useState("");
@@ -75,13 +79,14 @@ export function RsvpSkjema({
   const steg: Steg[] = useMemo(
     () => [
       { type: "person" },
-      ...deler.map((del) => ({ type: "delarrangement" as const, del })),
+      { type: "overordnet" },
+      ...(overordnetValg === "nei" ? [] : deler.map((del) => ({ type: "delarrangement" as const, del }))),
       { type: "allergier" },
       { type: "kontakt" },
       { type: "kommentar" },
       { type: "oppsummering" },
     ],
-    [deler],
+    [deler, overordnetValg],
   );
 
   const aktivtSteg = steg[stegIndeks];
@@ -109,6 +114,7 @@ export function RsvpSkjema({
         setTelefon(info.telefon ?? "");
         setAllergiListe(info.allergier);
         setKommentar(info.kommentar ?? "");
+        setOverordnetValg(info.overordnetStatus);
         const forrigeSvar: Record<string, SvarStatus> = {};
         for (const s of info.svar) forrigeSvar[s.delarrangementId] = s.status;
         setSvarValg(forrigeSvar);
@@ -126,6 +132,12 @@ export function RsvpSkjema({
   function svarPaDelarrangement(delId: string, status: SvarStatus) {
     setSvarValg((v) => ({ ...v, [delId]: status }));
     gaVidere();
+  }
+
+  function svarOverordnet(status: SvarStatus) {
+    setOverordnetValg(status);
+    setRetning(1);
+    setStegIndeks(2);
   }
 
   function leggTilAllergi() {
@@ -253,6 +265,34 @@ export function RsvpSkjema({
                   <p className="text-xs text-foreground/50">
                     Du blir lagt til gjestelisten når arrangøren har godkjent deg.
                   </p>
+                </div>
+              </div>
+            )}
+
+            {aktivtSteg.type === "overordnet" && (
+              <div className="flex flex-col gap-4">
+                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+                  Kommer du til {arrangementTittel}?
+                </h2>
+                <div className="flex flex-col gap-2">
+                  {(["ja", "kanskje", "nei"] as SvarStatus[]).map((status) => {
+                    const valgt = overordnetValg === status;
+                    return (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={() => svarOverordnet(status)}
+                        aria-pressed={valgt}
+                        className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
+                          valgt
+                            ? "bg-primary text-primary-foreground hover:bg-primary-hover"
+                            : "bg-background text-foreground hover:bg-primary-hover/15"
+                        }`}
+                      >
+                        {svarEtikett[status]}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -427,7 +467,12 @@ export function RsvpSkjema({
                     <dt className="text-foreground/50">Navn</dt>
                     <dd className="font-medium">{personValg?.navn}</dd>
                   </div>
-                  {deler.map((del) => (
+                  <div className="flex items-center justify-between rounded-xl bg-background p-3">
+                    <dt>Kommer du?</dt>
+                    <dd className="font-medium">{overordnetValg ? svarEtikett[overordnetValg] : "Ikke svart"}</dd>
+                  </div>
+                  {overordnetValg !== "nei" &&
+                    deler.map((del) => (
                     <div key={del.id} className="flex items-center justify-between rounded-xl bg-background p-3">
                       <dt>{del.navn}</dt>
                       <dd className="font-medium">
@@ -445,6 +490,7 @@ export function RsvpSkjema({
 
                 {personValg?.type === "eksisterende" && <input type="hidden" name="personId" value={personValg.id} />}
                 {personValg?.type === "ny" && <input type="hidden" name="nyttNavn" value={personValg.navn} />}
+                {overordnetValg && <input type="hidden" name="overordnetStatus" value={overordnetValg} />}
                 {deler.map((del) =>
                   svarValg[del.id] ? (
                     <span key={del.id}>

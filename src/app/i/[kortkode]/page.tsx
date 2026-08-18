@@ -143,7 +143,12 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         </section>
       )}
 
-      <RsvpSkjema kortkode={kortkode} personer={personerRoster} deler={deler} />
+      <RsvpSkjema
+        kortkode={kortkode}
+        arrangementTittel={arrangement.tittel}
+        personer={personerRoster}
+        deler={deler}
+      />
     </main>
   );
 }

@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, personer, svar, svarStatus, type SvarStatus } from "@/db/schema";
+import { arrangementer, arrangementSvar, delarrangementer, personer, svar, svarStatus, type SvarStatus } from "@/db/schema";
 import { nyId } from "@/lib/id";
 
 export type SendSvarState = { error?: string; success?: boolean; verified?: boolean };
@@ -29,6 +29,7 @@ export async function sendSvar(
     .filter(Boolean);
   const delarrangementIder = formData.getAll("delarrangementId").map(String);
   const delarrangementStatuser = formData.getAll("delarrangementStatus").map(String);
+  const overordnetStatus = String(formData.get("overordnetStatus") ?? "");
 
   if (!personId && !nyttNavn) {
     return { error: "Velg navnet ditt, eller registrer deg som ny gjest." };
@@ -97,6 +98,16 @@ export async function sendSvar(
         .onConflictDoUpdate({ target: [svar.personId, svar.delarrangementId], set: { status } });
     }
 
+    if (erGyldigStatus(overordnetStatus)) {
+      await db
+        .insert(arrangementSvar)
+        .values({ id: nyId(), personId: aktivPersonId, arrangementId: arrangement.id, status: overordnetStatus })
+        .onConflictDoUpdate({
+          target: [arrangementSvar.personId, arrangementSvar.arrangementId],
+          set: { status: overordnetStatus },
+        });
+    }
+
     revalidatePath(`/a/${kortkode}`);
     return { success: true, verified };
   } catch (err) {
@@ -111,11 +122,12 @@ export type GjesteInfo = {
   allergier: string[];
   kommentar: string | null;
   svar: { delarrangementId: string; status: SvarStatus }[];
+  overordnetStatus: SvarStatus | null;
 };
 
 export async function hentGjesteInfo(kortkode: string, personId: string): Promise<GjesteInfo | null> {
   const arrangementRader = await db
-    .select({ organisasjonId: arrangementer.organisasjonId })
+    .select({ id: arrangementer.id, organisasjonId: arrangementer.organisasjonId })
     .from(arrangementer)
     .where(eq(arrangementer.kortkode, kortkode))
     .limit(1);
@@ -135,10 +147,17 @@ export async function hentGjesteInfo(kortkode: string, personId: string): Promis
   const person = personRader[0];
   if (!person) return null;
 
-  const eksisterendeSvar = await db
-    .select({ delarrangementId: svar.delarrangementId, status: svar.status })
-    .from(svar)
-    .where(eq(svar.personId, personId));
+  const [eksisterendeSvar, eksisterendeOverordnet] = await Promise.all([
+    db
+      .select({ delarrangementId: svar.delarrangementId, status: svar.status })
+      .from(svar)
+      .where(eq(svar.personId, personId)),
+    db
+      .select({ status: arrangementSvar.status })
+      .from(arrangementSvar)
+      .where(and(eq(arrangementSvar.personId, personId), eq(arrangementSvar.arrangementId, arrangement.id)))
+      .limit(1),
+  ]);
 
-  return { ...person, svar: eksisterendeSvar };
+  return { ...person, svar: eksisterendeSvar, overordnetStatus: eksisterendeOverordnet[0]?.status ?? null };
 }

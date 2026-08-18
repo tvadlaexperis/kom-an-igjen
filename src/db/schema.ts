@@ -86,3 +86,21 @@ export const svar = sqliteTable(
   },
   (table) => [uniqueIndex("svar_person_delarrangement_idx").on(table.personId, table.delarrangementId)],
 );
+
+// Overordnet "kommer du?"-svar for hele arrangementet, uavhengig av programposter.
+// Adskilt fra `svar` (som er per programpost) siden et arrangement kan ha null
+// programposter og likevel trenge et sted å lagre om gjesten kommer eller ikke.
+export const arrangementSvar = sqliteTable(
+  "arrangement_svar",
+  {
+    id: text("id").primaryKey(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => personer.id, { onDelete: "cascade" }),
+    arrangementId: text("arrangement_id")
+      .notNull()
+      .references(() => arrangementer.id, { onDelete: "cascade" }),
+    status: text("status", { enum: svarStatus }).notNull(),
+  },
+  (table) => [uniqueIndex("arrangement_svar_person_arrangement_idx").on(table.personId, table.arrangementId)],
+);
