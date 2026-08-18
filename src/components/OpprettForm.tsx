@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { opprettArrangement, type OpprettArrangementState } from "@/app/[orgSlug]/opprett/actions";
+import type { UtkastData } from "@/app/[orgSlug]/opprett/chatActions";
 import { DateTimeField } from "@/components/DateTimeField";
 import { SubmitButton } from "@/components/SubmitButton";
 
@@ -11,6 +12,7 @@ const labelClass = "text-sm font-medium text-foreground/80";
 const cardClass = "rounded-2xl bg-surface p-5";
 
 type DelRad = { key: string };
+type ProgramUtkast = NonNullable<UtkastData["program"]>[number];
 
 const initialState: OpprettArrangementState = {};
 
@@ -18,12 +20,14 @@ function ProgramPostRad({
   formId,
   index,
   onFjern,
+  defaultValues,
 }: {
   formId: string;
   index: number;
   onFjern: () => void;
+  defaultValues?: ProgramUtkast;
 }) {
-  const [matservering, setMatservering] = useState(false);
+  const [matservering, setMatservering] = useState(defaultValues?.matservering ?? false);
 
   return (
     <li className="rounded-xl bg-background p-4">
@@ -37,6 +41,7 @@ function ProgramPostRad({
             name="delarrangementNavn"
             type="text"
             required
+            defaultValue={defaultValues?.navn}
             placeholder="Navn, f.eks. Minigolf"
             className={`${inputClass} bg-surface`}
           />
@@ -51,8 +56,19 @@ function ProgramPostRad({
         </div>
 
         <div className="flex flex-col gap-3">
-          <DateTimeField name="delarrangementTidspunkt" label="Starter" required bg="bg-surface" />
-          <DateTimeField name="delarrangementSluttTidspunkt" label="Slutter (valgfritt)" bg="bg-surface" />
+          <DateTimeField
+            name="delarrangementTidspunkt"
+            label="Starter"
+            required
+            bg="bg-surface"
+            defaultValue={defaultValues?.tidspunkt}
+          />
+          <DateTimeField
+            name="delarrangementSluttTidspunkt"
+            label="Slutter (valgfritt)"
+            bg="bg-surface"
+            defaultValue={defaultValues?.sluttTidspunkt}
+          />
         </div>
 
         <label htmlFor={`${formId}-del-${index}-sted`} className="sr-only">
@@ -62,6 +78,7 @@ function ProgramPostRad({
           id={`${formId}-del-${index}-sted`}
           name="delarrangementSted"
           type="text"
+          defaultValue={defaultValues?.stedNavn}
           placeholder="Sted (valgfritt — arver hovedarrangementets hvis tomt)"
           className={`${inputClass} bg-surface`}
         />
@@ -86,6 +103,7 @@ function ProgramPostRad({
               id={`${formId}-del-${index}-mattype`}
               name={`delarrangementMatType-${index}`}
               type="text"
+              defaultValue={defaultValues?.matType}
               placeholder="Type mat (valgfritt), f.eks. Pizza"
               className={`${inputClass} bg-surface`}
             />
@@ -96,12 +114,20 @@ function ProgramPostRad({
   );
 }
 
-export function OpprettForm({ organisasjonId }: { organisasjonId: string }) {
+export function OpprettForm({
+  organisasjonId,
+  defaultVerdier,
+}: {
+  organisasjonId: string;
+  defaultVerdier?: UtkastData;
+}) {
   const [state, formAction] = useActionState(
     opprettArrangement.bind(null, organisasjonId),
     initialState,
   );
-  const [delrader, setDelrader] = useState<DelRad[]>([]);
+  const [delrader, setDelrader] = useState<DelRad[]>(() =>
+    (defaultVerdier?.program ?? []).map((_, i) => ({ key: `utkast-${i}` })),
+  );
   const formId = useId();
 
   function leggTilDelarrangement() {
@@ -125,14 +151,19 @@ export function OpprettForm({ organisasjonId }: { organisasjonId: string }) {
               name="tittel"
               type="text"
               required
+              defaultValue={defaultVerdier?.tittel}
               placeholder="F.eks. Innedag + minigolf"
               className={inputClass}
             />
           </div>
 
           <div className="flex flex-col gap-4">
-            <DateTimeField name="tidspunkt" label="Starter" required />
-            <DateTimeField name="sluttTidspunkt" label="Slutter (valgfritt)" />
+            <DateTimeField name="tidspunkt" label="Starter" required defaultValue={defaultVerdier?.tidspunkt} />
+            <DateTimeField
+              name="sluttTidspunkt"
+              label="Slutter (valgfritt)"
+              defaultValue={defaultVerdier?.sluttTidspunkt}
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -144,6 +175,7 @@ export function OpprettForm({ organisasjonId }: { organisasjonId: string }) {
               name="stedNavn"
               type="text"
               required
+              defaultValue={defaultVerdier?.stedNavn}
               placeholder="Adresse eller stedsnavn"
               className={inputClass}
             />
@@ -157,6 +189,7 @@ export function OpprettForm({ organisasjonId }: { organisasjonId: string }) {
               id={`${formId}-infotekst`}
               name="infotekst"
               rows={4}
+              defaultValue={defaultVerdier?.infotekst}
               placeholder="Velkomsthilsen og praktisk info gjestene bør vite før de kommer"
               className={`${inputClass} resize-y`}
             />
@@ -170,6 +203,7 @@ export function OpprettForm({ organisasjonId }: { organisasjonId: string }) {
               id={`${formId}-allergener`}
               name="allergener"
               type="text"
+              defaultValue={defaultVerdier?.allergener?.join(", ")}
               placeholder="Kommaseparert, f.eks. Skalldyr, Kan inneholde spor av peanøtter"
               className={inputClass}
             />
@@ -225,6 +259,7 @@ export function OpprettForm({ organisasjonId }: { organisasjonId: string }) {
                 formId={formId}
                 index={i}
                 onFjern={() => fjernDelarrangement(rad.key)}
+                defaultValues={defaultVerdier?.program?.[i]}
               />
             ))}
           </ul>

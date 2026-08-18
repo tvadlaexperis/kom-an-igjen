@@ -77,3 +77,11 @@ export function IconCheck({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function IconSend({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M20 4L10.5 13.5M20 4l-6.5 16-3-7-7-3L20 4Z" />
+    </svg>
+  );
+}

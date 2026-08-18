@@ -1,5 +1,6 @@
 "use client";
 
+import { parseDateTime } from "@internationalized/date";
 import {
   Button,
   Calendar,
@@ -21,16 +22,27 @@ import {
 const segmentClass =
   "px-0.5 tabular-nums outline-none rounded focus:bg-primary focus:text-primary-foreground";
 
+function tilDefaultVerdi(iso?: string) {
+  if (!iso) return undefined;
+  try {
+    return parseDateTime(iso.slice(0, 16));
+  } catch {
+    return undefined;
+  }
+}
+
 export function DateTimeField({
   name,
   label,
   required,
   bg = "bg-background",
+  defaultValue,
 }: {
   name: string;
   label: string;
   required?: boolean;
   bg?: "bg-background" | "bg-surface";
+  defaultValue?: string;
 }) {
   return (
     <DatePicker
@@ -38,6 +50,7 @@ export function DateTimeField({
       granularity="minute"
       hourCycle={24}
       isRequired={required}
+      defaultValue={tilDefaultVerdi(defaultValue)}
       className="flex flex-col gap-1.5"
     >
       <Label className="text-sm font-medium text-foreground/80">{label}</Label>

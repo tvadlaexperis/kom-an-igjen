@@ -7,6 +7,8 @@ for gjestene.
 
 Ett arrangement = én kort delbar lenke, f.eks. `/i/nm2f3`.
 
+![Forsiden til eVent](docs/screenshots/forside.png)
+
 ## Kom i gang
 
 ```bash
@@ -39,13 +41,13 @@ til `.env.local` og fyll inn `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`.
 
 ## Status
 
-- [x] Forside
-- [x] Opprett arrangement (tittel, tid, sted, delarrangementer, gjesteliste)
-- [x] Offentlig invitasjonsside (grunnleggende visning)
-- [ ] Kortbasert RSVP-spørreskjema for gjester
-- [ ] Kart (Leaflet/Nominatim)
-- [ ] Invitasjonstekst-generator
-- [ ] Arrangørside (passordbeskyttet): svaroversikt, opptelling, allergier, godkjenningskø
+- [x] Multi-tenant organisasjonsmodell (`/{orgSlug}`) med delt team-roster og ekte passord-auth
+- [x] Opprett arrangement (tittel, tid, sted, program med matservering, infotekst, allergivarsler)
+- [x] Offentlig invitasjonsside med kart (Leaflet/Nominatim) og infoboks
+- [x] Kortbasert "ett spørsmål om gangen"-RSVP-spørreskjema for gjester
+- [x] Invitasjonstekst-generator (e-post/SMS, kopier-knapp)
+- [x] Arrangørside (passordbeskyttet): svaroversikt, opptelling per programpost, allergioversikt, godkjenningskø
+- [ ] Chatbot-drevet arrangement-opprettelse (i arbeid)
 
 Se [claude.md](claude.md) for full prosjektbrief, datamodell og
 designbeslutninger.

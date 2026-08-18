@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
-import { OpprettForm } from "@/components/OpprettForm";
+import { OpprettMedChat } from "@/components/OpprettMedChat";
 
 type Props = { params: Promise<{ orgSlug: string }> };
 
@@ -32,7 +32,7 @@ export default async function OpprettSide({ params }: Props) {
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16">
       <h1 className="text-xl font-semibold tracking-tight">Opprett arrangement</h1>
-      <OpprettForm organisasjonId={organisasjon.id} />
+      <OpprettMedChat organisasjonId={organisasjon.id} orgSlug={orgSlug} />
     </main>
   );
 }

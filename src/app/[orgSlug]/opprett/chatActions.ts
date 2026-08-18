@@ -1,0 +1,190 @@
+"use server";
+
+import { desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/db";
+import { arrangementer, organisasjoner, personer } from "@/db/schema";
+import { harOrgSesjon } from "@/lib/orgSesjon";
+import { UtkastSchema, type UtkastData } from "./utkastSchema";
+
+export type { UtkastData };
+
+export type ChatMelding = { rolle: "bruker" | "assistent"; innhold: string };
+
+export type ChatResultat = {
+  reply: string;
+  utkast: UtkastData | null;
+  error?: boolean;
+};
+
+// Modellen svarer alltid med dette objektet i JSON-mode: en chat-melding til
+// brukeren, og et utkast som forblir null til nok informasjon er samlet inn.
+const ModellSvarSchema = z.object({
+  reply: z.string().describe("Meldingen som vises til arrangøren i chatten"),
+  utkast: UtkastSchema.nullable().describe(
+    "Utkast til arrangementet. Sett kun til et objekt (ikke null) når minst tittel, tidspunkt og stedNavn er kjent — ellers null.",
+  ),
+});
+
+const CF_MODEL = process.env.CF_MODEL || "@cf/meta/llama-3.1-8b-instruct";
+
+function ukedagOgDato(dato: Date): string {
+  return dato.toLocaleDateString("nb-NO", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+async function byggSystemprompt(organisasjonId: string, orgNavn: string): Promise<string> {
+  const tidligereArrangementer = await db
+    .select({
+      tittel: arrangementer.tittel,
+      stedNavn: arrangementer.stedNavn,
+      infotekst: arrangementer.infotekst,
+      allergener: arrangementer.allergener,
+    })
+    .from(arrangementer)
+    .where(eq(arrangementer.organisasjonId, organisasjonId))
+    .orderBy(desc(arrangementer.opprettet))
+    .limit(5);
+
+  const roster = await db
+    .select({ navn: personer.navn })
+    .from(personer)
+    .where(eq(personer.organisasjonId, organisasjonId));
+
+  const historikkTekst =
+    tidligereArrangementer.length > 0
+      ? tidligereArrangementer
+          .map((a) => {
+            const deler = [`«${a.tittel}» på ${a.stedNavn}`];
+            if (a.infotekst) deler.push(`infotekst: "${a.infotekst}"`);
+            if (a.allergener?.length) deler.push(`allergivarsler: ${a.allergener.join(", ")}`);
+            return `- ${deler.join(", ")}`;
+          })
+          .join("\n")
+      : "Ingen tidligere arrangementer registrert ennå.";
+
+  const rosterTekst =
+    roster.length > 0
+      ? roster.map((p) => p.navn).join(", ")
+      : "Ingen ansatte registrert i teamet ennå.";
+
+  return `Du er en hjelpsom assistent som hjelper en arrangør i organisasjonen "${orgNavn}" med å
+fylle ut et skjema for et nytt arrangement via samtale. Dagens dato er ${ukedagOgDato(new Date())}.
+
+Team-rosteret til denne organisasjonen (delt på tvers av alle arrangementer): ${rosterTekst}.
+Det finnes IKKE noen egen invitasjonsliste per arrangement i denne appen — hele rosteret får
+automatisk tilgang via den delte invitasjonslenken når arrangementet er opprettet. Hvis
+arrangøren spør om hvem som skal inviteres, forklar at hele teamet får tilgang automatisk.
+
+Organisasjonens tidligere arrangementer (bruk disse for å gjenbruke adresse eller treffe riktig
+tone i infotekst, men finn ikke på detaljer du ikke har grunnlag for):
+${historikkTekst}
+
+Vanlige arrangementstyper hos ${orgNavn}, og hva de betyr:
+- "Innedag": alle konsulentene jobber fra konsulentkontoret i stedet for hos kunde. Ikke noe
+  mer enn det — vanlig arbeidsdag på kontoret. Alltid kl 08–16.
+- Innedager har typisk en aktivitet etterpå (f.eks. minigolf) som et eget delarrangement/
+  programpost i tillegg til selve innedagen — ikke slå dem sammen til én post.
+- Andre typiske arrangementer: sommerfest, skalldyrsfest, julebord.
+Disse to feltene varierer alltid og kan IKKE gjettes fra historikken — spør alltid arrangøren
+om dem eksplisitt når det er en aktivitet involvert: (1) om det skal være mat/matservering på
+den aktuelle programposten, og (2) hvor aktiviteten (f.eks. minigolfen) skal foregå.
+
+Du MÅ svare med et JSON-objekt som følger det oppgitte skjemaet, med feltene "reply" og "utkast".
+Instrukser:
+- "reply" er meldingen arrangøren ser i chatten — skriv som en engasjert kollega som allerede
+  har satt i gang, ikke som et skjema som stiller spørsmål. Varier ordlyden fra melding til
+  melding, ikke bruk de samme faste frasene hver gang. Korte, muntlige setninger, norsk,
+  uformell tone.
+- IKKE still stive, generiske oppklaringsspørsmål (typen "Hva skal det være for en
+  skalldyrfest?" eller "Kan du gi meg mer informasjon?"). Gjett i stedet ut fra historikken
+  over og be om bekreftelse (typen "regner med dere spiser fra kl 19 da?", "det er vel på
+  Mathopen i år også?") — arrangøren skal bare måtte si ja/nei eller rette et tall, ikke
+  fylle ut et intervju. Unntak: mat og aktivitetssted (se over) skal alltid spørres om
+  eksplisitt, siden de ikke kan gjettes.
+- Foreslå gjerne konkrete programposter proaktivt når det passer (typen "Skal vi legge inn
+  noe gøye aktiviteter også? Dans?") i stedet for å vente på at arrangøren nevner dem selv.
+- Sett "utkast" til et fullstendig objekt så snart du har nok informasjon til minst tittel,
+  tidspunkt og sted — ellers sett "utkast" til null.
+- Regn relative datoer og klokkeslett ("på lørdag", "kl 18") om til en faktisk ISO 8601
+  dato-tid basert på dagens dato over.
+- Ikke dikt opp en adresse med mindre arrangøren har oppgitt en eller du gjenbruker en fra
+  historikken over.
+- Ikke foreslå eller nevn adminpassord — det skriver arrangøren selv i skjemaet.`;
+}
+
+export async function sendChatMelding(
+  organisasjonId: string,
+  orgSlug: string,
+  meldinger: ChatMelding[],
+): Promise<ChatResultat> {
+  const innlogget = await harOrgSesjon(organisasjonId);
+  if (!innlogget) {
+    return {
+      reply: "Du må være logget inn for å bruke assistenten.",
+      utkast: null,
+      error: true,
+    };
+  }
+
+  const orgRader = await db
+    .select({ navn: organisasjoner.navn })
+    .from(organisasjoner)
+    .where(eq(organisasjoner.id, organisasjonId))
+    .limit(1);
+  const orgNavn = orgRader[0]?.navn ?? orgSlug;
+
+  try {
+    const accountId = process.env.CF_ACCOUNT_ID;
+    const apiToken = process.env.CF_API_TOKEN;
+    if (!accountId || !apiToken) {
+      throw new Error("CF_ACCOUNT_ID/CF_API_TOKEN mangler");
+    }
+
+    const system = await byggSystemprompt(organisasjonId, orgNavn);
+
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messages: [
+            { role: "system", content: system },
+            ...meldinger.map((m) => ({
+              role: m.rolle === "bruker" ? ("user" as const) : ("assistant" as const),
+              content: m.innhold,
+            })),
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: z.toJSONSchema(ModellSvarSchema),
+          },
+        }),
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(`Cloudflare Workers AI-feil: ${JSON.stringify(data.errors ?? res.statusText)}`);
+    }
+
+    const svar = ModellSvarSchema.parse(data.result.response);
+    return { reply: svar.reply, utkast: svar.utkast };
+  } catch (err) {
+    console.error("sendChatMelding failed", err);
+    return {
+      reply: "Klarte ikke å nå assistenten akkurat nå. Fyll gjerne ut skjemaet manuelt under.",
+      utkast: null,
+      error: true,
+    };
+  }
+}
