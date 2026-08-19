@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { UtkastData } from "@/app/[orgSlug]/opprett/chatActions";
+import type { UtkastData } from "@/app/(app)/[orgSlug]/opprett/chatActions";
 import { EventChat } from "@/components/EventChat";
 import { OpprettForm } from "@/components/OpprettForm";
 

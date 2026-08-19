@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
-import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/i/[kortkode]/actions";
+import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
 import { IconArrowLeft, IconCheck } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 import { SubmitButton } from "@/components/SubmitButton";

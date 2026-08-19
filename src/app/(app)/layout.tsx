@@ -1,0 +1,50 @@
+import Link from "next/link";
+import { Footer } from "@/components/Footer";
+import { Logo } from "@/components/Logo";
+import { NavMenu } from "@/components/NavMenu";
+import { SettingsModal } from "@/components/SettingsModal";
+import { StatusBanner } from "@/components/StatusBanner";
+import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <header className="print:hidden fixed inset-x-0 top-0 z-40 bg-background">
+        {/* Mobil: hamburger venstre, logo sentrert (grid garanterer sentrering uansett sidebredde) */}
+        <div className="mx-auto grid w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
+          <NavMenu />
+          <Logo />
+          <div className="flex justify-end">
+            <SettingsModal />
+          </div>
+        </div>
+
+        {/* Desktop: logo helt til venstre, hurtiglenker + innstillinger + hamburger gruppert til høyre */}
+        <div className="mx-auto hidden w-full max-w-2xl items-center justify-between gap-4 px-4 py-2.5 md:flex">
+          <Logo />
+          <div className="flex items-center gap-2">
+            <nav aria-label="Snarveier" className="flex items-center gap-5">
+              <Link
+                href={`/${STANDARD_ORG_SLUG}`}
+                className="rounded-md text-sm font-medium whitespace-nowrap text-foreground/70 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Dashbord
+              </Link>
+              <Link
+                href={`/${STANDARD_ORG_SLUG}/opprett`}
+                className="rounded-md text-sm font-medium whitespace-nowrap text-foreground/70 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Opprett arrangement
+              </Link>
+            </nav>
+            <SettingsModal />
+            <NavMenu />
+          </div>
+        </div>
+        <StatusBanner />
+      </header>
+      {children}
+      <Footer />
+    </>
+  );
+}

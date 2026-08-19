@@ -5,7 +5,7 @@ import {
   sendChatMelding,
   type ChatMelding,
   type UtkastData,
-} from "@/app/[orgSlug]/opprett/chatActions";
+} from "@/app/(app)/[orgSlug]/opprett/chatActions";
 import { IconSend } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 

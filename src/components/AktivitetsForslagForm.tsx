@@ -4,7 +4,7 @@ import { useActionState, useId } from "react";
 import {
   sendAktivitetsforslag,
   type SendAktivitetsforslagState,
-} from "@/app/[orgSlug]/forslag/actions";
+} from "@/app/(app)/[orgSlug]/forslag/actions";
 import { IconCheck, IconSend } from "@/components/icons";
 import { SubmitButton } from "@/components/SubmitButton";
 

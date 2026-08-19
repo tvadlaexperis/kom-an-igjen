@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId } from "react";
-import { loggInnOrganisasjon, type LoggInnState } from "@/app/[orgSlug]/actions";
+import { loggInnOrganisasjon, type LoggInnState } from "@/app/(app)/[orgSlug]/actions";
 import { SubmitButton } from "@/components/SubmitButton";
 
 const initialState: LoggInnState = {};

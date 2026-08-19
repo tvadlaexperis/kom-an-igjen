@@ -1,3 +1,5 @@
+import { loggHendelse } from "@/lib/helsesjekk";
+
 export type Koordinat = { lat: number; lon: number };
 
 export async function geokodeAdresse(adresse: string): Promise<Koordinat | null> {
@@ -20,6 +22,10 @@ export async function geokodeAdresse(adresse: string): Promise<Koordinat | null>
     return { lat: Number.parseFloat(forste.lat), lon: Number.parseFloat(forste.lon) };
   } catch (err) {
     console.error("geokodeAdresse feilet", err);
+    await loggHendelse("geokoding", err instanceof Error ? err.message : "Ukjent feil", {
+      adresse,
+      feil: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
 }

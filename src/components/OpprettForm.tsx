@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { opprettArrangement, type OpprettArrangementState } from "@/app/[orgSlug]/opprett/actions";
-import type { UtkastData } from "@/app/[orgSlug]/opprett/chatActions";
+import { opprettArrangement, type OpprettArrangementState } from "@/app/(app)/[orgSlug]/opprett/actions";
+import type { UtkastData } from "@/app/(app)/[orgSlug]/opprett/chatActions";
 import { DateTimeField } from "@/components/DateTimeField";
 import { SubmitButton } from "@/components/SubmitButton";
 

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { arrangementer, organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
+import { loggHendelse } from "@/lib/helsesjekk";
 import { UtkastSchema, type UtkastData } from "./utkastSchema";
 
 export type { UtkastData };
@@ -121,6 +122,10 @@ Instrukser:
   har satt i gang, ikke som et skjema som stiller spørsmål. Varier ordlyden fra melding til
   melding, ikke bruk de samme faste frasene hver gang. Korte, muntlige setninger, norsk,
   uformell tone.
+- ALDRI innled med en hilsen ("Hei, hvordan går det?") eller gjenta/omformuler det arrangøren
+  nettopp skrev tilbake som et spørsmål (typen "Skal vi planlegge en gokartkveld på Kokstad?"
+  når arrangøren allerede sa nøyaktig det). Arrangøren vet hva de skrev — hopp rett til en kort,
+  relevant kommentar (f.eks. om stedet/aktiviteten) etterfulgt av det du faktisk trenger å vite.
 - IKKE still stive, generiske oppklaringsspørsmål (typen "Hva skal det være for en
   skalldyrfest?" eller "Kan du gi meg mer informasjon?"). Gjett i stedet ut fra historikken
   over og be om bekreftelse (typen "regner med dere spiser fra kl 19 da?", "det er vel på
@@ -202,6 +207,12 @@ export async function sendChatMelding(
     return { reply: svar.reply, utkast: svar.utkast };
   } catch (err) {
     console.error("sendChatMelding failed", err);
+    await loggHendelse("chatbot", err instanceof Error ? err.message : "Ukjent feil", {
+      modell: CF_MODEL,
+      organisasjonId,
+      antallMeldinger: meldinger.length,
+      feil: err instanceof Error ? err.message : String(err),
+    });
     return {
       reply: "Klarte ikke å nå assistenten akkurat nå. Fyll gjerne ut skjemaet manuelt under.",
       utkast: null,

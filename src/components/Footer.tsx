@@ -27,6 +27,12 @@ export function Footer() {
           >
             Presse
           </Link>
+          <Link
+            href="/tilbakemelding"
+            className="w-fit text-sm text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            Foreslå en forbedring
+          </Link>
         </nav>
 
         <nav aria-label="Kontakt" className="flex flex-col gap-2">
@@ -48,7 +54,15 @@ export function Footer() {
             invitasjonstekster) bør alltid kvalitetssikres av arrangøren før den sendes til
             gjester.
           </p>
-          <p className="text-xs text-foreground/40">© {ar} eVent — bygget av Experis Bergen.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-foreground/40">© {ar} eVent — bygget av Experis Bergen.</p>
+            <Link
+              href="/internal"
+              className="text-xs text-foreground/40 outline-none transition-colors hover:text-foreground/60 focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              Developer pages
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { slettAktivitetsforslag } from "@/app/[orgSlug]/forslag-oversikt/actions";
+import { slettAktivitetsforslag } from "@/app/(app)/[orgSlug]/forslag-oversikt/actions";
 import { IconTrash } from "@/components/icons";
 
 export function SlettForslagKnapp({ orgSlug, forslagId }: { orgSlug: string; forslagId: string }) {

@@ -103,6 +103,46 @@ export const aktivitetsforslag = sqliteTable("aktivitetsforslag", {
     .default(sql`(unixepoch())`),
 });
 
+// Feillogg for eksterne tjenester (chatbot, geokoding) — skrevet til fra eksisterende
+// catch-blokker der feilen allerede fanges. Vises i eVent Internal (/internal/logger).
+export const hendelseslogg = sqliteTable("hendelseslogg", {
+  id: text("id").primaryKey(),
+  tjeneste: text("tjeneste").notNull(), // "chatbot" | "geokoding"
+  melding: text("melding").notNull(),
+  detaljer: text("detaljer", { mode: "json" }).$type<Record<string, unknown>>(),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+// Cachet status for tjenester som er for dyre/trege å sjekke live på hver sidevisning.
+// Kun "chatbot" caches her — databasen sjekkes alltid live (se src/lib/helsesjekk.ts).
+export const tjenestestatus = sqliteTable("tjenestestatus", {
+  tjeneste: text("tjeneste").primaryKey(),
+  oppe: integer("oppe", { mode: "boolean" }).notNull(),
+  sjekketTid: integer("sjekket_tid", { mode: "timestamp" }).notNull(),
+  detaljer: text("detaljer"),
+});
+
+export const forbedringsforslagStatus = ["ny", "shortlistet", "pagar", "ferdig", "forkastet"] as const;
+export type ForbedringsforslagStatus = (typeof forbedringsforslagStatus)[number];
+
+// Tilbakemelding om selve eVent-appen (ikke org-scopet, i motsetning til
+// aktivitetsforslag som gjelder sosiale aktiviteter for én organisasjon). Sendes inn
+// anonymt via /tilbakemelding, forvaltes som en enkel oppgavetavle i eVent Internal.
+export const forbedringsforslag = sqliteTable("forbedringsforslag", {
+  id: text("id").primaryKey(),
+  tekst: text("tekst").notNull(),
+  status: text("status", { enum: forbedringsforslagStatus }).notNull().default("ny"),
+  ip: text("ip"),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  oppdatert: integer("oppdatert", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
 // Overordnet "kommer du?"-svar for hele arrangementet, uavhengig av programposter.
 // Adskilt fra `svar` (som er per programpost) siden et arrangement kan ha null
 // programposter og likevel trenge et sted å lagre om gjesten kommer eller ikke.
