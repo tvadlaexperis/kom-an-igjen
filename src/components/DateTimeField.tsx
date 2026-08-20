@@ -57,8 +57,13 @@ export function DateTimeField({
       <Group
         className={`flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl ${bg} px-4 py-3 text-base data-focus-within:outline-2 data-focus-within:outline-primary`}
       >
-        <DateInput className="flex flex-1 flex-wrap">
-          {(segment) => <DateSegment segment={segment} className={segmentClass} />}
+        <DateInput className="flex flex-1 flex-wrap items-center">
+          {(segment) => (
+            <DateSegment
+              segment={segment}
+              className={segment.type === "literal" ? "tabular-nums text-foreground/50" : segmentClass}
+            />
+          )}
         </DateInput>
         <Button className="ml-auto shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
           Velg

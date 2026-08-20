@@ -30,7 +30,7 @@ export default async function ArrangorSide({ params }: Props) {
   const innlogget = await harOrgSesjon(organisasjon.id);
   if (!innlogget) {
     return (
-      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-20 pb-10">
+      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
         <OrgLoggInnForm orgSlug={organisasjon.slug} orgNavn={organisasjon.navn} neste={`/a/${kortkode}`} />
       </main>
     );
@@ -96,7 +96,7 @@ export default async function ArrangorSide({ params }: Props) {
   return (
     <main
       id="main"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16 lg:max-w-5xl"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl"
     >
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{arrangement.tittel}</h1>

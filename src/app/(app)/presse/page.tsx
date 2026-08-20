@@ -14,7 +14,7 @@ export default async function PresseSide() {
   return (
     <main
       id="main"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-5 pt-24 pb-16"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-5 pt-8 pb-16"
     >
       <div className="flex items-center justify-center gap-2.5 text-primary">
         <span className="text-base font-extrabold tracking-tight">eVent</span>

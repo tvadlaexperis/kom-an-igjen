@@ -4,7 +4,7 @@
   --background: #f5f5f7;
   --foreground: #1d1d1f;
   --surface: #ffffff;
-  --primary: #007aff;
+  --primary: #6b0000;
   --primary-hover: color-mix(in srgb, var(--primary) 82%, white 18%);
   --primary-foreground: #ffffff;
   --border: rgba(0, 0, 0, 0.08);
@@ -28,7 +28,7 @@
     --background: #000000;
     --foreground: #f5f5f7;
     --surface: #1c1c1e;
-    --primary: #0a84ff;
+    --primary: #6b0000;
     --border: rgba(255, 255, 255, 0.12);
   }
 }
@@ -37,7 +37,7 @@
   --background: #000000;
   --foreground: #f5f5f7;
   --surface: #1c1c1e;
-  --primary: #0a84ff;
+  --primary: #6b0000;
   --border: rgba(255, 255, 255, 0.12);
 }
 
@@ -137,6 +137,41 @@ body {
 
 :root[data-theme="dark"] .leaflet-kartMorkFliser-pane {
   display: block;
+}
+
+/* Proff JSON-visning (hendelseslogg) via react18-json-view — fargene følger
+   appens design-tokens i stedet for bibliotekets standardpalett, samme
+   :root/data-theme-mønster som resten av designsystemet. */
+.hendelse-json.json-view {
+  --json-property: var(--primary);
+  --json-index: #3b82f6;
+  --json-number: #3b82f6;
+  --json-string: #10b981;
+  --json-boolean: #f43f5e;
+  --json-null: #f59e0b;
+  color: color-mix(in srgb, var(--foreground) 75%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hendelse-json.json-view {
+    --json-index: #60a5fa;
+    --json-number: #60a5fa;
+    --json-string: #34d399;
+    --json-boolean: #fb7185;
+    --json-null: #fbbf24;
+  }
+}
+
+:root[data-theme="dark"] .hendelse-json.json-view {
+  --json-index: #60a5fa;
+  --json-number: #60a5fa;
+  --json-string: #34d399;
+  --json-boolean: #fb7185;
+  --json-null: #fbbf24;
+}
+
+.hendelse-json .json-view--copy {
+  color: color-mix(in srgb, var(--foreground) 50%, transparent);
 }
 
 .leaflet-control-zoom {

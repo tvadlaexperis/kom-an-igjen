@@ -127,6 +127,15 @@ export function IconPlus({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconBell({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5h-15S6 13.5 6 9.5Z" />
+      <path d="M10 18a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
 export function IconQrCode({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>

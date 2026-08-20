@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { aktivitetsforslag, arrangementer, organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { OrgHeader } from "@/components/OrgHeader";
+import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
 import { loggUtOrganisasjon } from "./actions";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long" });
@@ -27,7 +29,7 @@ export default async function OrganisasjonSide({ params }: Props) {
 
   if (!innlogget) {
     return (
-      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-20 pb-10">
+      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
         <OrgLoggInnForm orgSlug={orgSlug} orgNavn={organisasjon.navn} />
       </main>
     );
@@ -56,54 +58,13 @@ export default async function OrganisasjonSide({ params }: Props) {
   const rosterUtenEpost = roster.filter((p) => !p.epost);
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16 md:max-w-3xl">
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{organisasjon.navn}</h1>
-          <p className="text-sm text-foreground/60">{roster.length} personer i teamet</p>
-        </div>
-        <form action={loggUtOrganisasjon.bind(null, orgSlug)}>
-          <button type="submit" className="text-sm font-medium text-foreground/50 underline">
-            Logg ut
-          </button>
-        </form>
-      </header>
-
-      <div className="flex flex-col gap-3 md:flex-row">
-        <Link
-          href={`/${orgSlug}/opprett`}
-          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 md:flex-1"
-        >
-          Opprett arrangement
-        </Link>
-
-        <Link
-          href={`/${orgSlug}/forslag-oversikt`}
-          className="flex h-12 items-center justify-between gap-3 rounded-full bg-surface px-5 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary-hover/10 md:flex-1"
-        >
-          <span className="text-sm font-medium">Innkommende aktivitetsforslag</span>
-          {ubrukteForslag.length > 0 && (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
-              {ubrukteForslag.length}
-            </span>
-          )}
-        </Link>
-
-        <Link
-          href={`/${orgSlug}/medlemmer`}
-          className="flex h-12 items-center justify-between gap-3 rounded-full bg-surface px-5 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary-hover/10 md:flex-1"
-        >
-          <span className="text-sm font-medium">Medlemmer</span>
-          {rosterUtenEpost.length > 0 && (
-            <span
-              className="flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white"
-              title={`${rosterUtenEpost.length} mangler e-post`}
-            >
-              {rosterUtenEpost.length}
-            </span>
-          )}
-        </Link>
-      </div>
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
+      <OrgHeader
+        orgSlug={orgSlug}
+        orgNavn={organisasjon.navn}
+        antallMedlemmer={roster.length}
+        antallInnkommende={ubrukteForslag.length}
+      />
 
       <section aria-labelledby="arrangementer-heading" className="rounded-2xl bg-surface p-5">
         <h2 id="arrangementer-heading" className="text-base font-semibold">
@@ -132,6 +93,34 @@ export default async function OrganisasjonSide({ params }: Props) {
           </ul>
         )}
       </section>
+
+      <section aria-labelledby="medlemmer-heading" className="rounded-2xl bg-surface p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="medlemmer-heading" className="text-base font-semibold">
+            Medlemmer
+          </h2>
+          {rosterUtenEpost.length > 0 && (
+            <span
+              className="flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white"
+              title={`${rosterUtenEpost.length} mangler e-post`}
+            >
+              {rosterUtenEpost.length}
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-sm text-foreground/60">
+          {roster.length} {roster.length === 1 ? "person" : "personer"} i teamet
+          {rosterUtenEpost.length > 0 && ` · ${rosterUtenEpost.length} mangler e-post`}
+        </p>
+        <Link
+          href={`/${orgSlug}/medlemmer`}
+          className="mt-3 inline-flex text-sm font-medium text-primary outline-none focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          Se alle medlemmer →
+        </Link>
+      </section>
+
+      <OrgFooterLoggUt loggUtAction={loggUtOrganisasjon.bind(null, orgSlug)} />
     </main>
   );
 }

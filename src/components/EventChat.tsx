@@ -77,7 +77,7 @@ export function EventChat({
               m.rolle === "bruker"
                 ? "self-end bg-primary text-primary-foreground"
                 : m.feil
-                  ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                  ? "bg-[#6b0000]/10 text-primary dark:bg-[#6b0000]/20"
                   : "bg-background text-foreground/80"
             }`}
           >

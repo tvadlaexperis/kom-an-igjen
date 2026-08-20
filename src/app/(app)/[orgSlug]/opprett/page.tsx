@@ -1,4 +1,5 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, organisasjoner } from "@/db/schema";
@@ -27,7 +28,7 @@ export default async function OpprettSide({ params, searchParams }: Props) {
 
   if (!innlogget) {
     return (
-      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-20 pb-10">
+      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
         <OrgLoggInnForm orgSlug={orgSlug} orgNavn={organisasjon.navn} neste={`/${orgSlug}/opprett`} />
       </main>
     );
@@ -46,14 +47,48 @@ export default async function OpprettSide({ params, searchParams }: Props) {
     }
   }
 
+  const nyligeForslag = await db
+    .select({ id: aktivitetsforslag.id, tekst: aktivitetsforslag.tekst })
+    .from(aktivitetsforslag)
+    .where(and(eq(aktivitetsforslag.organisasjonId, organisasjon.id), eq(aktivitetsforslag.brukt, false)))
+    .orderBy(desc(aktivitetsforslag.opprettet))
+    .limit(3);
+
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16">
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
       <h1 className="text-xl font-semibold tracking-tight">Opprett arrangement</h1>
       <OpprettMedChat
         organisasjonId={organisasjon.id}
         orgSlug={orgSlug}
         seedTekst={seedTekst}
         forslagId={seedTekst ? forslagId : undefined}
+        sidepanel={
+          nyligeForslag.length > 0 ? (
+            <section aria-labelledby="forslag-fra-teamet-heading" className="rounded-2xl bg-surface p-5">
+              <h2 id="forslag-fra-teamet-heading" className="text-base font-semibold">
+                Forslag fra teamet
+              </h2>
+              <ul className="mt-3 flex flex-col gap-2">
+                {nyligeForslag.map((f) => (
+                  <li key={f.id}>
+                    <Link
+                      href={`/${orgSlug}/opprett?forslagId=${f.id}`}
+                      className="block rounded-xl bg-background p-3 text-sm text-foreground/90 outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      <span className="line-clamp-2">{f.tekst}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={`/${orgSlug}/forslag-oversikt`}
+                className="mt-3 inline-flex text-sm font-medium text-primary outline-none focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Se alle forslag →
+              </Link>
+            </section>
+          ) : undefined
+        }
       />
     </main>
   );

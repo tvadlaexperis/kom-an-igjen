@@ -118,10 +118,12 @@ export function OpprettForm({
   organisasjonId,
   defaultVerdier,
   forslagId,
+  className,
 }: {
   organisasjonId: string;
   defaultVerdier?: UtkastData;
   forslagId?: string;
+  className?: string;
 }) {
   const [state, formAction] = useActionState(
     opprettArrangement.bind(null, organisasjonId),
@@ -141,7 +143,7 @@ export function OpprettForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form action={formAction} className={`flex flex-col gap-6 ${className ?? ""}`}>
       {forslagId && <input type="hidden" name="forslagId" value={forslagId} />}
       <div className={cardClass}>
         <div className="flex flex-col gap-4">

@@ -28,6 +28,7 @@
     "react-aria-components": "^1.20.0",
     "react-dom": "19.2.8",
     "react-qrcode-logo": "^4.1.0",
+    "react18-json-view": "^0.2.10",
     "resend": "^6.20.0",
     "zod": "^4.4.3"
   },

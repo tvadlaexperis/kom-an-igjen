@@ -4,8 +4,12 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
+import { hentOrgHeaderTall } from "@/lib/orgOversikt";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { OrgHeader } from "@/components/OrgHeader";
+import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
 import { SlettForslagKnapp } from "@/components/SlettForslagKnapp";
+import { loggUtOrganisasjon } from "../actions";
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
@@ -36,7 +40,7 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
 
   if (!innlogget) {
     return (
-      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-20 pb-10">
+      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
         <OrgLoggInnForm
           orgSlug={orgSlug}
           orgNavn={organisasjon.navn}
@@ -46,16 +50,26 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
     );
   }
 
-  const forslag = await db
-    .select()
-    .from(aktivitetsforslag)
-    .where(eq(aktivitetsforslag.organisasjonId, organisasjon.id))
-    .orderBy(
-      sortering === "eldste" ? asc(aktivitetsforslag.opprettet) : desc(aktivitetsforslag.opprettet),
-    );
+  const [forslag, { antallMedlemmer, antallInnkommende }] = await Promise.all([
+    db
+      .select()
+      .from(aktivitetsforslag)
+      .where(eq(aktivitetsforslag.organisasjonId, organisasjon.id))
+      .orderBy(
+        sortering === "eldste" ? asc(aktivitetsforslag.opprettet) : desc(aktivitetsforslag.opprettet),
+      ),
+    hentOrgHeaderTall(organisasjon.id),
+  ]);
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-5 pt-20 pb-16">
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
+      <OrgHeader
+        orgSlug={orgSlug}
+        orgNavn={organisasjon.navn}
+        antallMedlemmer={antallMedlemmer}
+        antallInnkommende={antallInnkommende}
+      />
+
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Aktivitetsforslag</h1>
@@ -115,6 +129,8 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
           ))}
         </ul>
       )}
+
+      <OrgFooterLoggUt loggUtAction={loggUtOrganisasjon.bind(null, orgSlug)} />
     </main>
   );
 }

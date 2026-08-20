@@ -73,7 +73,7 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
     : null;
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-10">
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-10">
       {ny === "1" && (
         <div className="flex flex-col gap-2 rounded-xl bg-primary/10 px-4 py-3" role="status">
           <p className="text-sm font-medium text-primary">

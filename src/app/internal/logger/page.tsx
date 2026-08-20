@@ -1,6 +1,7 @@
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { hendelseslogg } from "@/db/schema";
+import { HendelseJsonView } from "@/components/JsonView";
 
 const tidFormat = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
@@ -26,20 +27,20 @@ export default async function LoggerSide() {
       ) : (
         <ul className="flex flex-col gap-2">
           {rader.map((h) => (
-            <li key={h.id} className="rounded-xl bg-surface p-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+            <li key={h.id} className="min-w-0 rounded-xl bg-surface p-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                     {h.tjeneste}
                   </span>
-                  <span className="text-sm text-foreground/80">{h.melding}</span>
+                  <span className="min-w-0 text-sm wrap-break-word text-foreground/80">{h.melding}</span>
                 </div>
                 <span className="shrink-0 text-xs text-foreground/40">{tidFormat.format(h.opprettet)}</span>
               </div>
               {h.detaljer && (
-                <pre className="mt-2 overflow-x-auto rounded-lg bg-background p-2.5 text-xs text-foreground/70">
-                  {JSON.stringify(h.detaljer, null, 2)}
-                </pre>
+                <div className="mt-2 overflow-x-auto rounded-lg bg-background p-2.5 font-mono text-xs">
+                  <HendelseJsonView data={h.detaljer} />
+                </div>
               )}
             </li>
           ))}

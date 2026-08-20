@@ -9,7 +9,7 @@ import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="print:hidden fixed inset-x-0 top-0 z-40 bg-background">
+      <header className="print:hidden sticky top-0 z-40 bg-background">
         {/* Mobil: hamburger venstre, logo sentrert (grid garanterer sentrering uansett sidebredde) */}
         <div className="mx-auto grid w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
           <NavMenu />
@@ -19,8 +19,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {/* Desktop: logo helt til venstre, hurtiglenker + innstillinger + hamburger gruppert til høyre */}
-        <div className="mx-auto hidden w-full max-w-2xl items-center justify-between gap-4 px-4 py-2.5 md:flex">
+        {/* Desktop: logo helt til venstre, hurtiglenker + innstillinger + hamburger gruppert til høyre.
+            max-w-6xl er bevisst bredere enn innholdet under (max-w-4xl på org-admin-sidene) — gir
+            headeren mer luft/pust i stedet for å være låst til nøyaktig samme bredde som innholdet. */}
+        <div className="mx-auto hidden w-full max-w-6xl items-center justify-between gap-4 px-4 py-2.5 md:flex">
           <Logo />
           <div className="flex items-center gap-2">
             <nav aria-label="Snarveier" className="flex items-center gap-5">
@@ -28,7 +30,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 href={`/${STANDARD_ORG_SLUG}`}
                 className="rounded-md text-sm font-medium whitespace-nowrap text-foreground/70 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
               >
-                Dashbord
+                Oversikt
               </Link>
               <Link
                 href={`/${STANDARD_ORG_SLUG}/opprett`}

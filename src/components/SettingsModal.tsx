@@ -10,13 +10,13 @@ const FARGE_KEY = "event-primary-color";
 const temaRekkefolge: Tema[] = ["system", "lys", "mork"];
 
 const FORHANDSVALGTE_FARGER: { navn: string; verdi: string | null; swatch: string }[] = [
-  { navn: "Blå (standard)", verdi: null, swatch: "#007aff" },
+  { navn: "Bordeaux (standard)", verdi: null, swatch: "#6b0000" },
+  { navn: "Blå", verdi: "#007aff", swatch: "#007aff" },
   { navn: "Indigo", verdi: "#5e5ce6", swatch: "#5e5ce6" },
   { navn: "Lilla", verdi: "#af52de", swatch: "#af52de" },
   { navn: "Rosa", verdi: "#ff375f", swatch: "#ff375f" },
   { navn: "Oransje", verdi: "#ff9500", swatch: "#ff9500" },
   { navn: "Grønn", verdi: "#34c759", swatch: "#34c759" },
-  { navn: "Bordeaux", verdi: "#6b0000", swatch: "#6b0000" },
 ];
 
 function hexTilRgb(hex: string) {
@@ -210,7 +210,7 @@ export function SettingsModal() {
                   <span className="sr-only">Velg egendefinert aksentfarge</span>
                   <input
                     type="color"
-                    value={farge ?? "#007aff"}
+                    value={farge ?? "#6b0000"}
                     onChange={(e) => velgFarge(e.target.value)}
                     className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   />

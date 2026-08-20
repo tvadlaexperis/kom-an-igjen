@@ -23,7 +23,7 @@ export default async function QrSide({ params }: Props) {
   const standardUrl = `${protokoll}://${host}/${orgSlug}/forslag`;
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16 print:max-w-none print:p-0">
+    <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 print:max-w-none print:p-0">
       <header className="print:hidden flex flex-col gap-2 text-center">
         <h1 className="text-xl font-semibold tracking-tight">QR-kode</h1>
         <p className="text-sm text-foreground/60">
