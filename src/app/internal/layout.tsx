@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { forbedringsforslag } from "@/db/schema";
 import { InternalHeader } from "@/components/InternalHeader";
 import { InternalLoggInnForm } from "@/components/InternalLoggInnForm";
-import { harInternalSesjon, hentInternalEpost } from "@/lib/internalSesjon";
+import { harInternalSesjon } from "@/lib/internalSesjon";
 
 export default async function InternalLayout({ children }: { children: React.ReactNode }) {
   const innlogget = await harInternalSesjon();
@@ -19,19 +19,14 @@ export default async function InternalLayout({ children }: { children: React.Rea
     );
   }
 
-  const [apneForslag, epost] = await Promise.all([
-    db
-      .select({ id: forbedringsforslag.id })
-      .from(forbedringsforslag)
-      .where(
-        and(ne(forbedringsforslag.status, "ferdig"), ne(forbedringsforslag.status, "forkastet")),
-      ),
-    hentInternalEpost(),
-  ]);
+  const apneForslag = await db
+    .select({ id: forbedringsforslag.id })
+    .from(forbedringsforslag)
+    .where(and(ne(forbedringsforslag.status, "ferdig"), ne(forbedringsforslag.status, "forkastet")));
 
   return (
     <div className="flex min-h-screen flex-1 flex-col">
-      <InternalHeader antallApneForslag={apneForslag.length} epost={epost} />
+      <InternalHeader antallApneForslag={apneForslag.length} />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
         {children}
       </main>
