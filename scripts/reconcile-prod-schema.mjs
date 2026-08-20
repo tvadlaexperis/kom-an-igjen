@@ -1,6 +1,11 @@
-// Engangsscript — kjøres av bruker selv i eget terminalvindu (Claude Code sin
-// sandkasse redacter prod-databasecredentials til "[SENSITIVE]" så snart de
-// leses/brukes, så jeg kan ikke kjøre dette selv — bekreftet 2026-08-19).
+// Engangsscript — kjøres midlertidig som del av `vercel-build` (se package.json),
+// IKKE lokalt. TURSO_DATABASE_URL/TURSO_AUTH_TOKEN er "Sensitive"-type env vars
+// i Vercel, som per Vercels eget design aldri kan leses ut igjen via
+// `vercel env pull`/dashboard etter de er satt (ikke en Claude Code-begrensning,
+// bekreftet 2026-08-20 ved at samme "[SENSITIVE]"-placeholder dukket opp i et
+// helt ferskt, ikke-Claude-tilkoblet terminalvindu). Selve Vercel-buildet har
+// derimot ekte tilgang til verdiene ved kjøretid — derfor kjøres reconcile-steget
+// der i stedet for lokalt.
 //
 // Bakgrunn: prod-DB har schema-drift fra ad-hoc `db:push`-kjøringer FØR
 // commit 96151d7 ("fix production outage from missing turso migrations")

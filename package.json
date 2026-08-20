@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "drizzle-kit migrate && next build",
+    "vercel-build": "node scripts/reconcile-prod-schema.mjs && drizzle-kit migrate && next build",
     "start": "next start",
     "lint": "eslint",
     "audit": "npm audit --omit=dev --audit-level=high",
