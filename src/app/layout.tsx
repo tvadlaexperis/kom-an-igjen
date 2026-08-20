@@ -1,10 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "eVent",
   description: "Lag og del invitasjoner til arrangementer på sekunder.",
+  appleWebApp: {
+    title: "eVent",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#6b0000",
 };
 
 const TEMA_INIT_SCRIPT = `(function(){try{
