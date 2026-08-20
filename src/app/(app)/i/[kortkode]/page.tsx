@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { arrangementer, delarrangementer, personer } from "@/db/schema";
 import { RsvpSkjema } from "@/components/RsvpSkjema";
 import { Kart } from "@/components/Kart";
+import { IconCalendar } from "@/components/icons";
 import { geokodeAdresse } from "@/lib/geokoding";
 import { lesPersonToken } from "@/lib/personToken";
 
@@ -91,6 +92,13 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           {formaterPeriode(arrangement.tidspunkt, arrangement.sluttTidspunkt)}
         </p>
         <p className="text-sm text-foreground/60">{arrangement.stedNavn}</p>
+        <a
+          href={`/i/${kortkode}/kalender`}
+          className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary-hover/15"
+        >
+          <IconCalendar className="h-4 w-4" />
+          Legg til i kalender
+        </a>
       </header>
 
       {(arrangement.infotekst || (arrangement.allergener?.length ?? 0) > 0) && (
@@ -143,6 +151,13 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
                     Matservering{del.matType ? `: ${del.matType}` : ""}
                   </p>
                 )}
+                <a
+                  href={`/i/${kortkode}/kalender?del=${del.id}`}
+                  className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary-hover/15"
+                >
+                  <IconCalendar className="h-3.5 w-3.5" />
+                  Legg til i kalender
+                </a>
               </li>
             ))}
           </ul>
@@ -154,6 +169,7 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         arrangementTittel={arrangement.tittel}
         personer={personerRoster}
         deler={deler}
+        sporOmKjoring={arrangement.sporOmKjoring}
         forhandsvalgtPerson={forhandsvalgtPerson}
       />
     </main>

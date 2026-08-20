@@ -18,6 +18,10 @@ export const UtkastSchema = z.object({
     .array(z.string())
     .optional()
     .describe("Arrangørens egne allergivarsler til alle gjester, f.eks. Skalldyr"),
+  sporOmKjoring: z
+    .boolean()
+    .optional()
+    .describe("Sant hvis arrangøren nevner lang reisevei/samkjøring og trenger å vite om gjester kan kjøre"),
   program: z
     .array(
       z.object({

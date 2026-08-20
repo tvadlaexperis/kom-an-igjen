@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
+import { IconCar, IconHitchhike } from "@/components/icons";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
 import { SendInvitasjonerKort } from "@/components/SendInvitasjonerKort";
 import { lagInvitasjonstekster } from "@/lib/invitasjonstekst";
@@ -45,7 +46,12 @@ export default async function ArrangorSide({ params }: Props) {
       .innerJoin(personer, eq(svar.personId, personer.id))
       .where(and(eq(personer.organisasjonId, arrangement.organisasjonId), eq(personer.verified, true))),
     db
-      .select({ personId: arrangementSvar.personId, status: arrangementSvar.status })
+      .select({
+        personId: arrangementSvar.personId,
+        status: arrangementSvar.status,
+        kjoring: arrangementSvar.kjoring,
+        kjoringPlasser: arrangementSvar.kjoringPlasser,
+      })
       .from(arrangementSvar)
       .innerJoin(personer, eq(arrangementSvar.personId, personer.id))
       .where(
@@ -73,6 +79,16 @@ export default async function ArrangorSide({ params }: Props) {
     gjester: godkjenteGjester.filter((g) => overordnetStatusPerPerson.get(g.id) === gruppe.status),
   }));
   const harIkkeSvart = godkjenteGjester.filter((g) => !overordnetStatusPerPerson.has(g.id));
+
+  const kjoringPerPerson = new Map(alleOverordnetSvar.map((s) => [s.personId, s]));
+  const sjafører = godkjenteGjester
+    .map((g) => ({ gjest: g, kjoring: kjoringPerPerson.get(g.id) }))
+    .filter(
+      (r): r is { gjest: (typeof godkjenteGjester)[number]; kjoring: NonNullable<(typeof r)["kjoring"]> } =>
+        r.kjoring?.kjoring === "kjorer_med_plass" || r.kjoring?.kjoring === "kjorer_uten_plass",
+    );
+  const haikere = godkjenteGjester.filter((g) => kjoringPerPerson.get(g.id)?.kjoring === "trenger_skyss");
+  const totaltLedigePlasser = sjafører.reduce((sum, s) => sum + (s.kjoring.kjoringPlasser ?? 0), 0);
 
   const host = (await headers()).get("host");
   const protokoll = host?.startsWith("localhost") ? "http" : "https";
@@ -237,6 +253,52 @@ export default async function ArrangorSide({ params }: Props) {
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+
+          {arrangement.sporOmKjoring && (
+            <section aria-labelledby="kjoring-heading" className={cardClass}>
+              <h2 id="kjoring-heading" className="text-base font-semibold">
+                Bilkjøring
+              </h2>
+              {sjafører.length === 0 && haikere.length === 0 ? (
+                <p className="mt-3 text-sm text-foreground/50">Ingen har svart på kjøring ennå.</p>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm text-foreground/60">
+                    {totaltLedigePlasser} ledige plasser · {haikere.length} trenger skyss
+                  </p>
+                  <ul className="mt-3 flex flex-col gap-2">
+                    {sjafører.map(({ gjest, kjoring }) => (
+                      <li
+                        key={gjest.id}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-background p-3"
+                      >
+                        <p className="font-medium">{gjest.navn}</p>
+                        <span className="flex items-center gap-1.5 text-primary">
+                          <IconCar className="h-5 w-5" />
+                          {kjoring.kjoringPlasser ? (
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium">
+                              {kjoring.kjoringPlasser}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-medium text-foreground/40">Ingen plass</span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                    {haikere.map((gjest) => (
+                      <li
+                        key={gjest.id}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-background p-3"
+                      >
+                        <p className="font-medium">{gjest.navn}</p>
+                        <IconHitchhike className="h-5 w-5 text-primary" />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </section>
           )}
 

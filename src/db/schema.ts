@@ -4,6 +4,9 @@ import { sqliteTable, text, real, integer, uniqueIndex } from "drizzle-orm/sqlit
 export const svarStatus = ["ja", "nei", "kanskje"] as const;
 export type SvarStatus = (typeof svarStatus)[number];
 
+export const kjoringStatus = ["kjorer_ikke", "kjorer_uten_plass", "kjorer_med_plass", "trenger_skyss"] as const;
+export type KjoringStatus = (typeof kjoringStatus)[number];
+
 export const organisasjoner = sqliteTable("organisasjoner", {
   id: text("id").primaryKey(),
   slug: text("slug").notNull().unique(),
@@ -28,6 +31,7 @@ export const arrangementer = sqliteTable("arrangementer", {
   stedLng: real("sted_lng"),
   infotekst: text("infotekst"),
   allergener: text("allergener", { mode: "json" }).$type<string[]>(),
+  sporOmKjoring: integer("spor_om_kjoring", { mode: "boolean" }).notNull().default(false),
   adminPassordHash: text("admin_passord_hash").notNull(),
   opprettet: integer("opprettet", { mode: "timestamp" })
     .notNull()
@@ -192,6 +196,8 @@ export const arrangementSvar = sqliteTable(
       .notNull()
       .references(() => arrangementer.id, { onDelete: "cascade" }),
     status: text("status", { enum: svarStatus }).notNull(),
+    kjoring: text("kjoring", { enum: kjoringStatus }),
+    kjoringPlasser: integer("kjoring_plasser"),
   },
   (table) => [uniqueIndex("arrangement_svar_person_arrangement_idx").on(table.personId, table.arrangementId)],
 );

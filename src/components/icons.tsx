@@ -102,6 +102,15 @@ export function IconPrint({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconCalendar({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="3.5" y="5" width="17" height="15" rx="2" />
+      <path d="M3.5 9.5h17M8 3v3.5M16 3v3.5" />
+    </svg>
+  );
+}
+
 export function IconTrash({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>
@@ -143,6 +152,27 @@ export function IconQrCode({ className = "h-5 w-5" }: IconProps) {
       <rect x="14.5" y="3.5" width="6" height="6" rx="1" />
       <rect x="3.5" y="14.5" width="6" height="6" rx="1" />
       <path d="M14.5 15h2.5v2.5M20.5 15v2M15 20.5h2M19 19.5h1.5v1" />
+    </svg>
+  );
+}
+
+export function IconCar({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 16v-3.5l1.8-4.2a2 2 0 0 1 1.85-1.3h8.7a2 2 0 0 1 1.85 1.3L20 12.5V16" />
+      <path d="M4 16h16M4 16v2a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-2M20 16v2a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-2" />
+      <path d="M6.5 9.5h11" />
+      <circle cx="7.5" cy="16" r="0.1" />
+      <circle cx="16.5" cy="16" r="0.1" />
+    </svg>
+  );
+}
+
+export function IconHitchhike({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M9 21v-6.5l-3.2-3.6a1.3 1.3 0 0 1 1.9-1.8L11 12.5h1.5V8a1.2 1.2 0 0 1 2.4 0v7a1 1 0 0 1-1 1H12l-1 5" />
+      <circle cx="13" cy="4.5" r="1.8" />
     </svg>
   );
 }

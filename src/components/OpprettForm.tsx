@@ -217,6 +217,16 @@ export function OpprettForm({
             </p>
           </div>
 
+          <label className="flex items-center gap-2.5 text-sm font-medium text-foreground/80">
+            <input
+              type="checkbox"
+              name="sporOmKjoring"
+              defaultChecked={defaultVerdier?.sporOmKjoring}
+              className="h-5 w-5 rounded-md accent-primary"
+            />
+            Jeg må vite om noen kan kjøre
+          </label>
+
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${formId}-passord`} className={labelClass}>
               Adminpassord

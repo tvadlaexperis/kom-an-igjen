@@ -8,6 +8,7 @@ import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 const lenker = [
   { href: "/", label: "Forside" },
   { href: `/${STANDARD_ORG_SLUG}`, label: "Experis Bergen" },
+  { href: `/${STANDARD_ORG_SLUG}/medlemmer`, label: "Medlemmer" },
   { href: `/${STANDARD_ORG_SLUG}/forslag`, label: "Aktivitetsforslag" },
   { href: `/${STANDARD_ORG_SLUG}/qr`, label: "QR-kode" },
   { href: "/om-oss", label: "Om oss" },

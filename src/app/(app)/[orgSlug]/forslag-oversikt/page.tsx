@@ -4,9 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
-import { hentOrgHeaderTall } from "@/lib/orgOversikt";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
-import { OrgHeader } from "@/components/OrgHeader";
 import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
 import { SlettForslagKnapp } from "@/components/SlettForslagKnapp";
 import { loggUtOrganisasjon } from "../actions";
@@ -50,26 +48,16 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
     );
   }
 
-  const [forslag, { antallMedlemmer, antallInnkommende }] = await Promise.all([
-    db
-      .select()
-      .from(aktivitetsforslag)
-      .where(eq(aktivitetsforslag.organisasjonId, organisasjon.id))
-      .orderBy(
-        sortering === "eldste" ? asc(aktivitetsforslag.opprettet) : desc(aktivitetsforslag.opprettet),
-      ),
-    hentOrgHeaderTall(organisasjon.id),
-  ]);
+  const forslag = await db
+    .select()
+    .from(aktivitetsforslag)
+    .where(eq(aktivitetsforslag.organisasjonId, organisasjon.id))
+    .orderBy(
+      sortering === "eldste" ? asc(aktivitetsforslag.opprettet) : desc(aktivitetsforslag.opprettet),
+    );
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
-      <OrgHeader
-        orgSlug={orgSlug}
-        orgNavn={organisasjon.navn}
-        antallMedlemmer={antallMedlemmer}
-        antallInnkommende={antallInnkommende}
-      />
-
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Aktivitetsforslag</h1>

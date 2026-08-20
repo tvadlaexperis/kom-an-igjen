@@ -26,7 +26,7 @@ type EpostMalInput = {
 export function byggEpostHtml({ forhandsvisning, innholdHtml, knapp }: EpostMalInput): string {
   const knappHtml = knapp
     ? `<tr>
-        <td style="padding:28px 0 4px;">
+        <td align="center" style="padding:28px 32px 4px;text-align:center;">
           <a href="${knapp.url}" style="display:inline-block;background:${BURGUNDER};color:#ffffff;font-weight:600;font-size:16px;text-decoration:none;padding:14px 32px;border-radius:999px;">${escapeHtml(knapp.tekst)}</a>
         </td>
       </tr>`

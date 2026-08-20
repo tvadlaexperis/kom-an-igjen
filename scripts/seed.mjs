@@ -61,10 +61,13 @@ async function main() {
     args: [orgId, ORG_SLUG, ORG_NAVN, await hashPassord(ORG_PASSORD)],
   });
 
+  const personId = new Map();
   for (const { navn, epost, allergier } of TEAM) {
+    const id = nanoid();
+    personId.set(navn, id);
     await client.execute({
       sql: "insert into personer (id, organisasjon_id, navn, epost, allergier, verified) values (?, ?, ?, ?, ?, 1)",
-      args: [nanoid(), orgId, navn, epost, JSON.stringify(allergier)],
+      args: [id, orgId, navn, epost, JSON.stringify(allergier)],
     });
   }
 
@@ -80,8 +83,8 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
 
   await client.execute({
     sql: `insert into arrangementer
-      (id, organisasjon_id, kortkode, tittel, tidspunkt, sted_navn, infotekst, allergener, admin_passord_hash)
-      values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, organisasjon_id, kortkode, tittel, tidspunkt, sted_navn, infotekst, allergener, spor_om_kjoring, admin_passord_hash)
+      values (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
     args: [
       arrangementId,
       orgId,
@@ -101,8 +104,8 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
 
   await client.execute({
     sql: `insert into arrangementer
-      (id, organisasjon_id, kortkode, tittel, tidspunkt, sted_navn, infotekst, admin_passord_hash)
-      values (?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, organisasjon_id, kortkode, tittel, tidspunkt, sted_navn, infotekst, spor_om_kjoring, admin_passord_hash)
+      values (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
     args: [
       arrangement2Id,
       orgId,
@@ -125,6 +128,40 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
       values (?, ?, ?, ?, ?, 1, ?)`,
     args: [nanoid(), arrangement2Id, "Minigolf", 1788631200, "Bergen Minigolfpark", "Taco"],
   });
+
+  // Dummy RSVP-/bilkjøring-svar slik at arrangørsidens opptelling og
+  // Bilkjøring-seksjon har noe å vise fram i en fersk demo.
+  const svarDemo1 = [
+    { navn: "Torstein", status: "ja", kjoring: "kjorer_med_plass", plasser: 4 },
+    { navn: "Gunhild", status: "ja", kjoring: "trenger_skyss", plasser: null },
+    { navn: "Espen", status: "kanskje", kjoring: null, plasser: null },
+    { navn: "An", status: "ja", kjoring: "kjorer_uten_plass", plasser: null },
+    { navn: "Carl", status: "nei", kjoring: null, plasser: null },
+    { navn: "Vegard", status: "ja", kjoring: "kjorer_med_plass", plasser: 1 },
+    { navn: "Simen", status: "ja", kjoring: "trenger_skyss", plasser: null },
+    { navn: "Maxwell", status: "kanskje", kjoring: null, plasser: null },
+  ];
+  const svarDemo2 = [
+    { navn: "Torstein", status: "ja", kjoring: "kjorer_med_plass", plasser: 3 },
+    { navn: "Vegard", status: "ja", kjoring: "kjorer_med_plass", plasser: 2 },
+    { navn: "Gunhild", status: "ja", kjoring: "kjorer_uten_plass", plasser: null },
+    { navn: "Espen", status: "ja", kjoring: "trenger_skyss", plasser: null },
+    { navn: "An", status: "ja", kjoring: "trenger_skyss", plasser: null },
+    { navn: "Carl", status: "ja", kjoring: "kjorer_ikke", plasser: null },
+    { navn: "Simen", status: "ja", kjoring: null, plasser: null },
+  ];
+  for (const [arrId, svar] of [
+    [arrangementId, svarDemo1],
+    [arrangement2Id, svarDemo2],
+  ]) {
+    for (const { navn, status, kjoring, plasser } of svar) {
+      await client.execute({
+        sql: `insert into arrangement_svar (id, person_id, arrangement_id, status, kjoring, kjoring_plasser)
+          values (?, ?, ?, ?, ?, ?)`,
+        args: [nanoid(), personId.get(navn), arrId, status, kjoring, plasser],
+      });
+    }
+  }
 
   console.log(`Seedet organisasjon "${ORG_NAVN}" (/${ORG_SLUG}), passord: ${ORG_PASSORD}`);
   console.log(`${TEAM.length} personer i teamrosteret.`);

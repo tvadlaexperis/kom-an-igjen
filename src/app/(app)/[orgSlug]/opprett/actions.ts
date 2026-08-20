@@ -29,6 +29,7 @@ export async function opprettArrangement(
     .map((a) => a.trim())
     .filter(Boolean);
   const allergener = allergenerListe.length > 0 ? allergenerListe : null;
+  const sporOmKjoring = formData.get("sporOmKjoring") === "on";
   const adminPassord = String(formData.get("adminPassord") ?? "");
 
   if (!tittel || !tidspunktRaw || !stedNavn || adminPassord.length < 4) {
@@ -60,6 +61,7 @@ export async function opprettArrangement(
       stedNavn,
       infotekst,
       allergener,
+      sporOmKjoring,
       adminPassordHash: await hashPassord(adminPassord),
     });
 

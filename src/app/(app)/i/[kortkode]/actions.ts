@@ -3,13 +3,27 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { arrangementer, arrangementSvar, delarrangementer, personer, svar, svarStatus, type SvarStatus } from "@/db/schema";
+import {
+  arrangementer,
+  arrangementSvar,
+  delarrangementer,
+  kjoringStatus,
+  personer,
+  svar,
+  svarStatus,
+  type KjoringStatus,
+  type SvarStatus,
+} from "@/db/schema";
 import { nyId } from "@/lib/id";
 
 export type SendSvarState = { error?: string; success?: boolean; verified?: boolean };
 
 function erGyldigStatus(verdi: string): verdi is SvarStatus {
   return (svarStatus as readonly string[]).includes(verdi);
+}
+
+function erGyldigKjoringStatus(verdi: string): verdi is KjoringStatus {
+  return (kjoringStatus as readonly string[]).includes(verdi);
 }
 
 export async function sendSvar(
@@ -30,6 +44,10 @@ export async function sendSvar(
   const delarrangementIder = formData.getAll("delarrangementId").map(String);
   const delarrangementStatuser = formData.getAll("delarrangementStatus").map(String);
   const overordnetStatus = String(formData.get("overordnetStatus") ?? "");
+  const kjoringRaw = String(formData.get("kjoring") ?? "");
+  const kjoringPlasserRaw = String(formData.get("kjoringPlasser") ?? "");
+  const kjoring = erGyldigKjoringStatus(kjoringRaw) ? kjoringRaw : null;
+  const kjoringPlasser = kjoring === "kjorer_med_plass" ? Number(kjoringPlasserRaw) || null : null;
 
   if (!personId && !nyttNavn) {
     return { error: "Velg navnet ditt, eller registrer deg som ny gjest." };
@@ -101,10 +119,17 @@ export async function sendSvar(
     if (erGyldigStatus(overordnetStatus)) {
       await db
         .insert(arrangementSvar)
-        .values({ id: nyId(), personId: aktivPersonId, arrangementId: arrangement.id, status: overordnetStatus })
+        .values({
+          id: nyId(),
+          personId: aktivPersonId,
+          arrangementId: arrangement.id,
+          status: overordnetStatus,
+          kjoring,
+          kjoringPlasser,
+        })
         .onConflictDoUpdate({
           target: [arrangementSvar.personId, arrangementSvar.arrangementId],
-          set: { status: overordnetStatus },
+          set: { status: overordnetStatus, kjoring, kjoringPlasser },
         });
     }
 
@@ -123,6 +148,8 @@ export type GjesteInfo = {
   kommentar: string | null;
   svar: { delarrangementId: string; status: SvarStatus }[];
   overordnetStatus: SvarStatus | null;
+  kjoring: KjoringStatus | null;
+  kjoringPlasser: number | null;
 };
 
 export async function hentGjesteInfo(kortkode: string, personId: string): Promise<GjesteInfo | null> {
@@ -153,11 +180,21 @@ export async function hentGjesteInfo(kortkode: string, personId: string): Promis
       .from(svar)
       .where(eq(svar.personId, personId)),
     db
-      .select({ status: arrangementSvar.status })
+      .select({
+        status: arrangementSvar.status,
+        kjoring: arrangementSvar.kjoring,
+        kjoringPlasser: arrangementSvar.kjoringPlasser,
+      })
       .from(arrangementSvar)
       .where(and(eq(arrangementSvar.personId, personId), eq(arrangementSvar.arrangementId, arrangement.id)))
       .limit(1),
   ]);
 
-  return { ...person, svar: eksisterendeSvar, overordnetStatus: eksisterendeOverordnet[0]?.status ?? null };
+  return {
+    ...person,
+    svar: eksisterendeSvar,
+    overordnetStatus: eksisterendeOverordnet[0]?.status ?? null,
+    kjoring: eksisterendeOverordnet[0]?.kjoring ?? null,
+    kjoringPlasser: eksisterendeOverordnet[0]?.kjoringPlasser ?? null,
+  };
 }

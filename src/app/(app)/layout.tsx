@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { Logo } from "@/components/Logo";
 import { NavMenu } from "@/components/NavMenu";
+import { OrgVarselBjelle } from "@/components/OrgVarselBjelle";
 import { SettingsModal } from "@/components/SettingsModal";
 import { StatusBanner } from "@/components/StatusBanner";
 import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
@@ -14,7 +15,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto grid w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
           <NavMenu />
           <Logo />
-          <div className="flex justify-end">
+          <div className="flex items-center justify-end gap-1">
+            <OrgVarselBjelle />
             <SettingsModal />
           </div>
         </div>
@@ -33,12 +35,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 Oversikt
               </Link>
               <Link
+                href={`/${STANDARD_ORG_SLUG}/medlemmer`}
+                className="rounded-md text-sm font-medium whitespace-nowrap text-foreground/70 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                Medlemmer
+              </Link>
+              <Link
                 href={`/${STANDARD_ORG_SLUG}/opprett`}
                 className="rounded-md text-sm font-medium whitespace-nowrap text-foreground/70 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
               >
                 Opprett arrangement
               </Link>
             </nav>
+            <OrgVarselBjelle />
             <SettingsModal />
             <NavMenu />
           </div>

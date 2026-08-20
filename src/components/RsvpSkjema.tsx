@@ -6,7 +6,7 @@ import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kor
 import { IconArrowLeft, IconCheck } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 import { SubmitButton } from "@/components/SubmitButton";
-import type { SvarStatus } from "@/db/schema";
+import type { KjoringStatus, SvarStatus } from "@/db/schema";
 
 type Person = { id: string; navn: string };
 type Delarrangement = {
@@ -22,6 +22,7 @@ type Delarrangement = {
 type Steg =
   | { type: "person" }
   | { type: "overordnet" }
+  | { type: "kjoring" }
   | { type: "delarrangement"; del: Delarrangement }
   | { type: "allergier" }
   | { type: "kontakt" }
@@ -36,6 +37,12 @@ const nesteKnappClass =
   "mt-2 h-12 w-full rounded-full bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-40";
 
 const svarEtikett: Record<SvarStatus, string> = { ja: "Ja, jeg kommer", nei: "Nei, kan ikke", kanskje: "Kanskje" };
+const kjoringEtikett: Record<KjoringStatus, string> = {
+  kjorer_ikke: "Nei, jeg kjører ikke",
+  kjorer_uten_plass: "Ja, men har ikke plass til noen",
+  kjorer_med_plass: "Ja, har plass til noen",
+  trenger_skyss: "Jeg trenger skyss",
+};
 const initialState: SendSvarState = {};
 const tidFormat = new Intl.DateTimeFormat("nb-NO", {
   weekday: "long",
@@ -50,12 +57,14 @@ export function RsvpSkjema({
   arrangementTittel,
   personer,
   deler,
+  sporOmKjoring,
   forhandsvalgtPerson = null,
 }: {
   kortkode: string;
   arrangementTittel: string;
   personer: Person[];
   deler: Delarrangement[];
+  sporOmKjoring: boolean;
   forhandsvalgtPerson?: Person | null;
 }) {
   const [state, formAction] = useActionState(sendSvar.bind(null, kortkode), initialState);
@@ -67,6 +76,8 @@ export function RsvpSkjema({
   const [personValg, setPersonValg] = useState<PersonValg | null>(null);
   const [nyttNavnFelt, setNyttNavnFelt] = useState("");
   const [overordnetValg, setOverordnetValg] = useState<SvarStatus | null>(null);
+  const [kjoringValg, setKjoringValg] = useState<KjoringStatus | null>(null);
+  const [kjoringPlasser, setKjoringPlasser] = useState<number | null>(null);
   const [svarValg, setSvarValg] = useState<Record<string, SvarStatus>>({});
   const [allergiListe, setAllergiListe] = useState<string[]>([]);
   const [allergiFelt, setAllergiFelt] = useState("");
@@ -82,13 +93,14 @@ export function RsvpSkjema({
     () => [
       { type: "person" },
       { type: "overordnet" },
+      ...(sporOmKjoring && overordnetValg !== "nei" ? [{ type: "kjoring" as const }] : []),
       ...(overordnetValg === "nei" ? [] : deler.map((del) => ({ type: "delarrangement" as const, del }))),
       { type: "allergier" },
       { type: "kontakt" },
       { type: "kommentar" },
       { type: "oppsummering" },
     ],
-    [deler, overordnetValg],
+    [deler, overordnetValg, sporOmKjoring],
   );
 
   const aktivtSteg = steg[stegIndeks];
@@ -126,6 +138,8 @@ export function RsvpSkjema({
         setAllergiListe(info.allergier);
         setKommentar(info.kommentar ?? "");
         setOverordnetValg(info.overordnetStatus);
+        setKjoringValg(info.kjoring);
+        setKjoringPlasser(info.kjoringPlasser);
         const forrigeSvar: Record<string, SvarStatus> = {};
         for (const s of info.svar) forrigeSvar[s.delarrangementId] = s.status;
         setSvarValg(forrigeSvar);
@@ -149,6 +163,19 @@ export function RsvpSkjema({
     setOverordnetValg(status);
     setRetning(1);
     setStegIndeks(2);
+  }
+
+  function velgKjoring(status: KjoringStatus) {
+    setKjoringValg(status);
+    if (status !== "kjorer_med_plass") {
+      setKjoringPlasser(null);
+      gaVidere();
+    }
+  }
+
+  function velgKjoringPlasser(antall: number) {
+    setKjoringPlasser(antall);
+    gaVidere();
   }
 
   function leggTilAllergi() {
@@ -305,6 +332,56 @@ export function RsvpSkjema({
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {aktivtSteg.type === "kjoring" && (
+              <div className="flex flex-col gap-4">
+                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+                  Kjører du?
+                </h2>
+                <div className="flex flex-col gap-2">
+                  {(Object.keys(kjoringEtikett) as KjoringStatus[]).map((status) => {
+                    const valgt = kjoringValg === status;
+                    return (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={() => velgKjoring(status)}
+                        aria-pressed={valgt}
+                        className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
+                          valgt
+                            ? "bg-primary text-primary-foreground hover:bg-primary-hover"
+                            : "bg-background text-foreground hover:bg-primary-hover/15"
+                        }`}
+                      >
+                        {kjoringEtikett[status]}
+                      </button>
+                    );
+                  })}
+                </div>
+                {kjoringValg === "kjorer_med_plass" && (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm font-medium text-foreground/80">Hvor mange kan du ta med?</p>
+                    <div className="flex flex-wrap gap-2">
+                      {[1, 2, 3, 4, 5].map((antall) => (
+                        <button
+                          key={antall}
+                          type="button"
+                          onClick={() => velgKjoringPlasser(antall)}
+                          aria-pressed={kjoringPlasser === antall}
+                          className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-medium transition-colors ${
+                            kjoringPlasser === antall
+                              ? "bg-primary text-primary-foreground hover:bg-primary-hover"
+                              : "bg-background text-foreground hover:bg-primary-hover/15"
+                          }`}
+                        >
+                          {antall === 5 ? "5+" : antall}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -482,6 +559,18 @@ export function RsvpSkjema({
                     <dt>Kommer du?</dt>
                     <dd className="font-medium">{overordnetValg ? svarEtikett[overordnetValg] : "Ikke svart"}</dd>
                   </div>
+                  {sporOmKjoring && overordnetValg !== "nei" && (
+                    <div className="flex items-center justify-between rounded-xl bg-background p-3">
+                      <dt>Kjøring</dt>
+                      <dd className="font-medium">
+                        {kjoringValg
+                          ? kjoringValg === "kjorer_med_plass"
+                            ? `${kjoringEtikett[kjoringValg]} (${kjoringPlasser ?? "?"})`
+                            : kjoringEtikett[kjoringValg]
+                          : "Ikke svart"}
+                      </dd>
+                    </div>
+                  )}
                   {overordnetValg !== "nei" &&
                     deler.map((del) => (
                     <div key={del.id} className="flex items-center justify-between rounded-xl bg-background p-3">
@@ -502,6 +591,10 @@ export function RsvpSkjema({
                 {personValg?.type === "eksisterende" && <input type="hidden" name="personId" value={personValg.id} />}
                 {personValg?.type === "ny" && <input type="hidden" name="nyttNavn" value={personValg.navn} />}
                 {overordnetValg && <input type="hidden" name="overordnetStatus" value={overordnetValg} />}
+                {sporOmKjoring && kjoringValg && <input type="hidden" name="kjoring" value={kjoringValg} />}
+                {sporOmKjoring && kjoringValg === "kjorer_med_plass" && kjoringPlasser && (
+                  <input type="hidden" name="kjoringPlasser" value={kjoringPlasser} />
+                )}
                 {deler.map((del) =>
                   svarValg[del.id] ? (
                     <span key={del.id}>
