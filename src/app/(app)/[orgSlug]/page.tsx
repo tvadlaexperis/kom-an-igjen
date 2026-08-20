@@ -53,6 +53,7 @@ export default async function OrganisasjonSide({ params }: Props) {
   const sortert = [...alleArrangementer].sort(
     (a, b) => a.tidspunkt.getTime() - b.tidspunkt.getTime(),
   );
+  const rosterUtenEpost = roster.filter((p) => !p.epost);
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-16 md:max-w-3xl">
@@ -84,6 +85,21 @@ export default async function OrganisasjonSide({ params }: Props) {
           {ubrukteForslag.length > 0 && (
             <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
               {ubrukteForslag.length}
+            </span>
+          )}
+        </Link>
+
+        <Link
+          href={`/${orgSlug}/medlemmer`}
+          className="flex h-12 items-center justify-between gap-3 rounded-full bg-surface px-5 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary-hover/10 md:flex-1"
+        >
+          <span className="text-sm font-medium">Medlemmer</span>
+          {rosterUtenEpost.length > 0 && (
+            <span
+              className="flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white"
+              title={`${rosterUtenEpost.length} mangler e-post`}
+            >
+              {rosterUtenEpost.length}
             </span>
           )}
         </Link>

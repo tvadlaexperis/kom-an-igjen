@@ -50,11 +50,13 @@ export function RsvpSkjema({
   arrangementTittel,
   personer,
   deler,
+  forhandsvalgtPerson = null,
 }: {
   kortkode: string;
   arrangementTittel: string;
   personer: Person[];
   deler: Delarrangement[];
+  forhandsvalgtPerson?: Person | null;
 }) {
   const [state, formAction] = useActionState(sendSvar.bind(null, kortkode), initialState);
   const [stegIndeks, setStegIndeks] = useState(0);
@@ -95,6 +97,15 @@ export function RsvpSkjema({
   useEffect(() => {
     overskriftRef.current?.focus();
   }, [stegIndeks]);
+
+  const forhandsvalgKjort = useRef(false);
+  useEffect(() => {
+    if (forhandsvalgtPerson && !forhandsvalgKjort.current) {
+      forhandsvalgKjort.current = true;
+      velgEksisterendePerson(forhandsvalgtPerson);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forhandsvalgtPerson]);
 
   function gaVidere() {
     setRetning(1);

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
+import { SendInvitasjonerKort } from "@/components/SendInvitasjonerKort";
 import { lagInvitasjonstekster } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
@@ -121,6 +122,10 @@ export default async function ArrangorSide({ params }: Props) {
               <KopierTekstboks label="E-post" tekst={epost} />
               <KopierTekstboks label="SMS" tekst={sms} />
             </div>
+            <SendInvitasjonerKort
+              kortkode={kortkode}
+              medlemmer={gjester.map((g) => ({ id: g.id, navn: g.navn, epost: g.epost }))}
+            />
           </section>
 
           <section aria-labelledby="gjeste-heading" className={cardClass}>

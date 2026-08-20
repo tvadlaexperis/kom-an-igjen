@@ -6,6 +6,7 @@ import { arrangementer, delarrangementer, personer } from "@/db/schema";
 import { RsvpSkjema } from "@/components/RsvpSkjema";
 import { Kart } from "@/components/Kart";
 import { geokodeAdresse } from "@/lib/geokoding";
+import { lesPersonToken } from "@/lib/personToken";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", {
   weekday: "long",
@@ -23,7 +24,7 @@ function formaterPeriode(start: Date, slutt: Date | null): string {
   return `${startTekst} – ${dagFormat.format(slutt)} kl. ${tidFormat.format(slutt)}`;
 }
 
-type Props = { params: Promise<{ kortkode: string }>; searchParams: Promise<{ ny?: string }> };
+type Props = { params: Promise<{ kortkode: string }>; searchParams: Promise<{ ny?: string; p?: string }> };
 
 async function hentArrangement(kortkode: string) {
   try {
@@ -41,7 +42,7 @@ async function hentArrangement(kortkode: string) {
 
 export default async function InvitasjonPage({ params, searchParams }: Props) {
   const { kortkode } = await params;
-  const { ny } = await searchParams;
+  const { ny, p } = await searchParams;
   const arrangement = await hentArrangement(kortkode);
 
   if (arrangement === undefined) {
@@ -65,6 +66,11 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
       .where(eq(personer.organisasjonId, arrangement.organisasjonId)),
     geokodeAdresse(arrangement.stedNavn),
   ]);
+
+  const forhandsvalgtPersonId = p ? lesPersonToken(p) : null;
+  const forhandsvalgtPerson = forhandsvalgtPersonId
+    ? (personerRoster.find((person) => person.id === forhandsvalgtPersonId) ?? null)
+    : null;
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-20 pb-10">
@@ -148,6 +154,7 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         arrangementTittel={arrangement.tittel}
         personer={personerRoster}
         deler={deler}
+        forhandsvalgtPerson={forhandsvalgtPerson}
       />
     </main>
   );

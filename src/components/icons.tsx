@@ -110,6 +110,23 @@ export function IconTrash({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconPencil({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 20l1-4.2L15.6 5.2a1.5 1.5 0 0 1 2.1 0l1.1 1.1a1.5 1.5 0 0 1 0 2.1L8.2 19 4 20Z" />
+      <path d="M14 7l3 3" />
+    </svg>
+  );
+}
+
+export function IconPlus({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
 export function IconQrCode({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>

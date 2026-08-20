@@ -18,7 +18,7 @@ function medTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 // Feil logges kun for eksterne tjenester (chatbot, geokoding) — databasefeil kan ikke
 // skrives TIL databasen når databasen selv er nede, så det dekkes ikke her.
 export async function loggHendelse(
-  tjeneste: "chatbot" | "geokoding",
+  tjeneste: "chatbot" | "geokoding" | "epost",
   melding: string,
   detaljer?: Record<string, unknown>,
 ): Promise<void> {

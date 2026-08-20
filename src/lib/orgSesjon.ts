@@ -1,27 +1,8 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { signaturStemmer, signer } from "@/lib/hmacHemmelighet";
 
 const COOKIE_NAVN = "org_sesjon";
 const LEVETID_SEKUNDER = 60 * 60 * 24 * 30;
-
-function hemmelighet(): string {
-  const fraEnv = process.env.SESSION_SECRET;
-  if (fraEnv) return fraEnv;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "SESSION_SECRET mangler i produksjon. Sett en ekte, tilfeldig verdi (f.eks. `openssl rand -base64 32`) " +
-        "som miljøvariabel — uten den kan hvem som helst som leser kildekoden forfalske en gyldig admin-sesjon.",
-    );
-  }
-  console.warn(
-    "SESSION_SECRET er ikke satt — bruker en usikker dev-fallback. Ikke bruk i produksjon.",
-  );
-  return "dev-only-usikker-hemmelighet";
-}
-
-function signer(payload: string): string {
-  return createHmac("sha256", hemmelighet()).update(payload).digest("hex");
-}
 
 function lagToken(organisasjonId: string): string {
   const payload = JSON.stringify({
@@ -36,10 +17,7 @@ function lesToken(token: string): { orgId: string; exp: number } | null {
   const [payloadB64, gittSignatur] = token.split(".");
   if (!payloadB64 || !gittSignatur) return null;
 
-  const forventetSignatur = signer(payloadB64);
-  const a = Buffer.from(gittSignatur);
-  const b = Buffer.from(forventetSignatur);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  if (!signaturStemmer(gittSignatur, signer(payloadB64))) return null;
 
   try {
     const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString());

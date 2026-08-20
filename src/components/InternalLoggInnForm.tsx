@@ -1,0 +1,49 @@
+"use client";
+
+import { useActionState, useId } from "react";
+import { bePomMagicLink, type MagicLinkState } from "@/app/internal/actions";
+import { SubmitButton } from "@/components/SubmitButton";
+
+const initialState: MagicLinkState = {};
+
+export function InternalLoggInnForm() {
+  const [state, formAction] = useActionState(bePomMagicLink, initialState);
+  const id = useId();
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-baseline justify-center gap-1.5">
+        <span className="text-xl font-extrabold tracking-tight text-primary">eVent</span>
+        <span className="text-sm font-medium text-foreground/50">Internal</span>
+      </div>
+      <div className="rounded-2xl bg-surface p-5">
+        <h1 className="text-lg font-semibold tracking-tight">Logg inn</h1>
+        <p className="mt-1 text-sm text-foreground/60">
+          Skriv inn e-posten din, så sender vi en innloggingslenke hvis du har tilgang.
+        </p>
+        <form action={formAction} className="mt-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-epost`} className="text-sm font-medium text-foreground/80">
+              E-post
+            </label>
+            <input
+              id={`${id}-epost`}
+              name="epost"
+              type="email"
+              required
+              autoComplete="email"
+              autoFocus
+              className="w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40"
+            />
+          </div>
+          <div aria-live="polite">
+            {state.melding && (
+              <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">{state.melding}</p>
+            )}
+          </div>
+          <SubmitButton pendingText="Sender…">Send innloggingslenke</SubmitButton>
+        </form>
+      </div>
+    </div>
+  );
+}

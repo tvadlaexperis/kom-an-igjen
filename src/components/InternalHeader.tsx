@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { loggUtInternal } from "@/app/internal/actions";
 import { IconClose, IconMenu } from "@/components/icons";
 import { SettingsModal } from "@/components/SettingsModal";
 
 const FANER = [
   { href: "/internal", navn: "Oversikt" },
+  { href: "/internal/stack", navn: "Stack" },
   { href: "/internal/logger", navn: "Logger" },
   { href: "/internal/organisasjoner", navn: "Organisasjoner" },
   { href: "/internal/forbedringsforslag", navn: "Forbedringsforslag" },
@@ -97,6 +99,14 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
               </Link>
             );
           })}
+          <form action={loggUtInternal} className="mt-1 border-t border-background pt-1">
+            <button
+              type="submit"
+              className="w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-foreground outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              Logg ut
+            </button>
+          </form>
         </nav>
       )}
     </div>
