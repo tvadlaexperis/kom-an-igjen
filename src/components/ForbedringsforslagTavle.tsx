@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { endreForbedringsforslagStatus } from "@/app/internal/forbedringsforslag/actions";
+import { endreForbedringsforslagEier, endreForbedringsforslagStatus } from "@/app/internal/forbedringsforslag/actions";
 import type { forbedringsforslag, ForbedringsforslagStatus } from "@/db/schema";
+import { fornavnFraEpost } from "@/lib/internalBruker";
 
 type Forslag = typeof forbedringsforslag.$inferSelect;
+type Bruker = { epost: string; fornavn: string };
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
@@ -20,7 +22,13 @@ const KOLONNER: { status: ForbedringsforslagStatus; tittel: string }[] = [
   { status: "ferdig", tittel: "Ferdig" },
 ];
 
-export function ForbedringsforslagTavle({ alle: alleFraServer }: { alle: Forslag[] }) {
+export function ForbedringsforslagTavle({
+  alle: alleFraServer,
+  brukere,
+}: {
+  alle: Forslag[];
+  brukere: Bruker[];
+}) {
   const [alle, setAlle] = useState(alleFraServer);
   const [forrigeFraServer, setForrigeFraServer] = useState(alleFraServer);
   const [dragOverStatus, setDragOverStatus] = useState<ForbedringsforslagStatus | null>(null);
@@ -37,6 +45,13 @@ export function ForbedringsforslagTavle({ alle: alleFraServer }: { alle: Forslag
     );
     startTransition(() => {
       endreForbedringsforslagStatus(id, nyStatus);
+    });
+  }
+
+  function settEier(id: string, eier: string | null) {
+    setAlle((forrige) => forrige.map((f) => (f.id === id ? { ...f, eier, oppdatert: new Date() } : f)));
+    startTransition(() => {
+      endreForbedringsforslagEier(id, eier);
     });
   }
 
@@ -93,9 +108,26 @@ export function ForbedringsforslagTavle({ alle: alleFraServer }: { alle: Forslag
                       className="cursor-grab overflow-hidden rounded-xl bg-background p-3 active:cursor-grabbing"
                     >
                       <p className="text-sm text-foreground/80">{f.tekst}</p>
-                      <span className="mt-2 block text-xs text-foreground/40">
-                        {datoFormat.format(f.oppdatert)}
-                      </span>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <span className="text-xs text-foreground/40">{datoFormat.format(f.oppdatert)}</span>
+                        <select
+                          value={f.eier ?? ""}
+                          onChange={(e) => settEier(f.id, e.target.value || null)}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          aria-label="Eier"
+                          className="rounded-lg bg-surface px-2 py-1 text-xs text-foreground/80 outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                          <option value="">Ikke tildelt</option>
+                          {f.eier && !brukere.some((b) => b.epost === f.eier) && (
+                            <option value={f.eier}>{fornavnFraEpost(f.eier)}</option>
+                          )}
+                          {brukere.map((b) => (
+                            <option key={b.epost} value={b.epost}>
+                              {b.fornavn}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
                   ))
                 )}

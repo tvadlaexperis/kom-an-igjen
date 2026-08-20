@@ -135,9 +135,44 @@ export const forbedringsforslag = sqliteTable("forbedringsforslag", {
   tekst: text("tekst").notNull(),
   status: text("status", { enum: forbedringsforslagStatus }).notNull().default("ny"),
   ip: text("ip"),
+  eier: text("eier"), // e-post fra INTERNAL_ALLOWLIST_EPOSTER, nullable — "Ikke tildelt" i UI
   opprettet: integer("opprettet", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),
+  oppdatert: integer("oppdatert", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+// Insert-only historikk — nyeste rad er gjeldende "månedens ansatt". Bevisst
+// fritekst (ikke koblet til en organisasjons gjesteroster), siden /internal
+// er cross-org.
+export const manedensAnsatt = sqliteTable("manedens_ansatt", {
+  id: text("id").primaryKey(),
+  navn: text("navn").notNull(),
+  begrunnelse: text("begrunnelse"),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+// Liten, team-intern oppslagstavle — kun synlig i /internal, ingen offentlig side.
+export const internNyheter = sqliteTable("intern_nyheter", {
+  id: text("id").primaryKey(),
+  tittel: text("tittel").notNull(),
+  tekst: text("tekst").notNull(),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+// Singleton-rad (id er alltid "hoved") med hele /presse-sidens innhold som ett
+// fritekstfelt, redigerbart fra /internal/presse. src/lib/presseInnhold.ts har
+// en hardkodet fallback-tekst for tilfellet raden ikke finnes ennå eller DB
+// feiler, jf. global regel om try/catch + brukersynlig fallback for eksterne data.
+export const presseInnhold = sqliteTable("presse_innhold", {
+  id: text("id").primaryKey(),
+  tekst: text("tekst").notNull(),
   oppdatert: integer("oppdatert", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

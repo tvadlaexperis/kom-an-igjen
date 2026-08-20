@@ -45,7 +45,9 @@ export function InternalLoggInnForm() {
               <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">{state.melding}</p>
             )}
           </div>
-          <SubmitButton pendingText="Sender…">Send innloggingslenke</SubmitButton>
+          <div className="flex justify-end">
+            <SubmitButton pendingText="Sender…">Send innloggingslenke</SubmitButton>
+          </div>
         </form>
       </div>
 
@@ -77,7 +79,9 @@ export function InternalLoggInnForm() {
                   </p>
                 )}
               </div>
-              <SubmitButton pendingText="Sender…">Send forespørsel</SubmitButton>
+              <div className="flex justify-end">
+                <SubmitButton pendingText="Sender…">Send forespørsel</SubmitButton>
+              </div>
             </form>
           </>
         ) : (

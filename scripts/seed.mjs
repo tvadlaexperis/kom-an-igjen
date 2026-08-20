@@ -37,6 +37,15 @@ const authToken = process.env.TURSO_AUTH_TOKEN;
 const client = createClient(url.startsWith("file:") ? { url } : { url, authToken });
 
 async function main() {
+  const manedensAnsattFinnes = await client.execute({ sql: "select id from manedens_ansatt limit 1" });
+  if (manedensAnsattFinnes.rows.length === 0) {
+    await client.execute({
+      sql: "insert into manedens_ansatt (id, navn, begrunnelse) values (?, ?, ?)",
+      args: [nanoid(), "Torstein", null],
+    });
+    console.log(`Seedet "Torstein" som månedens ansatt.`);
+  }
+
   const finnes = await client.execute({
     sql: "select id from organisasjoner where slug = ?",
     args: [ORG_SLUG],

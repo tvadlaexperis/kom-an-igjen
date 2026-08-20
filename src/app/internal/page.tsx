@@ -1,15 +1,22 @@
-import { count, desc } from "drizzle-orm";
+import { and, count, desc, ne } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
 import {
   aktivitetsforslag,
   arrangementer,
+  forbedringsforslag,
+  type ForbedringsforslagStatus,
   hendelseslogg,
+  internNyheter,
+  manedensAnsatt,
   organisasjoner,
   personer,
   svar,
 } from "@/db/schema";
+import { ManedensAnsattKort } from "@/components/ManedensAnsattKort";
+import { NyheterKort } from "@/components/NyheterKort";
 import { hentChatbotStatus, sjekkDatabaseLive, type TjenesteStatus } from "@/lib/helsesjekk";
+import { fornavnFraEpost } from "@/lib/internalBruker";
 
 const tidFormat = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
@@ -19,6 +26,14 @@ const tidFormat = new Intl.DateTimeFormat("nb-NO", {
 });
 
 const klokkeslettFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
+
+const STATUS_TITTEL: Record<ForbedringsforslagStatus, string> = {
+  ny: "Ny",
+  shortlistet: "Vurderes",
+  pagar: "Pågår",
+  ferdig: "Ferdig",
+  forkastet: "Forkastet",
+};
 
 function statusUtseende(status: TjenesteStatus) {
   if (status.oppe) return { prikk: "bg-emerald-500", tekst: "Oppe" };
@@ -45,17 +60,36 @@ function StatusKort({ navn, status }: { navn: string; status: TjenesteStatus }) 
 }
 
 export default async function InternalDashbord() {
-  const [dbStatus, chatbotStatus, orgAntall, arrAntall, personAntall, svarAntall, forslagAntall, sisteHendelser] =
-    await Promise.all([
-      sjekkDatabaseLive(),
-      hentChatbotStatus(),
-      db.select({ verdi: count() }).from(organisasjoner),
-      db.select({ verdi: count() }).from(arrangementer),
-      db.select({ verdi: count() }).from(personer),
-      db.select({ verdi: count() }).from(svar),
-      db.select({ verdi: count() }).from(aktivitetsforslag),
-      db.select().from(hendelseslogg).orderBy(desc(hendelseslogg.opprettet)).limit(5),
-    ]);
+  const [
+    dbStatus,
+    chatbotStatus,
+    orgAntall,
+    arrAntall,
+    personAntall,
+    svarAntall,
+    forslagAntall,
+    sisteHendelser,
+    nyesteAnsatt,
+    apneOppgaver,
+    nyheter,
+  ] = await Promise.all([
+    sjekkDatabaseLive(),
+    hentChatbotStatus(),
+    db.select({ verdi: count() }).from(organisasjoner),
+    db.select({ verdi: count() }).from(arrangementer),
+    db.select({ verdi: count() }).from(personer),
+    db.select({ verdi: count() }).from(svar),
+    db.select({ verdi: count() }).from(aktivitetsforslag),
+    db.select().from(hendelseslogg).orderBy(desc(hendelseslogg.opprettet)).limit(5),
+    db.select().from(manedensAnsatt).orderBy(desc(manedensAnsatt.opprettet)).limit(1),
+    db
+      .select()
+      .from(forbedringsforslag)
+      .where(and(ne(forbedringsforslag.status, "ferdig"), ne(forbedringsforslag.status, "forkastet")))
+      .orderBy(desc(forbedringsforslag.oppdatert))
+      .limit(5),
+    db.select().from(internNyheter).orderBy(desc(internNyheter.opprettet)).limit(5),
+  ]);
 
   const noekkeltall = [
     { navn: "Organisasjoner", verdi: orgAntall[0]?.verdi ?? 0 },
@@ -69,19 +103,70 @@ export default async function InternalDashbord() {
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold tracking-tight">Oversikt</h1>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-7">
-        <div className="sm:col-span-1">
+      <section aria-labelledby="status-heading" className="rounded-2xl bg-surface p-4">
+        <h2 id="status-heading" className="text-sm font-semibold">
+          Status
+        </h2>
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <StatusKort navn="Database" status={dbStatus} />
-        </div>
-        <div className="sm:col-span-1">
           <StatusKort navn="Chatbot" status={chatbotStatus} />
         </div>
-        {noekkeltall.map((n) => (
-          <div key={n.navn} className="flex items-center justify-between gap-2 rounded-xl bg-surface p-3">
-            <p className="text-xs text-foreground/60">{n.navn}</p>
-            <p className="text-lg font-semibold tabular-nums">{n.verdi}</p>
+      </section>
+
+      <section aria-labelledby="statistikk-heading" className="rounded-2xl bg-surface p-4">
+        <h2 id="statistikk-heading" className="text-sm font-semibold">
+          Statistikk
+        </h2>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {noekkeltall.map((n) => (
+            <div key={n.navn} className="flex items-center justify-between gap-2 rounded-xl bg-background p-3">
+              <p className="text-xs text-foreground/60">{n.navn}</p>
+              <p className="text-lg font-semibold tabular-nums">{n.verdi}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <ManedensAnsattKort
+          navn={nyesteAnsatt[0]?.navn ?? null}
+          begrunnelse={nyesteAnsatt[0]?.begrunnelse ?? null}
+        />
+
+        <section aria-labelledby="oppgaver-heading" className="rounded-2xl bg-surface p-4">
+          <div className="flex items-center justify-between">
+            <h2 id="oppgaver-heading" className="text-sm font-semibold">
+              Oppgaver
+            </h2>
+            <Link
+              href="/internal/forbedringsforslag"
+              className="rounded-md text-sm font-medium text-primary outline-none focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              Se full tavle
+            </Link>
           </div>
-        ))}
+          {apneOppgaver.length === 0 ? (
+            <p className="mt-2 text-sm text-foreground/50">Ingen åpne oppgaver.</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {apneOppgaver.map((f) => (
+                <li key={f.id} className="rounded-xl bg-background p-2.5">
+                  <p className="truncate text-sm text-foreground/80">{f.tekst}</p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                      {STATUS_TITTEL[f.status]}
+                    </span>
+                    <span className="text-xs text-foreground/40">
+                      {f.eier ? fornavnFraEpost(f.eier) : "Ikke tildelt"}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <NyheterKort nyheter={nyheter} />
       </div>
 
       <section aria-labelledby="hendelser-heading" className="rounded-xl bg-surface p-4">

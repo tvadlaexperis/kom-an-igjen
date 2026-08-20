@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { loggUtInternal } from "@/app/internal/actions";
 import { IconClose, IconMenu } from "@/components/icons";
 import { SettingsModal } from "@/components/SettingsModal";
+import { fornavnFraEpost } from "@/lib/internalBruker";
 
 const FANER = [
   { href: "/internal", navn: "Oversikt" },
@@ -13,8 +14,20 @@ const FANER = [
   { href: "/internal/logger", navn: "Logger" },
   { href: "/internal/organisasjoner", navn: "Organisasjoner" },
   { href: "/internal/forbedringsforslag", navn: "Forbedringsforslag" },
+  { href: "/internal/presse", navn: "Presse" },
   { href: "/", navn: "Tilbake til eVent" },
 ] as const;
+
+function InnloggetPille({ epost }: { epost: string }) {
+  return (
+    <span
+      title={epost}
+      className="inline-flex items-center rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-foreground/80"
+    >
+      {fornavnFraEpost(epost)}
+    </span>
+  );
+}
 
 function InternalWordmerke() {
   return (
@@ -113,22 +126,30 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
   );
 }
 
-export function InternalHeader({ antallApneForslag = 0 }: { antallApneForslag?: number }) {
+export function InternalHeader({
+  antallApneForslag = 0,
+  epost,
+}: {
+  antallApneForslag?: number;
+  epost: string | null;
+}) {
   return (
     <header className="print:hidden sticky top-0 z-40 bg-background">
-      {/* Mobil: hamburger venstre, logo sentrert, innstillinger høyre */}
+      {/* Mobil: hamburger venstre, logo sentrert, identitet + innstillinger høyre */}
       <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
         <InternalMeny antallApneForslag={antallApneForslag} plassering="left" />
         <InternalWordmerke />
-        <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-2">
+          {epost && <InnloggetPille epost={epost} />}
           <SettingsModal />
         </div>
       </div>
 
-      {/* Desktop: logo venstre, innstillinger + hamburger gruppert til høyre */}
+      {/* Desktop: logo venstre, identitet + innstillinger + hamburger gruppert til høyre */}
       <div className="mx-auto hidden w-full max-w-6xl items-center justify-between gap-4 px-6 py-2.5 md:flex">
         <InternalWordmerke />
         <div className="flex items-center gap-2">
+          {epost && <InnloggetPille epost={epost} />}
           <SettingsModal />
           <InternalMeny antallApneForslag={antallApneForslag} plassering="right" />
         </div>

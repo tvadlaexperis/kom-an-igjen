@@ -2,9 +2,13 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { db } from "@/db";
+import { internNyheter, manedensAnsatt } from "@/db/schema";
+import { nyId } from "@/lib/id";
 import { erTillattEpost } from "@/lib/internalAllowlist";
 import { lagMagicLinkToken } from "@/lib/internalMagicLink";
-import { slettInternalSesjon } from "@/lib/internalSesjon";
+import { harInternalSesjon, slettInternalSesjon } from "@/lib/internalSesjon";
 import { sendEpost } from "@/lib/epost";
 import { byggEpostHtml, escapeHtml } from "@/lib/epostMal";
 
@@ -97,4 +101,41 @@ export async function bePomInternTilgang(
 export async function loggUtInternal(): Promise<void> {
   await slettInternalSesjon();
   redirect("/internal");
+}
+
+export type ManedensAnsattState = { melding?: string; feil?: string };
+
+export async function settManedensAnsatt(
+  _prevState: ManedensAnsattState,
+  formData: FormData,
+): Promise<ManedensAnsattState> {
+  if (!(await harInternalSesjon())) return { feil: "Ikke tilgang." };
+
+  const navn = String(formData.get("navn") ?? "").trim();
+  const begrunnelse = String(formData.get("begrunnelse") ?? "").trim();
+  if (!navn) return { feil: "Navn er påkrevd." };
+
+  await db.insert(manedensAnsatt).values({
+    id: nyId(),
+    navn,
+    begrunnelse: begrunnelse || null,
+  });
+
+  revalidatePath("/internal");
+  return { melding: "Månedens ansatt er oppdatert." };
+}
+
+export type NyhetState = { melding?: string; feil?: string };
+
+export async function leggTilNyhet(_prevState: NyhetState, formData: FormData): Promise<NyhetState> {
+  if (!(await harInternalSesjon())) return { feil: "Ikke tilgang." };
+
+  const tittel = String(formData.get("tittel") ?? "").trim();
+  const tekst = String(formData.get("tekst") ?? "").trim();
+  if (!tittel || !tekst) return { feil: "Tittel og tekst er påkrevd." };
+
+  await db.insert(internNyheter).values({ id: nyId(), tittel, tekst });
+
+  revalidatePath("/internal");
+  return { melding: "Nyhet lagt til." };
 }

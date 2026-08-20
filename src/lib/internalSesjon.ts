@@ -57,3 +57,10 @@ export async function harInternalSesjon(): Promise<boolean> {
   if (!token) return false;
   return lesInternalToken(token) !== null;
 }
+
+export async function hentInternalEpost(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAVN)?.value;
+  if (!token) return null;
+  return lesInternalToken(token)?.epost ?? null;
+}

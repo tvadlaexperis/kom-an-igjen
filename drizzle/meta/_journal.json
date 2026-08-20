@@ -15,6 +15,13 @@
       "when": 1787140291924,
       "tag": "0001_sync-schema-drift",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1787214833807,
+      "tag": "0002_stiff_nighthawk",
+      "breakpoints": true
     }
   ]
 }
