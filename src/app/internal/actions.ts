@@ -6,7 +6,7 @@ import { erTillattEpost } from "@/lib/internalAllowlist";
 import { lagMagicLinkToken } from "@/lib/internalMagicLink";
 import { slettInternalSesjon } from "@/lib/internalSesjon";
 import { sendEpost } from "@/lib/epost";
-import { byggEpostHtml } from "@/lib/epostMal";
+import { byggEpostHtml, escapeHtml } from "@/lib/epostMal";
 
 export type MagicLinkState = { melding?: string };
 
@@ -50,6 +50,48 @@ export async function bePomMagicLink(
   }
 
   return { melding: NOYTRAL_MELDING };
+}
+
+export type TilgangState = { melding?: string };
+
+const TILGANG_MELDING = "Takk! Forespørselen er sendt — du får beskjed når du har fått tilgang.";
+
+// Varsler INTERNAL_ADMIN_EPOST om at noen ber om tilgang. Adressen leses KUN
+// her, server-side, og går aldri inn i denne actionens returverdi eller noen
+// props til en klient-komponent — den kan derfor ikke havne i JS-bundlen
+// eller nettverksfanen, i motsetning til om den hadde vært en klient-synlig
+// konstant. Bevisst en @me.com-adresse, ikke @no.experis.com — se
+// begrunnelse i src/lib/internalAllowlist.ts.
+export async function bePomInternTilgang(
+  _prevState: TilgangState,
+  formData: FormData,
+): Promise<TilgangState> {
+  const epost = String(formData.get("epost") ?? "").trim().toLowerCase();
+  if (!epost || !epost.includes("@")) return { melding: "Skriv inn en gyldig e-postadresse." };
+
+  const noekkel = `tilgang:${epost}`;
+  const sisteTid = sisteForespoersel.get(noekkel);
+  if (sisteTid && Date.now() - sisteTid < COOLDOWN_MS) {
+    return { melding: TILGANG_MELDING };
+  }
+  sisteForespoersel.set(noekkel, Date.now());
+
+  const adminEpost = process.env.INTERNAL_ADMIN_EPOST;
+  if (adminEpost) {
+    await sendEpost({
+      til: adminEpost,
+      emne: "Ny tilgangsforespørsel til eVent Internal",
+      tekst: `${epost} har bedt om tilgang til eVent Internal.\n\nLegg de til i INTERNAL_ALLOWLIST_EPOSTER (Vercel-miljøvariabel) for å gi tilgang.`,
+      html: byggEpostHtml({
+        forhandsvisning: "Ny tilgangsforespørsel til eVent Internal",
+        innholdHtml: `<p style="margin:0 0 8px;font-size:17px;font-weight:600;">Ny tilgangsforespørsel</p>
+          <p style="margin:0;"><strong>${escapeHtml(epost)}</strong> har bedt om tilgang til eVent Internal.</p>
+          <p style="margin:12px 0 0;">Legg de til i <code>INTERNAL_ALLOWLIST_EPOSTER</code> (Vercel-miljøvariabel) for å gi tilgang.</p>`,
+      }),
+    });
+  }
+
+  return { melding: TILGANG_MELDING };
 }
 
 export async function loggUtInternal(): Promise<void> {

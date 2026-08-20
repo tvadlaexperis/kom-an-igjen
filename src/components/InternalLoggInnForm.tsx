@@ -1,14 +1,18 @@
 "use client";
 
-import { useActionState, useId } from "react";
-import { bePomMagicLink, type MagicLinkState } from "@/app/internal/actions";
+import { useActionState, useId, useState } from "react";
+import { bePomMagicLink, bePomInternTilgang, type MagicLinkState, type TilgangState } from "@/app/internal/actions";
 import { SubmitButton } from "@/components/SubmitButton";
 
-const initialState: MagicLinkState = {};
+const initialMagicLinkState: MagicLinkState = {};
+const initialTilgangState: TilgangState = {};
 
 export function InternalLoggInnForm() {
-  const [state, formAction] = useActionState(bePomMagicLink, initialState);
+  const [state, formAction] = useActionState(bePomMagicLink, initialMagicLinkState);
+  const [tilgangState, tilgangAction] = useActionState(bePomInternTilgang, initialTilgangState);
+  const [visTilgangsskjema, setVisTilgangsskjema] = useState(false);
   const id = useId();
+  const tilgangId = useId();
 
   return (
     <div className="flex flex-col gap-6">
@@ -43,6 +47,48 @@ export function InternalLoggInnForm() {
           </div>
           <SubmitButton pendingText="Sender…">Send innloggingslenke</SubmitButton>
         </form>
+      </div>
+
+      <div className="rounded-2xl bg-surface p-5">
+        {visTilgangsskjema ? (
+          <>
+            <h2 className="text-base font-semibold tracking-tight">Be om tilgang</h2>
+            <p className="mt-1 text-sm text-foreground/60">
+              Har du ikke tilgang ennå? Legg igjen e-posten din, så tar vi kontakt.
+            </p>
+            <form action={tilgangAction} className="mt-4 flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={`${tilgangId}-epost`} className="text-sm font-medium text-foreground/80">
+                  E-post
+                </label>
+                <input
+                  id={`${tilgangId}-epost`}
+                  name="epost"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  className="w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40"
+                />
+              </div>
+              <div aria-live="polite">
+                {tilgangState.melding && (
+                  <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
+                    {tilgangState.melding}
+                  </p>
+                )}
+              </div>
+              <SubmitButton pendingText="Sender…">Send forespørsel</SubmitButton>
+            </form>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setVisTilgangsskjema(true)}
+            className="w-full text-center text-sm font-medium text-foreground/60 hover:text-foreground"
+          >
+            Har du ikke tilgang ennå? Be om tilgang
+          </button>
+        )}
       </div>
     </div>
   );
