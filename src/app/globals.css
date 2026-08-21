@@ -54,6 +54,12 @@ body {
   border-radius: 4px;
 }
 
+/* Tailwind v4 fjernet v3.4 sin cursor:pointer-preflight på <button> — sett den
+   globalt her i stedet for cursor-pointer-utility på hver av appens knapper. */
+button:not(:disabled) {
+  cursor: pointer;
+}
+
 @keyframes loader-e-stretch {
   0%,
   100% {
