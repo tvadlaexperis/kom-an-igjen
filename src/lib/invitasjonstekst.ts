@@ -37,6 +37,8 @@ export function lagPersonligInvitasjonsepost(input: {
   lenke: string;
   periode: Periode;
   delarrangementNavn: string[];
+  forslagUrl: string;
+  tilbakemeldingUrl: string;
 }): { emne: string; tekst: string; html: string } {
   const periodeTekst = formaterPeriode(input.periode);
   const delTekst =
@@ -53,7 +55,11 @@ Sted: ${input.stedNavn}
 ${delTekst}
 Meld deg på her: ${input.lenke}
 
-Vi gleder oss til å se deg!`;
+Vi gleder oss til å se deg!
+
+---
+Har du et forslag til en sosial aktivitet? ${input.forslagUrl}
+Forbedringsforslag til eVent: ${input.tilbakemeldingUrl}`;
 
   const delerHtml =
     input.delarrangementNavn.length > 0
@@ -73,6 +79,10 @@ Vi gleder oss til å se deg!`;
     forhandsvisning: `Du er invitert til ${input.tittel}`,
     innholdHtml,
     knapp: { tekst: "Meld deg på", url: input.lenke },
+    footerLenker: [
+      { tekst: "Foreslå en aktivitet", url: input.forslagUrl },
+      { tekst: "Foreslå en forbedring", url: input.tilbakemeldingUrl },
+    ],
   });
 
   return { emne: `Du er invitert til ${input.tittel}`, tekst, html };

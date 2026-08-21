@@ -62,6 +62,14 @@ export function IconSettings({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconChevronDown({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
 export function IconArrowLeft({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>
@@ -171,8 +179,8 @@ export function IconCar({ className = "h-5 w-5" }: IconProps) {
 export function IconHitchhike({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>
-      <path d="M9 21v-6.5l-3.2-3.6a1.3 1.3 0 0 1 1.9-1.8L11 12.5h1.5V8a1.2 1.2 0 0 1 2.4 0v7a1 1 0 0 1-1 1H12l-1 5" />
-      <circle cx="13" cy="4.5" r="1.8" />
+      <path d="M3 11h3a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3" />
+      <path d="M9 12v7a2 2 0 0 0 2 2h6.4a2 2 0 0 0 1.97-1.67l1.1-6.5A2 2 0 0 0 18.5 10.5H14V6a1.5 1.5 0 0 0-3 0c0 1.9-.7 3.7-2 5Z" />
     </svg>
   );
 }

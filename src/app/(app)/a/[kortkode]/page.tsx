@@ -140,7 +140,13 @@ export default async function ArrangorSide({ params }: Props) {
                   </span>
                 </span>
               )}
-            {gjest.epost && <ResendInvitasjonKnapp kortkode={kortkode} personId={gjest.id} />}
+            {gjest.epost && (
+              <ResendInvitasjonKnapp
+                kortkode={kortkode}
+                personId={gjest.id}
+                harSvart={overordnetStatusPerPerson.has(gjest.id)}
+              />
+            )}
           </div>
         </div>
         {allergier.length > 0 && (

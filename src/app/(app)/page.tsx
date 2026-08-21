@@ -25,12 +25,20 @@ export default function Home() {
         </p>
       </div>
 
-      <Link
-        href="/experis-bergen/opprett"
-        className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 sm:w-auto"
-      >
-        Lag arrangement
-      </Link>
+      <div className="flex flex-col items-center gap-3">
+        <Link
+          href="/experis-bergen/opprett"
+          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 sm:w-auto"
+        >
+          Lag arrangement
+        </Link>
+        <Link
+          href="/experis-bergen"
+          className="rounded-md text-sm font-medium text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          Mine arrangementer
+        </Link>
+      </div>
     </main>
   );
 }

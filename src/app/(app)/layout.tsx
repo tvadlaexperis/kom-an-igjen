@@ -3,7 +3,6 @@ import { Footer } from "@/components/Footer";
 import { Logo } from "@/components/Logo";
 import { NavMenu } from "@/components/NavMenu";
 import { OrgVarselBjelle } from "@/components/OrgVarselBjelle";
-import { SettingsModal } from "@/components/SettingsModal";
 import { StatusBanner } from "@/components/StatusBanner";
 import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 
@@ -17,7 +16,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Logo />
           <div className="flex items-center justify-end gap-1">
             <OrgVarselBjelle />
-            <SettingsModal />
           </div>
         </div>
 
@@ -48,7 +46,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </Link>
             </nav>
             <OrgVarselBjelle />
-            <SettingsModal />
             <NavMenu />
           </div>
         </div>

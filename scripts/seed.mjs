@@ -129,15 +129,21 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
 
   // Dummy RSVP-/bilkjøring-svar slik at arrangørsidens opptelling og
   // Bilkjøring-seksjon har noe å vise fram i en fersk demo.
+  // Dekker bevisst alle svarStatus- (ja/kanskje/nei) og kjoringStatus-verdier
+  // (kjorer_ikke/kjorer_uten_plass/kjorer_med_plass/trenger_skyss) minst én
+  // gang, pluss variasjon i plasstall (4 og 5, sistnevnte for å vise "5+"-
+  // pillen). Steinar er BEVISST utelatt fra denne lista — han er den eneste
+  // som skal fremstå som "har ikke svart", og er også målet for
+  // e2e/rsvp.spec.ts (som selv skriver et svar for ham ved kjøring).
   const svarDemo1 = [
     { navn: "Torstein", status: "ja", kjoring: "kjorer_med_plass", plasser: 4 },
     { navn: "Gunhild", status: "ja", kjoring: "trenger_skyss", plasser: null },
-    { navn: "Espen", status: "kanskje", kjoring: null, plasser: null },
+    { navn: "Espen", status: "kanskje", kjoring: "kjorer_ikke", plasser: null },
     { navn: "An", status: "ja", kjoring: "kjorer_uten_plass", plasser: null },
     { navn: "Carl", status: "nei", kjoring: null, plasser: null },
-    { navn: "Vegard", status: "ja", kjoring: "kjorer_med_plass", plasser: 1 },
-    { navn: "Simen", status: "ja", kjoring: "trenger_skyss", plasser: null },
-    { navn: "Maxwell", status: "kanskje", kjoring: null, plasser: null },
+    { navn: "Vegard", status: "ja", kjoring: "kjorer_med_plass", plasser: 5 },
+    { navn: "Simen", status: "kanskje", kjoring: "trenger_skyss", plasser: null },
+    { navn: "Maxwell", status: "kanskje", kjoring: "kjorer_uten_plass", plasser: null },
   ];
   const svarDemo2 = [
     { navn: "Torstein", status: "ja", kjoring: "kjorer_med_plass", plasser: 3 },

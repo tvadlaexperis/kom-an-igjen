@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { loggUtInternal } from "@/app/internal/actions";
 import { IconClose, IconMenu } from "@/components/icons";
-import { SettingsModal } from "@/components/SettingsModal";
+import { TemaVelger } from "@/components/TemaVelger";
 
 const FANER = [
   { href: "/internal", navn: "Oversikt" },
@@ -108,6 +108,9 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
               Logg ut
             </button>
           </form>
+          <div className="mt-1 border-t border-background pt-2">
+            <TemaVelger />
+          </div>
         </nav>
       )}
     </div>
@@ -117,22 +120,17 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
 export function InternalHeader({ antallApneForslag = 0 }: { antallApneForslag?: number }) {
   return (
     <header className="print:hidden sticky top-0 z-40 bg-background">
-      {/* Mobil: hamburger venstre, logo sentrert, innstillinger høyre */}
+      {/* Mobil: hamburger venstre, logo sentrert */}
       <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
         <InternalMeny antallApneForslag={antallApneForslag} plassering="left" />
         <InternalWordmerke />
-        <div className="flex items-center justify-end gap-2">
-          <SettingsModal />
-        </div>
+        <div />
       </div>
 
-      {/* Desktop: logo venstre, innstillinger + hamburger gruppert til høyre */}
+      {/* Desktop: logo venstre, hamburger høyre */}
       <div className="mx-auto hidden w-full max-w-6xl items-center justify-between gap-4 px-6 py-2.5 md:flex">
         <InternalWordmerke />
-        <div className="flex items-center gap-2">
-          <SettingsModal />
-          <InternalMeny antallApneForslag={antallApneForslag} plassering="right" />
-        </div>
+        <InternalMeny antallApneForslag={antallApneForslag} plassering="right" />
       </div>
     </header>
   );

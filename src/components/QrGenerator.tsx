@@ -7,9 +7,9 @@ import { ExperisLogo } from "@/components/ExperisLogo";
 import { IconDownload, IconPrint } from "@/components/icons";
 
 // QR-koden selv er alltid sort/hvit — best skann-pålitelighet, og enklest ("bare kjør
-// sort qr-kode", bruker). Appens egen aksentfarge (styrt fra SettingsModal) brukes i
-// stedet der den allerede brukes andre steder på siden (knapper, "eVent"-lockup) — ingen
-// egen fargepalett for selve QR-koden.
+// sort qr-kode", bruker). Appens egen aksentfarge brukes i stedet der den allerede
+// brukes andre steder på siden (knapper, "eVent"-lockup) — ingen egen fargepalett
+// for selve QR-koden.
 const QR_SORT = "#1d1d1f";
 
 // CSS "mm" er alltid forankret til 96px/tomme, uansett skjerm — så dette forholdstallet

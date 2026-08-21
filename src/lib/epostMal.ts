@@ -17,20 +17,42 @@ export function escapeHtml(verdi: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export type EpostFooterLenke = { tekst: string; url: string };
+
 type EpostMalInput = {
   forhandsvisning: string;
   innholdHtml: string;
   knapp?: { tekst: string; url: string };
+  footerLenker?: EpostFooterLenke[];
 };
 
-export function byggEpostHtml({ forhandsvisning, innholdHtml, knapp }: EpostMalInput): string {
+export function byggEpostHtml({ forhandsvisning, innholdHtml, knapp, footerLenker }: EpostMalInput): string {
   const knappHtml = knapp
     ? `<tr>
-        <td align="center" style="padding:28px 32px 4px;text-align:center;">
+        <td align="center" style="padding:28px 32px 32px;text-align:center;">
           <a href="${knapp.url}" style="display:inline-block;background:${BURGUNDER};color:#ffffff;font-weight:600;font-size:16px;text-decoration:none;padding:14px 32px;border-radius:999px;">${escapeHtml(knapp.tekst)}</a>
         </td>
       </tr>`
     : "";
+
+  const footerHtml =
+    footerLenker && footerLenker.length > 0
+      ? `<tr>
+          <td align="center" style="padding:20px 32px 28px;border-top:1px solid ${BAKGRUNN};text-align:center;">
+            <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8e8e93;">
+              ${footerLenker
+                .map((l) => `<a href="${l.url}" style="color:#8e8e93;text-decoration:underline;">${escapeHtml(l.tekst)}</a>`)
+                .join(' <span style="color:#c7c7cc;">·</span> ')}
+            </p>
+          </td>
+        </tr>`
+      : "";
+
+  const bunnpaddingHtml = footerHtml
+    ? ""
+    : `<tr>
+        <td style="padding:0 32px 32px;"></td>
+      </tr>`;
 
   return `<!doctype html>
 <html lang="nb">
@@ -55,9 +77,8 @@ export function byggEpostHtml({ forhandsvisning, innholdHtml, knapp }: EpostMalI
               </td>
             </tr>
             ${knappHtml}
-            <tr>
-              <td style="padding:0 32px 32px;"></td>
-            </tr>
+            ${footerHtml}
+            ${bunnpaddingHtml}
           </table>
         </td>
       </tr>

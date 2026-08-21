@@ -1,10 +1,10 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, personer } from "@/db/schema";
+import { arrangementer, delarrangementer, organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { lagPersonToken } from "@/lib/personToken";
 import { lagPersonligInvitasjonsepost } from "@/lib/invitasjonstekst";
@@ -21,7 +21,12 @@ export async function godkjennPerson(kortkode: string, personId: string) {
     throw new Error("Ikke tilgang.");
   }
 
-  await db.update(personer).set({ verified: true }).where(eq(personer.id, personId));
+  // Personer hører til Organisasjon, ikke Arrangement — uten organisasjonId-sjekken her
+  // kunne en innlogget admin i én org godkjenne en vilkårlig person i en annen org.
+  await db
+    .update(personer)
+    .set({ verified: true })
+    .where(and(eq(personer.id, personId), eq(personer.organisasjonId, arrangement.organisasjonId)));
   revalidatePath(`/a/${kortkode}`);
 }
 
@@ -51,6 +56,13 @@ async function sendInvitasjonTilPerson(
   const person = personRader[0];
   if (!person || person.organisasjonId !== arrangement.organisasjonId || !person.epost) return false;
 
+  const orgRader = await db
+    .select({ slug: organisasjoner.slug })
+    .from(organisasjoner)
+    .where(eq(organisasjoner.id, arrangement.organisasjonId))
+    .limit(1);
+  const orgSlug = orgRader[0]?.slug;
+
   const lenke = `${protokoll}://${host}/i/${arrangement.kortkode}?p=${lagPersonToken(person.id)}`;
   const { emne, tekst, html } = lagPersonligInvitasjonsepost({
     navn: person.navn,
@@ -59,6 +71,8 @@ async function sendInvitasjonTilPerson(
     lenke,
     periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
     delarrangementNavn: delerNavn,
+    forslagUrl: `${protokoll}://${host}/${orgSlug}/forslag`,
+    tilbakemeldingUrl: `${protokoll}://${host}/tilbakemelding`,
   });
 
   const resultat = await sendEpost({ til: person.epost, emne, tekst, html });

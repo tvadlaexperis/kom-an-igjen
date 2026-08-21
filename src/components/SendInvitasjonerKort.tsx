@@ -12,10 +12,12 @@ const initialState: SendInvitasjonerState = null;
 function HandlingKnapp({
   variant,
   pendingText,
+  tittel,
   children,
 }: {
   variant: "primary" | "secondary";
   pendingText: string;
+  tittel: string;
   children: React.ReactNode;
 }) {
   const { pending } = useFormStatus();
@@ -28,6 +30,7 @@ function HandlingKnapp({
       type="submit"
       disabled={pending}
       aria-busy={pending}
+      title={pending ? pendingText : tittel}
       className={`inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition-colors disabled:opacity-60 ${stil}`}
     >
       <IconSend className="h-4 w-4" />
@@ -83,7 +86,7 @@ export function SendInvitasjonerKort({
           {medEpost.map((m) => (
             <input key={m.id} type="hidden" name="personId" value={m.id} />
           ))}
-          <HandlingKnapp variant="primary" pendingText="Sender…">
+          <HandlingKnapp variant="primary" pendingText="Sender…" tittel="Send invitasjonslenke til alle med registrert e-post">
             Send til alle ({medEpost.length})
           </HandlingKnapp>
         </form>
@@ -92,7 +95,11 @@ export function SendInvitasjonerKort({
             {purrMottakere.map((m) => (
               <input key={m.id} type="hidden" name="personId" value={m.id} />
             ))}
-            <HandlingKnapp variant="secondary" pendingText="Purrer…">
+            <HandlingKnapp
+              variant="secondary"
+              pendingText="Purrer…"
+              tittel="Send påminnelse til alle som ikke har svart ennå"
+            >
               Purr på alle som ikke har svart ({purrMottakere.length})
             </HandlingKnapp>
           </form>

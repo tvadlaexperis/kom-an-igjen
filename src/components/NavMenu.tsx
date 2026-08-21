@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconClose, IconMenu } from "@/components/icons";
+import { TemaVelger } from "@/components/TemaVelger";
 import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 
 const lenker = [
@@ -67,6 +68,9 @@ export function NavMenu() {
               {lenke.label}
             </Link>
           ))}
+          <div className="mt-1 border-t border-foreground/10 pt-2">
+            <TemaVelger />
+          </div>
         </nav>
       )}
     </div>

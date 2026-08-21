@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
@@ -15,6 +16,7 @@ import {
   type SvarStatus,
 } from "@/db/schema";
 import { nyId } from "@/lib/id";
+import { forOfte } from "@/lib/rateLimit";
 
 export type SendSvarState = { error?: string; success?: boolean; verified?: boolean };
 
@@ -152,7 +154,17 @@ export type GjesteInfo = {
   kjoringPlasser: number | null;
 };
 
+// personId hentes fra en offentlig, uinnlogget roster-liste ({id, navn} for hele org-et,
+// se page.tsx) — uten en IP-basert begrensning her kunne noen loopet over alle id-ene og
+// scrapet e-post/telefon/allergier/kommentar for hele gjestelisten på sekunder.
+const OPPSLAG_VINDU_MS = 60_000;
+const OPPSLAG_MAKS = 10;
+
 export async function hentGjesteInfo(kortkode: string, personId: string): Promise<GjesteInfo | null> {
+  const headerListe = await headers();
+  const ip = headerListe.get("x-forwarded-for")?.split(",")[0]?.trim() || "ukjent";
+  if (forOfte(`gjesteinfo:${ip}`, OPPSLAG_MAKS, OPPSLAG_VINDU_MS)) return null;
+
   const arrangementRader = await db
     .select({ id: arrangementer.id, organisasjonId: arrangementer.organisasjonId })
     .from(arrangementer)
