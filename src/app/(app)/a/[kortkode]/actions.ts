@@ -25,6 +25,46 @@ export async function godkjennPerson(kortkode: string, personId: string) {
   revalidatePath(`/a/${kortkode}`);
 }
 
+type ArrangementForEpost = {
+  organisasjonId: string;
+  kortkode: string;
+  tittel: string;
+  stedNavn: string;
+  tidspunkt: Date;
+  sluttTidspunkt: Date | null;
+};
+
+// Delt av både bulk-sending (sendInvitasjoner) og enkelt-resending
+// (sendEnkeltInvitasjon) — selve e-postsendingen til én person.
+async function sendInvitasjonTilPerson(
+  arrangement: ArrangementForEpost,
+  personId: string,
+  delerNavn: string[],
+  protokoll: string,
+  host: string | null,
+): Promise<boolean> {
+  const personRader = await db
+    .select({ id: personer.id, navn: personer.navn, epost: personer.epost, organisasjonId: personer.organisasjonId })
+    .from(personer)
+    .where(eq(personer.id, personId))
+    .limit(1);
+  const person = personRader[0];
+  if (!person || person.organisasjonId !== arrangement.organisasjonId || !person.epost) return false;
+
+  const lenke = `${protokoll}://${host}/i/${arrangement.kortkode}?p=${lagPersonToken(person.id)}`;
+  const { emne, tekst, html } = lagPersonligInvitasjonsepost({
+    navn: person.navn,
+    tittel: arrangement.tittel,
+    stedNavn: arrangement.stedNavn,
+    lenke,
+    periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
+    delarrangementNavn: delerNavn,
+  });
+
+  const resultat = await sendEpost({ til: person.epost, emne, tekst, html });
+  return resultat.ok;
+}
+
 export type SendInvitasjonerState = { sendt: number; feilet: number; feilmelding?: string } | null;
 
 export async function sendInvitasjoner(
@@ -53,36 +93,43 @@ export async function sendInvitasjoner(
 
   const host = (await headers()).get("host");
   const protokoll = host?.startsWith("localhost") ? "http" : "https";
+  const delerNavn = deler.map((d) => d.navn);
 
   let sendt = 0;
   let feilet = 0;
 
   for (const personId of personIds) {
-    const personRader = await db
-      .select({ id: personer.id, navn: personer.navn, epost: personer.epost, organisasjonId: personer.organisasjonId })
-      .from(personer)
-      .where(eq(personer.id, personId))
-      .limit(1);
-    const person = personRader[0];
-    if (!person || person.organisasjonId !== arrangement.organisasjonId || !person.epost) {
-      feilet++;
-      continue;
-    }
-
-    const lenke = `${protokoll}://${host}/i/${kortkode}?p=${lagPersonToken(person.id)}`;
-    const { emne, tekst, html } = lagPersonligInvitasjonsepost({
-      navn: person.navn,
-      tittel: arrangement.tittel,
-      stedNavn: arrangement.stedNavn,
-      lenke,
-      periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
-      delarrangementNavn: deler.map((d) => d.navn),
-    });
-
-    const resultat = await sendEpost({ til: person.epost, emne, tekst, html });
-    if (resultat.ok) sendt++;
+    const ok = await sendInvitasjonTilPerson(arrangement, personId, delerNavn, protokoll, host);
+    if (ok) sendt++;
     else feilet++;
   }
 
   return { sendt, feilet };
+}
+
+export async function sendEnkeltInvitasjon(kortkode: string, personId: string): Promise<{ ok: boolean }> {
+  const arrangementRader = await db
+    .select()
+    .from(arrangementer)
+    .where(eq(arrangementer.kortkode, kortkode))
+    .limit(1);
+  const arrangement = arrangementRader[0];
+  if (!arrangement || !(await harOrgSesjon(arrangement.organisasjonId))) return { ok: false };
+
+  const deler = await db
+    .select({ navn: delarrangementer.navn })
+    .from(delarrangementer)
+    .where(eq(delarrangementer.arrangementId, arrangement.id));
+
+  const host = (await headers()).get("host");
+  const protokoll = host?.startsWith("localhost") ? "http" : "https";
+
+  const ok = await sendInvitasjonTilPerson(
+    arrangement,
+    personId,
+    deler.map((d) => d.navn),
+    protokoll,
+    host,
+  );
+  return { ok };
 }

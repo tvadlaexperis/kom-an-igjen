@@ -83,8 +83,8 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
 
   await client.execute({
     sql: `insert into arrangementer
-      (id, organisasjon_id, kortkode, tittel, tidspunkt, sted_navn, infotekst, allergener, spor_om_kjoring, admin_passord_hash)
-      values (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      (id, organisasjon_id, kortkode, tittel, tidspunkt, sted_navn, infotekst, allergener, spor_om_kjoring)
+      values (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
     args: [
       arrangementId,
       orgId,
@@ -94,7 +94,6 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
       "Storingavika, Mathopen, Bergen",
       infotekst,
       JSON.stringify(["Skalldyr", "Kan inneholde spor av peanøtter"]),
-      await hashPassord(ORG_PASSORD),
     ],
   });
 
@@ -104,8 +103,8 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
 
   await client.execute({
     sql: `insert into arrangementer
-      (id, organisasjon_id, kortkode, tittel, tidspunkt, sted_navn, infotekst, spor_om_kjoring, admin_passord_hash)
-      values (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      (id, organisasjon_id, kortkode, tittel, tidspunkt, sted_navn, infotekst, spor_om_kjoring)
+      values (?, ?, ?, ?, ?, ?, ?, 1)`,
     args: [
       arrangement2Id,
       orgId,
@@ -114,7 +113,6 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
       tidspunkt2,
       "Bergen",
       "Bli med på en aktiv kveld med brettspill, mingling innendørs og en runde minigolf!",
-      await hashPassord(ORG_PASSORD),
     ],
   });
 

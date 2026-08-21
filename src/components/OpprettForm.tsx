@@ -226,25 +226,6 @@ export function OpprettForm({
             />
             Jeg må vite om noen kan kjøre
           </label>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${formId}-passord`} className={labelClass}>
-              Adminpassord
-            </label>
-            <input
-              id={`${formId}-passord`}
-              name="adminPassord"
-              type="password"
-              required
-              minLength={4}
-              autoComplete="new-password"
-              placeholder="Minst 4 tegn"
-              className={inputClass}
-            />
-            <p className="text-xs text-foreground/50">
-              Deles med den som skal ha tilgang til arrangørsiden.
-            </p>
-          </div>
         </div>
       </div>
 

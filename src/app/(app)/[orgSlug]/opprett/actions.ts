@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, arrangementer, delarrangementer } from "@/db/schema";
 import { nyId, nyKortkode } from "@/lib/id";
-import { hashPassord } from "@/lib/password";
 
 export type OpprettArrangementState = { error?: string };
 
@@ -30,10 +29,9 @@ export async function opprettArrangement(
     .filter(Boolean);
   const allergener = allergenerListe.length > 0 ? allergenerListe : null;
   const sporOmKjoring = formData.get("sporOmKjoring") === "on";
-  const adminPassord = String(formData.get("adminPassord") ?? "");
 
-  if (!tittel || !tidspunktRaw || !stedNavn || adminPassord.length < 4) {
-    return { error: "Fyll ut tittel, tidspunkt, sted og et adminpassord (minst 4 tegn)." };
+  if (!tittel || !tidspunktRaw || !stedNavn) {
+    return { error: "Fyll ut tittel, tidspunkt og sted." };
   }
 
   const tidspunkt = parseDato(tidspunktRaw);
@@ -62,7 +60,6 @@ export async function opprettArrangement(
       infotekst,
       allergener,
       sporOmKjoring,
-      adminPassordHash: await hashPassord(adminPassord),
     });
 
     // Avkrysningsbokser sender ingen verdi når de er uhuket, så matservering kan ikke

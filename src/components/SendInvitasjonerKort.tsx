@@ -1,89 +1,107 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { sendInvitasjoner, type SendInvitasjonerState } from "@/app/(app)/a/[kortkode]/actions";
 import { IconSend } from "@/components/icons";
-import { SubmitButton } from "@/components/SubmitButton";
 
 type Medlem = { id: string; navn: string; epost: string | null };
 
 const initialState: SendInvitasjonerState = null;
 
-export function SendInvitasjonerKort({ kortkode, medlemmer }: { kortkode: string; medlemmer: Medlem[] }) {
-  const [state, formAction] = useActionState(sendInvitasjoner.bind(null, kortkode), initialState);
-  const medEpost = medlemmer.filter((m) => m.epost);
-  const utenEpost = medlemmer.filter((m) => !m.epost);
-  const [valgte, setValgte] = useState<Set<string>>(() => new Set(medEpost.map((m) => m.id)));
-
-  function veksle(id: string) {
-    setValgte((forrige) => {
-      const neste = new Set(forrige);
-      if (neste.has(id)) neste.delete(id);
-      else neste.add(id);
-      return neste;
-    });
-  }
-
+function HandlingKnapp({
+  variant,
+  pendingText,
+  children,
+}: {
+  variant: "primary" | "secondary";
+  pendingText: string;
+  children: React.ReactNode;
+}) {
+  const { pending } = useFormStatus();
+  const stil =
+    variant === "primary"
+      ? "bg-primary text-primary-foreground hover:bg-primary-hover"
+      : "bg-primary/10 text-primary hover:bg-primary-hover/15";
   return (
-    <div className="flex flex-col gap-2 border-t border-background pt-5">
-      <h3 className="text-sm font-medium text-foreground/80">Send personlig invitasjon på e-post</h3>
-      {medEpost.length === 0 ? (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition-colors disabled:opacity-60 ${stil}`}
+    >
+      <IconSend className="h-4 w-4" />
+      {pending ? pendingText : children}
+    </button>
+  );
+}
+
+function Resultat({ state }: { state: SendInvitasjonerState }) {
+  if (!state) return null;
+  if (state.feilmelding) {
+    return <p className="text-sm font-medium text-red-600 dark:text-red-400">{state.feilmelding}</p>;
+  }
+  return (
+    <p className="text-sm text-foreground/60">
+      {state.sendt} sendt{state.feilet > 0 ? `, ${state.feilet} feilet` : ""}.
+    </p>
+  );
+}
+
+export function SendInvitasjonerKort({
+  kortkode,
+  medlemmer,
+  ikkeSvartIds,
+}: {
+  kortkode: string;
+  medlemmer: Medlem[];
+  ikkeSvartIds: string[];
+}) {
+  const medEpost = medlemmer.filter((m) => m.epost);
+  const purrMottakere = medEpost.filter((m) => ikkeSvartIds.includes(m.id));
+
+  const [alleState, alleAction] = useActionState(sendInvitasjoner.bind(null, kortkode), initialState);
+  const [purrState, purrAction] = useActionState(sendInvitasjoner.bind(null, kortkode), initialState);
+
+  if (medEpost.length === 0) {
+    return (
+      <div className="flex flex-col gap-2 border-t border-background pt-5">
+        <h3 className="text-sm font-medium text-foreground/80">Send personlig invitasjon på e-post</h3>
         <p className="text-sm text-foreground/50">
           Ingen medlemmer har registrert e-post ennå — legg til e-post på{" "}
           <span className="font-medium">Medlemmer</span>-siden først.
         </p>
-      ) : (
-        <form action={formAction} className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-1.5">
-            {medEpost.map((m) => (
-              <li key={m.id}>
-                <label className="flex items-center gap-3 rounded-xl bg-background px-4 py-2.5">
-                  <input
-                    type="checkbox"
-                    name="personId"
-                    value={m.id}
-                    checked={valgte.has(m.id)}
-                    onChange={() => veksle(m.id)}
-                    className="h-4 w-4 shrink-0 accent-primary"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{m.navn}</span>
-                    <span className="block truncate text-sm text-foreground/60">{m.epost}</span>
-                  </span>
-                </label>
-              </li>
-            ))}
-            {utenEpost.map((m) => (
-              <li key={m.id}>
-                <span className="flex items-center justify-between gap-3 rounded-xl bg-background px-4 py-2.5 opacity-50">
-                  <span className="font-medium">{m.navn}</span>
-                  <span className="text-xs font-medium text-amber-600 dark:text-amber-400">Mangler e-post</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+      </div>
+    );
+  }
 
-          <div aria-live="polite">
-            {state?.feilmelding && (
-              <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400">
-                {state.feilmelding}
-              </p>
-            )}
-            {state && !state.feilmelding && (
-              <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
-                {state.sendt} sendt{state.feilet > 0 ? `, ${state.feilet} feilet` : ""}.
-              </p>
-            )}
-          </div>
-
-          <SubmitButton pendingText="Sender…">
-            <span className="inline-flex items-center gap-2">
-              <IconSend className="h-4 w-4" />
-              Send invitasjoner ({valgte.size})
-            </span>
-          </SubmitButton>
+  return (
+    <div className="flex flex-col gap-3 border-t border-background pt-5">
+      <h3 className="text-sm font-medium text-foreground/80">Send personlig invitasjon på e-post</h3>
+      <div className="flex flex-wrap gap-3">
+        <form action={alleAction}>
+          {medEpost.map((m) => (
+            <input key={m.id} type="hidden" name="personId" value={m.id} />
+          ))}
+          <HandlingKnapp variant="primary" pendingText="Sender…">
+            Send til alle ({medEpost.length})
+          </HandlingKnapp>
         </form>
-      )}
+        {purrMottakere.length > 0 && (
+          <form action={purrAction}>
+            {purrMottakere.map((m) => (
+              <input key={m.id} type="hidden" name="personId" value={m.id} />
+            ))}
+            <HandlingKnapp variant="secondary" pendingText="Purrer…">
+              Purr på alle som ikke har svart ({purrMottakere.length})
+            </HandlingKnapp>
+          </form>
+        )}
+      </div>
+      <div aria-live="polite" className="flex flex-col gap-1">
+        <Resultat state={alleState} />
+        <Resultat state={purrState} />
+      </div>
     </div>
   );
 }

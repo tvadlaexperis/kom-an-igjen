@@ -1,0 +1,1 @@
+ALTER TABLE `arrangementer` DROP COLUMN `admin_passord_hash`;

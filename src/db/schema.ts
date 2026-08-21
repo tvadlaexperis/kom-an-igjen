@@ -32,7 +32,6 @@ export const arrangementer = sqliteTable("arrangementer", {
   infotekst: text("infotekst"),
   allergener: text("allergener", { mode: "json" }).$type<string[]>(),
   sporOmKjoring: integer("spor_om_kjoring", { mode: "boolean" }).notNull().default(false),
-  adminPassordHash: text("admin_passord_hash").notNull(),
   opprettet: integer("opprettet", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

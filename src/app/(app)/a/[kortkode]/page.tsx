@@ -5,8 +5,9 @@ import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
 import { IconCar, IconHitchhike } from "@/components/icons";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
+import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
 import { SendInvitasjonerKort } from "@/components/SendInvitasjonerKort";
-import { lagInvitasjonstekster } from "@/lib/invitasjonstekst";
+import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { godkjennPerson } from "./actions";
@@ -94,12 +95,11 @@ export default async function ArrangorSide({ params }: Props) {
   const protokoll = host?.startsWith("localhost") ? "http" : "https";
   const lenke = `${protokoll}://${host}/i/${kortkode}`;
 
-  const { epost, sms } = lagInvitasjonstekster({
+  const sms = lagInvitasjonsSms({
     tittel: arrangement.tittel,
     stedNavn: arrangement.stedNavn,
     lenke,
     periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
-    delarrangementNavn: deler.map((d) => d.navn),
   });
 
   const statKort = [
@@ -108,6 +108,53 @@ export default async function ArrangorSide({ params }: Props) {
     { tittel: "Kommer ikke", antall: gjesteGrupper[2].gjester.length },
     { tittel: "Har ikke svart", antall: harIkkeSvart.length },
   ];
+
+  const ikkeSvartIds = harIkkeSvart.map((g) => g.id);
+
+  function gjesteRad(gjest: (typeof godkjenteGjester)[number]) {
+    const kjoring = kjoringPerPerson.get(gjest.id);
+    const allergier = gjest.allergier.filter((a) => a.trim());
+    return (
+      <li key={gjest.id} className="rounded-xl bg-background p-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-medium">{gjest.navn}</p>
+            <p className="text-sm text-foreground/60">{gjest.epost ?? "Ingen e-post registrert ennå"}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {arrangement.sporOmKjoring && kjoring?.kjoring === "trenger_skyss" && (
+              <span className="text-primary">
+                <IconHitchhike className="h-4 w-4" />
+                <span className="sr-only">Trenger skyss</span>
+              </span>
+            )}
+            {arrangement.sporOmKjoring &&
+              (kjoring?.kjoring === "kjorer_med_plass" || kjoring?.kjoring === "kjorer_uten_plass") && (
+                <span className="flex items-center gap-1 text-primary">
+                  <IconCar className="h-4 w-4" />
+                  {kjoring.kjoringPlasser ? (
+                    <span className="text-xs font-medium">{kjoring.kjoringPlasser}</span>
+                  ) : null}
+                  <span className="sr-only">
+                    Kjører{kjoring.kjoringPlasser ? `, ${kjoring.kjoringPlasser} ledige plasser` : ", ingen ledig plass"}
+                  </span>
+                </span>
+              )}
+            {gjest.epost && <ResendInvitasjonKnapp kortkode={kortkode} personId={gjest.id} />}
+          </div>
+        </div>
+        {allergier.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {allergier.map((a, i) => (
+              <span key={i} className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                {a}
+              </span>
+            ))}
+          </div>
+        )}
+      </li>
+    );
+  }
 
   return (
     <main
@@ -135,12 +182,12 @@ export default async function ArrangorSide({ params }: Props) {
               Invitasjonstekst
             </h2>
             <div className="mt-4 flex flex-col gap-5">
-              <KopierTekstboks label="E-post" tekst={epost} />
               <KopierTekstboks label="SMS" tekst={sms} />
             </div>
             <SendInvitasjonerKort
               kortkode={kortkode}
               medlemmer={gjester.map((g) => ({ id: g.id, navn: g.navn, epost: g.epost }))}
+              ikkeSvartIds={ikkeSvartIds}
             />
           </section>
 
@@ -160,16 +207,7 @@ export default async function ArrangorSide({ params }: Props) {
                     {gruppe.gjester.length === 0 ? (
                       <p className="mt-2 text-sm text-foreground/40">Ingen ennå.</p>
                     ) : (
-                      <ul className="mt-2 flex flex-col gap-2">
-                        {gruppe.gjester.map((gjest) => (
-                          <li key={gjest.id} className="rounded-xl bg-background p-3">
-                            <p className="font-medium">{gjest.navn}</p>
-                            <p className="text-sm text-foreground/60">
-                              {gjest.epost ?? "Ingen e-post registrert ennå"}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
+                      <ul className="mt-2 flex flex-col gap-2">{gruppe.gjester.map(gjesteRad)}</ul>
                     )}
                   </div>
                 ))}
@@ -179,16 +217,7 @@ export default async function ArrangorSide({ params }: Props) {
                     <h3 className="text-sm font-medium text-foreground/60">
                       Har ikke svart ({harIkkeSvart.length})
                     </h3>
-                    <ul className="mt-2 flex flex-col gap-2">
-                      {harIkkeSvart.map((gjest) => (
-                        <li key={gjest.id} className="rounded-xl bg-background p-3">
-                          <p className="font-medium">{gjest.navn}</p>
-                          <p className="text-sm text-foreground/60">
-                            {gjest.epost ?? "Ingen e-post registrert ennå"}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
+                    <ul className="mt-2 flex flex-col gap-2">{harIkkeSvart.map(gjesteRad)}</ul>
                   </div>
                 )}
               </div>

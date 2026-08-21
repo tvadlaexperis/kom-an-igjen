@@ -18,37 +18,18 @@ function formaterPeriode({ tidspunkt, sluttTidspunkt }: Periode): string {
     : `${start} – ${dagFormat.format(sluttTidspunkt)} kl. ${tidFormat.format(sluttTidspunkt)}`;
 }
 
-export function lagInvitasjonstekster(input: {
+export function lagInvitasjonsSms(input: {
   tittel: string;
   stedNavn: string;
   lenke: string;
   periode: Periode;
-  delarrangementNavn: string[];
-}) {
+}): string {
   const periodeTekst = formaterPeriode(input.periode);
-  const delTekst =
-    input.delarrangementNavn.length > 0
-      ? `\nDette skjer:\n${input.delarrangementNavn.map((navn) => `• ${navn}`).join("\n")}\n`
-      : "";
-
-  const epost = `Hei!
-
-Du er invitert til ${input.tittel}!
-
-Tid: ${periodeTekst}
-Sted: ${input.stedNavn}
-${delTekst}
-Meld deg på her: ${input.lenke}
-
-Vi gleder oss til å se deg!`;
-
-  const sms = `Du er invitert til ${input.tittel}, ${periodeTekst}, ${input.stedNavn}. Meld deg på: ${input.lenke}`;
-
-  return { epost, sms };
+  return `Du er invitert til ${input.tittel}, ${periodeTekst}, ${input.stedNavn}. Meld deg på: ${input.lenke}`;
 }
 
-// Samme tekstmønster som lagInvitasjonstekster sin e-postvariant, men adressert til én
-// navngitt mottaker med deres egen personlige lenke — brukt av sendInvitasjoner.
+// Personlig e-postvariant adressert til én navngitt mottaker med deres egen
+// personlige lenke — brukt av sendInvitasjoner.
 export function lagPersonligInvitasjonsepost(input: {
   navn: string;
   tittel: string;
