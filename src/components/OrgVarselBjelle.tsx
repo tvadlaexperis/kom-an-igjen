@@ -57,7 +57,7 @@ export function OrgVarselBjelle() {
         aria-expanded={apen}
         aria-haspopup="true"
         title="Innkommende forslag"
-        className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+        className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <IconBell className="h-5 w-5" />
         {data.antall > 0 && (
@@ -83,7 +83,7 @@ export function OrgVarselBjelle() {
                   <Link
                     href={`/${STANDARD_ORG_SLUG}/forslag-oversikt`}
                     onClick={() => setApen(false)}
-                    className="block rounded-xl px-2 py-2 outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary"
+                    className="block rounded-xl px-2 py-2 outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     <p className="text-sm font-medium">Nytt aktivitetsforslag</p>
                     <p className="truncate text-sm text-foreground/60">{f.tekst}</p>
@@ -96,7 +96,7 @@ export function OrgVarselBjelle() {
           <Link
             href={`/${STANDARD_ORG_SLUG}/forslag-oversikt`}
             onClick={() => setApen(false)}
-            className="mt-1 block rounded-xl px-2 py-2 text-center text-sm font-medium text-primary outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary"
+            className="mt-1 block rounded-xl px-2 py-2 text-center text-sm font-medium text-primary outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
           >
             Se alle forslag →
           </Link>

@@ -66,7 +66,7 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
         aria-expanded={apen}
         aria-controls="internal-navigasjon"
         aria-label={apen ? "Lukk meny" : "Åpne meny"}
-        className="flex h-11 w-11 items-center justify-center text-foreground outline-none focus-visible:outline-2 focus-visible:outline-primary"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
       >
         {apen ? <IconClose /> : <IconMenu />}
       </button>
@@ -88,7 +88,9 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
                 onClick={() => setApen(false)}
                 aria-current={aktiv ? "page" : undefined}
                 className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
-                  aktiv ? "bg-primary/10 text-primary" : "text-foreground hover:bg-primary-hover/15"
+                  aktiv
+                    ? "bg-primary/10 text-primary active:bg-primary/20"
+                    : "text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                 }`}
               >
                 {fane.navn}
@@ -103,7 +105,7 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
           <form action={loggUtInternal} className="mt-1 border-t border-background pt-1">
             <button
               type="submit"
-              className="w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-foreground outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary"
+              className="w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
             >
               Logg ut
             </button>

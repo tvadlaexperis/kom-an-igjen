@@ -47,7 +47,7 @@ export function NavMenu() {
         aria-expanded={apen}
         aria-controls="hovednavigasjon"
         aria-label={apen ? "Lukk meny" : "Åpne meny"}
-        className="flex h-11 w-11 items-center justify-center text-foreground outline-none focus-visible:outline-2 focus-visible:outline-primary"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
       >
         {apen ? <IconClose /> : <IconMenu />}
       </button>
@@ -63,7 +63,7 @@ export function NavMenu() {
               key={lenke.href}
               href={lenke.href}
               onClick={() => setApen(false)}
-              className="rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary-hover/15"
+              className="rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary-hover/15 active:bg-primary-hover/25"
             >
               {lenke.label}
             </Link>

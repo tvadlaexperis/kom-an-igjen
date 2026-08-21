@@ -123,7 +123,7 @@ function MedlemRad({ orgSlug, medlem }: { orgSlug: string; medlem: Medlem }) {
         onClick={() => setRedigerer(true)}
         aria-label={`Rediger ${medlem.navn}`}
         title={`Rediger ${medlem.navn}`}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <IconPencil className="h-4 w-4" />
       </button>
@@ -194,7 +194,7 @@ function RedigerMedlemForm({
           <button
             type="button"
             onClick={onFerdig}
-            className="h-12 flex-1 rounded-full bg-surface px-6 text-sm font-medium outline-none transition-colors hover:bg-primary-hover/10 focus-visible:outline-2 focus-visible:outline-primary sm:flex-none"
+            className="h-12 flex-1 rounded-full bg-surface px-6 text-sm font-medium outline-none transition-colors hover:bg-primary-hover/10 active:bg-primary-hover/20 focus-visible:outline-2 focus-visible:outline-primary sm:flex-none"
           >
             Avbryt
           </button>
@@ -217,7 +217,7 @@ function SlettMedlemKnapp({ orgSlug, medlem }: { orgSlug: string; medlem: Medlem
       disabled={isPending}
       aria-label={`Slett ${medlem.navn}`}
       title={`Slett ${medlem.navn}`}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:hover:text-red-400"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 active:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:hover:text-red-400"
     >
       <IconTrash className="h-4 w-4" />
     </button>

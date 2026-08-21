@@ -34,7 +34,7 @@ type PersonValg = { type: "eksisterende"; id: string; navn: string } | { type: "
 const inputClass = "w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40";
 const cardClass = "rounded-2xl bg-surface p-6";
 const nesteKnappClass =
-  "mt-2 h-12 w-full rounded-full bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-40";
+  "mt-2 h-12 w-full rounded-full bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40";
 
 const svarEtikett: Record<SvarStatus, string> = { ja: "Ja, jeg kommer", nei: "Nei, kan ikke", kanskje: "Kanskje" };
 const kjoringEtikett: Record<KjoringStatus, string> = {
@@ -266,7 +266,7 @@ export function RsvpSkjema({
                         <button
                           type="button"
                           onClick={() => velgEksisterendePerson(p)}
-                          className="flex w-full items-center justify-between rounded-xl bg-background px-4 py-3 text-left font-medium text-foreground transition-colors hover:bg-primary-hover/15"
+                          className="flex w-full items-center justify-between rounded-xl bg-background px-4 py-3 text-left font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
                         >
                           {p.navn}
                         </button>
@@ -295,7 +295,7 @@ export function RsvpSkjema({
                       type="button"
                       onClick={velgNyPerson}
                       disabled={!nyttNavnFelt.trim()}
-                      className="shrink-0 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-40"
+                      className="shrink-0 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40"
                     >
                       Meld på
                     </button>
@@ -323,8 +323,8 @@ export function RsvpSkjema({
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
-                            ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                            : "bg-background text-foreground hover:bg-primary-hover/15"
+                            ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                            : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                         }`}
                       >
                         {svarEtikett[status]}
@@ -351,8 +351,8 @@ export function RsvpSkjema({
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
-                            ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                            : "bg-background text-foreground hover:bg-primary-hover/15"
+                            ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                            : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                         }`}
                       >
                         {kjoringEtikett[status]}
@@ -372,8 +372,8 @@ export function RsvpSkjema({
                           aria-pressed={kjoringPlasser === antall}
                           className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-medium transition-colors ${
                             kjoringPlasser === antall
-                              ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                              : "bg-background text-foreground hover:bg-primary-hover/15"
+                              ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                              : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                           }`}
                         >
                           {antall === 5 ? "5+" : antall}
@@ -416,8 +416,8 @@ export function RsvpSkjema({
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
-                            ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                            : "bg-background text-foreground hover:bg-primary-hover/15"
+                            ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                            : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                         }`}
                       >
                         {svarEtikett[status]}
@@ -455,7 +455,7 @@ export function RsvpSkjema({
                     type="button"
                     onClick={leggTilAllergi}
                     disabled={!allergiFelt.trim()}
-                    className="shrink-0 rounded-xl bg-primary/10 px-4 text-sm font-medium text-primary disabled:opacity-40"
+                    className="shrink-0 rounded-xl bg-primary/10 px-4 text-sm font-medium text-primary transition-colors active:bg-primary/20 disabled:opacity-40"
                   >
                     Legg til
                   </button>
@@ -468,7 +468,7 @@ export function RsvpSkjema({
                           type="button"
                           onClick={() => fjernAllergi(a)}
                           aria-label={`Fjern ${a}`}
-                          className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground"
+                          className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
                         >
                           {a}
                           <span aria-hidden="true" className="text-foreground/40">
@@ -629,7 +629,7 @@ export function RsvpSkjema({
         <button
           type="button"
           onClick={gaTilbake}
-          className="flex items-center gap-1.5 self-start rounded-full px-3 py-2 text-sm font-medium text-foreground/60 transition-colors hover:bg-primary-hover/15"
+          className="flex items-center gap-1.5 self-start rounded-full px-3 py-2 text-sm font-medium text-foreground/60 transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
         >
           <IconArrowLeft className="h-4 w-4" />
           Tilbake

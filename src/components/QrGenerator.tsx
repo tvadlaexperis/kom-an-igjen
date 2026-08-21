@@ -147,8 +147,8 @@ export function QrGenerator({ standardUrl, orgNavn }: Props) {
                 aria-pressed={antall === n}
                 className={`flex-1 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                   antall === n
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-background text-foreground hover:bg-primary-hover/15"
+                    ? "bg-primary text-primary-foreground active:opacity-80"
+                    : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                 }`}
               >
                 {n}

@@ -12,13 +12,24 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#6b0000",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#6b0000" },
+    { media: "(prefers-color-scheme: dark)", color: "#d8505c" },
+  ],
 };
 
+// Speiler de statiske media-query-taggene over for eksplisitt tema-valg (TemaVelger),
+// som skal overstyre OS-innstillingen — matcher ikke prefers-color-scheme alene.
 const TEMA_INIT_SCRIPT = `(function(){try{
 var t=localStorage.getItem("event-theme");
-if(t==="lys")document.documentElement.setAttribute("data-theme","light");
-else if(t==="mork")document.documentElement.setAttribute("data-theme","dark");
+var c=null;
+if(t==="lys"){document.documentElement.setAttribute("data-theme","light");c="#6b0000";}
+else if(t==="mork"){document.documentElement.setAttribute("data-theme","dark");c="#d8505c";}
+if(c){
+var m=document.head.querySelector('meta[name="theme-color"][data-dynamic]');
+if(!m){m=document.createElement("meta");m.setAttribute("name","theme-color");m.setAttribute("data-dynamic","");document.head.appendChild(m);}
+m.setAttribute("content",c);
+}
 }catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -24,7 +24,7 @@ export function NyheterKort({ nyheter }: { nyheter: Nyhet[] }) {
         <button
           type="button"
           onClick={() => setVisSkjema((v) => !v)}
-          className="rounded-md text-sm font-medium text-primary outline-none focus-visible:outline-2 focus-visible:outline-primary"
+          className="rounded-md text-sm font-medium text-primary outline-none transition-opacity active:opacity-60 focus-visible:outline-2 focus-visible:outline-primary"
         >
           {visSkjema ? "Avbryt" : "Legg til"}
         </button>

@@ -8,10 +8,27 @@ type Tema = "system" | "lys" | "mork";
 const TEMA_KEY = "event-theme";
 const temaRekkefolge: Tema[] = ["system", "lys", "mork"];
 
+// Matcher fargene i viewport.themeColor (src/app/layout.tsx) — et eksplisitt
+// tema-valg skal overstyre OS-innstillingen, ikke bare de statiske media-query-taggene.
+const TEMA_FARGE: Record<"light" | "dark", string> = { light: "#6b0000", dark: "#d8505c" };
+
 function brukTema(tema: Tema) {
   const root = document.documentElement;
-  if (tema === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", tema === "lys" ? "light" : "dark");
+  if (tema === "system") {
+    root.removeAttribute("data-theme");
+    document.head.querySelector('meta[name="theme-color"][data-dynamic]')?.remove();
+    return;
+  }
+  const modus = tema === "lys" ? "light" : "dark";
+  root.setAttribute("data-theme", modus);
+  let meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-dynamic]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.setAttribute("name", "theme-color");
+    meta.setAttribute("data-dynamic", "");
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute("content", TEMA_FARGE[modus]);
 }
 
 function subscribe(callback: () => void) {
@@ -59,7 +76,9 @@ export function TemaVelger() {
               onClick={() => velgTema(t)}
               title={temaEtikett[t]}
               className={`flex h-10 flex-1 items-center justify-center rounded-xl text-sm font-medium transition-colors ${
-                valgt ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-background text-foreground"
+                valgt
+                  ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                  : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
               }`}
             >
               <Ikon className="h-4 w-4" />

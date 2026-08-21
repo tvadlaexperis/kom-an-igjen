@@ -49,7 +49,7 @@ function ProgramPostRad({
             type="button"
             onClick={onFjern}
             aria-label={`Fjern programpost ${index + 1}`}
-            className="mt-1 shrink-0 text-sm font-medium text-foreground/40"
+            className="mt-1 shrink-0 rounded-md text-sm font-medium text-foreground/40 transition-colors active:text-foreground/70"
           >
             Fjern
           </button>
@@ -235,7 +235,7 @@ export function OpprettForm({
           <button
             type="button"
             onClick={leggTilDelarrangement}
-            className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary"
+            className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors active:bg-primary/20"
           >
             + Legg til
           </button>

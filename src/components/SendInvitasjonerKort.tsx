@@ -23,8 +23,8 @@ function HandlingKnapp({
   const { pending } = useFormStatus();
   const stil =
     variant === "primary"
-      ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-      : "bg-primary/10 text-primary hover:bg-primary-hover/15";
+      ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+      : "bg-primary/10 text-primary hover:bg-primary-hover/15 active:bg-primary-hover/25";
   return (
     <button
       type="submit"

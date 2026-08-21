@@ -18,7 +18,7 @@ export function KopierTekstboks({ label, tekst }: { label: string; tekst: string
         <button
           type="button"
           onClick={kopier}
-          className="rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary"
+          className="rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary transition-colors active:bg-primary/20"
         >
           {kopiert ? "Kopiert!" : "Kopier"}
         </button>

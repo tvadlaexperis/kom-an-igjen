@@ -280,7 +280,7 @@ export default async function ArrangorSide({ params }: Props) {
                     <form action={godkjennPerson.bind(null, kortkode, gjest.id)}>
                       <button
                         type="submit"
-                        className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+                        className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
                       >
                         Godkjenn
                       </button>

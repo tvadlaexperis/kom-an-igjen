@@ -31,7 +31,7 @@ export function ResendInvitasjonKnapp({
       disabled={isPending}
       aria-label={uforandretTittel}
       title={resultat === "ok" ? "Sendt!" : resultat === "feil" ? "Kunne ikke sende" : uforandretTittel}
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-primary-hover/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 ${
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-primary-hover/15 hover:text-primary active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 ${
         !harSvart && resultat !== "ok" ? "text-primary" : "text-foreground/40"
       }`}
     >

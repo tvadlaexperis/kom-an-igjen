@@ -88,7 +88,7 @@ export function InternalLoggInnForm() {
           <button
             type="button"
             onClick={() => setVisTilgangsskjema(true)}
-            className="w-full text-center text-sm font-medium text-foreground/60 hover:text-foreground"
+            className="w-full text-center text-sm font-medium text-foreground/60 transition-colors hover:text-foreground active:text-foreground/80"
           >
             Har du ikke tilgang ennå? Be om tilgang
           </button>

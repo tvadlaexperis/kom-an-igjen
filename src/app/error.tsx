@@ -19,7 +19,7 @@ export default function GlobalError({
       <button
         type="button"
         onClick={reset}
-        className="mt-2 inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+        className="mt-2 inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
       >
         Prøv igjen
       </button>
