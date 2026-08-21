@@ -28,7 +28,11 @@
     --background: #000000;
     --foreground: #f5f5f7;
     --surface: #1c1c1e;
-    --primary: #6b0000;
+    /* Lysere enn lys modus sin #6b0000 — samme mønster som opprinnelig
+       #007AFF/#0A84FF-paret. #6b0000 mot svart bakgrunn gir ~1.6:1
+       (WCAG AA krever 4.5:1 for tekst / 3:1 for UI), noe som blant annet
+       gjorde den globale :focus-visible-ringen praktisk talt usynlig. */
+    --primary: #d8505c;
     --border: rgba(255, 255, 255, 0.12);
   }
 }
@@ -37,7 +41,7 @@
   --background: #000000;
   --foreground: #f5f5f7;
   --surface: #1c1c1e;
-  --primary: #6b0000;
+  --primary: #d8505c;
   --border: rgba(255, 255, 255, 0.12);
 }
 

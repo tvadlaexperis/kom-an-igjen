@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { arrangementer, delarrangementer, personer } from "@/db/schema";
 import { RsvpSkjema } from "@/components/RsvpSkjema";
 import { Kart } from "@/components/Kart";
+import { SupportChat } from "@/components/SupportChat";
 import { IconCalendar } from "@/components/icons";
 import { geokodeAdresse } from "@/lib/geokoding";
 import { lesPersonToken } from "@/lib/personToken";
@@ -172,6 +173,8 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         sporOmKjoring={arrangement.sporOmKjoring}
         forhandsvalgtPerson={forhandsvalgtPerson}
       />
+
+      {forhandsvalgtPerson && <SupportChat personToken={p} />}
     </main>
   );
 }

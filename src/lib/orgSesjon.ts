@@ -52,3 +52,13 @@ export async function harOrgSesjon(organisasjonId: string): Promise<boolean> {
   const payload = lesToken(token);
   return payload?.orgId === organisasjonId;
 }
+
+// Brukes der vi trenger org-id-en til en innlogget admin uten å vite på forhånd
+// hvilken org det gjelder (f.eks. support-chatboten, som er montert på tvers av
+// alle org-sider). Returnerer null for anonyme besøkende — ikke en feilsituasjon.
+export async function hentOrgIdFraSesjon(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAVN)?.value;
+  if (!token) return null;
+  return lesToken(token)?.orgId ?? null;
+}

@@ -4,9 +4,12 @@ import { Logo } from "@/components/Logo";
 import { NavMenu } from "@/components/NavMenu";
 import { OrgVarselBjelle } from "@/components/OrgVarselBjelle";
 import { StatusBanner } from "@/components/StatusBanner";
+import { SupportChat } from "@/components/SupportChat";
 import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
+import { hentOrgIdFraSesjon } from "@/lib/orgSesjon";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const innloggetOrgId = await hentOrgIdFraSesjon();
   return (
     <>
       <header className="print:hidden sticky top-0 z-40 bg-background">
@@ -53,6 +56,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </header>
       {children}
       <Footer />
+      {innloggetOrgId && <SupportChat />}
     </>
   );
 }
