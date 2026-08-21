@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { arrangementer, organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { loggHendelse } from "@/lib/helsesjekk";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 import { UtkastSchema, type UtkastData } from "./utkastSchema";
 
 export type { UtkastData };
@@ -35,6 +36,7 @@ function ukedagOgDato(dato: Date): string {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: OSLO_TIDSSONE,
   });
 }
 

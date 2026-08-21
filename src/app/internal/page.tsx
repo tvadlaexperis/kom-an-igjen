@@ -17,15 +17,21 @@ import { ManedensAnsattKort } from "@/components/ManedensAnsattKort";
 import { NyheterKort } from "@/components/NyheterKort";
 import { hentChatbotStatus, sjekkDatabaseLive, type TjenesteStatus } from "@/lib/helsesjekk";
 import { fornavnFraEpost } from "@/lib/internalBruker";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const tidFormat = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
+  timeZone: OSLO_TIDSSONE,
 });
 
-const klokkeslettFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
+const klokkeslettFormat = new Intl.DateTimeFormat("nb-NO", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: OSLO_TIDSSONE,
+});
 
 const STATUS_TITTEL: Record<ForbedringsforslagStatus, string> = {
   ny: "Ny",

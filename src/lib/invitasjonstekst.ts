@@ -1,4 +1,5 @@
 import { byggEpostHtml, escapeHtml } from "@/lib/epostMal";
+import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
 
 type Periode = { tidspunkt: Date; sluttTidspunkt: Date | null };
 
@@ -6,13 +7,14 @@ const dagFormat = new Intl.DateTimeFormat("nb-NO", {
   weekday: "long",
   day: "numeric",
   month: "long",
+  timeZone: OSLO_TIDSSONE,
 });
-const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
+const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: OSLO_TIDSSONE });
 
 function formaterPeriode({ tidspunkt, sluttTidspunkt }: Periode): string {
   const start = `${dagFormat.format(tidspunkt)} kl. ${tidFormat.format(tidspunkt)}`;
   if (!sluttTidspunkt) return start;
-  const sammeDag = tidspunkt.toDateString() === sluttTidspunkt.toDateString();
+  const sammeDag = osloMidnatt(tidspunkt).getTime() === osloMidnatt(sluttTidspunkt).getTime();
   return sammeDag
     ? `${start}–${tidFormat.format(sluttTidspunkt)}`
     : `${start} – ${dagFormat.format(sluttTidspunkt)} kl. ${tidFormat.format(sluttTidspunkt)}`;

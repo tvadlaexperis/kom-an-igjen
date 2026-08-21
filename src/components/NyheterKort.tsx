@@ -3,10 +3,11 @@
 import { useActionState, useId, useState } from "react";
 import { leggTilNyhet, type NyhetState } from "@/app/internal/actions";
 import { SubmitButton } from "@/components/SubmitButton";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const initialState: NyhetState = {};
 
-const datoFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short" });
+const datoFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short", timeZone: OSLO_TIDSSONE });
 
 type Nyhet = { id: string; tittel: string; tekst: string; opprettet: Date };
 

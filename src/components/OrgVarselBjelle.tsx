@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { hentForslagVarsler, type ForslagVarsel } from "@/app/(app)/orgVarselActions";
 import { IconBell } from "@/components/icons";
 import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
   month: "long",
   hour: "2-digit",
   minute: "2-digit",
+  timeZone: OSLO_TIDSSONE,
 });
 
 // Vises i den globale app-headeren på alle sider, men kun når man faktisk er

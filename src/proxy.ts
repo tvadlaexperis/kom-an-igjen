@@ -1,7 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { lesInternalToken } from "@/lib/internalSesjon";
 
-const APNE_STIER = new Set(["/internal/logg-inn", "/internal/magic-link"]);
+// Metadata-rutene (favicon/apple-icon/OG-bilde) må være åpne — nettlesere,
+// Teams/Slack-lenkeforhåndsvisninger o.l. henter disse uten sesjonscookie,
+// og skal ikke bli sendt til innloggingssiden.
+const APNE_STIER = new Set([
+  "/internal/logg-inn",
+  "/internal/magic-link",
+  "/internal/icon",
+  "/internal/apple-icon",
+  "/internal/opengraph-image",
+]);
 
 // Uten dette kjører beskyttede /internal-sider (inkl. deres DB-spørringer)
 // server-side selv for uinnloggede requests, og resultatet lekker ut i

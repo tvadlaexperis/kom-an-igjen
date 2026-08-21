@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { hendelseslogg } from "@/db/schema";
 import { HendelseJsonView } from "@/components/JsonView";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const tidFormat = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
@@ -9,6 +10,7 @@ const tidFormat = new Intl.DateTimeFormat("nb-NO", {
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
+  timeZone: OSLO_TIDSSONE,
 });
 
 export default async function LoggerSide() {

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { endreForbedringsforslagEier, endreForbedringsforslagStatus } from "@/app/internal/forbedringsforslag/actions";
 import type { forbedringsforslag, ForbedringsforslagStatus } from "@/db/schema";
 import { fornavnFraEpost } from "@/lib/internalBruker";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 type Forslag = typeof forbedringsforslag.$inferSelect;
 type Bruker = { epost: string; fornavn: string };
@@ -13,6 +14,7 @@ const datoFormat = new Intl.DateTimeFormat("nb-NO", {
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
+  timeZone: OSLO_TIDSSONE,
 });
 
 const KOLONNER: { status: ForbedringsforslagStatus; tittel: string }[] = [

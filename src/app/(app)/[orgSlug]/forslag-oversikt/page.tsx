@@ -7,6 +7,7 @@ import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
 import { SlettForslagKnapp } from "@/components/SlettForslagKnapp";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 import { loggUtOrganisasjon } from "../actions";
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", {
@@ -14,6 +15,7 @@ const datoFormat = new Intl.DateTimeFormat("nb-NO", {
   month: "long",
   hour: "2-digit",
   minute: "2-digit",
+  timeZone: OSLO_TIDSSONE,
 });
 
 type Props = {

@@ -193,3 +193,13 @@ export function IconChat({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function IconAlertTriangle({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3.5 21.5 20h-19Z" />
+      <path d="M12 9.5v4.5" />
+      <path d="M12 17.25h.01" />
+    </svg>
+  );
+}

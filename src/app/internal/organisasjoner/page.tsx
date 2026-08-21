@@ -1,8 +1,14 @@
 import { count } from "drizzle-orm";
 import { db } from "@/db";
 import { arrangementer, organisasjoner } from "@/db/schema";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
-const datoFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short", year: "numeric" });
+const datoFormat = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: OSLO_TIDSSONE,
+});
 
 export default async function OrganisasjonerSide() {
   const [orgRader, arrangementTelling] = await Promise.all([

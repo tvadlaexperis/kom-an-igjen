@@ -1,9 +1,18 @@
 import { and, ne } from "drizzle-orm";
+import type { Metadata } from "next";
 import { db } from "@/db";
 import { forbedringsforslag } from "@/db/schema";
 import { InternalHeader } from "@/components/InternalHeader";
 import { InternalLoggInnForm } from "@/components/InternalLoggInnForm";
 import { harInternalSesjon } from "@/lib/internalSesjon";
+
+export const metadata: Metadata = {
+  title: "eVent Internal",
+  description: "Utviklerdashbord for eVent — status, logg og organisasjoner.",
+  appleWebApp: {
+    title: "eVent Internal",
+  },
+};
 
 export default async function InternalLayout({ children }: { children: React.ReactNode }) {
   const innlogget = await harInternalSesjon();

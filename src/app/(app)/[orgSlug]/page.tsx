@@ -8,18 +8,17 @@ import { IconChevronDown } from "@/components/icons";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OrgHeader } from "@/components/OrgHeader";
 import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
+import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
 import { loggUtOrganisasjon } from "./actions";
 
-const dagFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long" });
-const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
+const dagFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long", timeZone: OSLO_TIDSSONE });
+const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: OSLO_TIDSSONE });
 
 type Props = { params: Promise<{ orgSlug: string }> };
 
 function dagerTil(mal: Date, na: Date): number {
   const enDag = 1000 * 60 * 60 * 24;
-  const malMidnatt = new Date(mal.getFullYear(), mal.getMonth(), mal.getDate());
-  const naMidnatt = new Date(na.getFullYear(), na.getMonth(), na.getDate());
-  return Math.round((malMidnatt.getTime() - naMidnatt.getTime()) / enDag);
+  return Math.round((osloMidnatt(mal).getTime() - osloMidnatt(na).getTime()) / enDag);
 }
 
 function statusEtikett(dager: number): string {

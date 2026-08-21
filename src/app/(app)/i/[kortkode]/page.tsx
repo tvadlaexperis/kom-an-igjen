@@ -9,19 +9,21 @@ import { SupportChat } from "@/components/SupportChat";
 import { IconCalendar } from "@/components/icons";
 import { geokodeAdresse } from "@/lib/geokoding";
 import { lesPersonToken } from "@/lib/personToken";
+import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", {
   weekday: "long",
   day: "numeric",
   month: "long",
+  timeZone: OSLO_TIDSSONE,
 });
-const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit" });
+const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: OSLO_TIDSSONE });
 
 function formaterPeriode(start: Date, slutt: Date | null): string {
   const startTekst = `${dagFormat.format(start)} kl. ${tidFormat.format(start)}`;
   if (!slutt) return startTekst;
 
-  const sammeDag = start.toDateString() === slutt.toDateString();
+  const sammeDag = osloMidnatt(start).getTime() === osloMidnatt(slutt).getTime();
   if (sammeDag) return `${startTekst}–${tidFormat.format(slutt)}`;
   return `${startTekst} – ${dagFormat.format(slutt)} kl. ${tidFormat.format(slutt)}`;
 }

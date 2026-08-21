@@ -7,6 +7,7 @@ import { IconArrowLeft, IconCheck } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { KjoringStatus, SvarStatus } from "@/db/schema";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 type Person = { id: string; navn: string };
 type Delarrangement = {
@@ -50,6 +51,7 @@ const tidFormat = new Intl.DateTimeFormat("nb-NO", {
   month: "long",
   hour: "2-digit",
   minute: "2-digit",
+  timeZone: OSLO_TIDSSONE,
 });
 
 export function RsvpSkjema({
