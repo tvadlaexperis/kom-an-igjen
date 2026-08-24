@@ -6,17 +6,22 @@ import { IconClose, IconMenu } from "@/components/icons";
 import { TemaVelger } from "@/components/TemaVelger";
 import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 
-const lenker = [
-  { href: "/", label: "Forside" },
-  { href: `/${STANDARD_ORG_SLUG}`, label: "Experis Bergen" },
+// Krever innlogging som arrangør (harOrgSesjon-gate på selve siden) —
+// vises kun i menyen når brukeren faktisk er innlogget, se innloggetSomArrangor under.
+const arrangorLenker = [
+  { href: `/${STANDARD_ORG_SLUG}`, label: "Mine arrangementer" },
   { href: `/${STANDARD_ORG_SLUG}/medlemmer`, label: "Medlemmer" },
-  { href: `/${STANDARD_ORG_SLUG}/forslag`, label: "Aktivitetsforslag" },
-  { href: `/${STANDARD_ORG_SLUG}/qr`, label: "QR-kode" },
-  { href: "/om-oss", label: "Om oss" },
-  { href: "/presse", label: "Presse" },
 ];
 
-export function NavMenu() {
+// Offentlige sider — ingen innlogging kreves, synlige for alle (deltakere inkludert).
+const offentligeLenker = [
+  { href: "/", label: "Forside" },
+  { href: `/${STANDARD_ORG_SLUG}/forslag`, label: "Aktivitetsforslag" },
+  { href: `/${STANDARD_ORG_SLUG}/qr`, label: "QR-kode" },
+];
+
+export function NavMenu({ innloggetSomArrangor = false }: { innloggetSomArrangor?: boolean }) {
+  const lenker = innloggetSomArrangor ? [offentligeLenker[0], ...arrangorLenker, ...offentligeLenker.slice(1)] : offentligeLenker;
   const [apen, setApen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 

@@ -9,7 +9,8 @@ import {
 import { IconSend } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 
-const GREETING = "Fortell meg om arrangementet, så fyller jeg inn skjemaet under.";
+const BOT_NAVN = "Evy";
+const GREETING = `Hei, jeg heter ${BOT_NAVN}. Fortell meg om arrangementet, så fyller jeg inn skjemaet for deg.`;
 
 export function EventChat({
   organisasjonId,
@@ -60,7 +61,7 @@ export function EventChat({
 
   return (
     <div className="rounded-2xl bg-surface p-5">
-      <h2 className="text-base font-semibold">Lag arrangement med assistent</h2>
+      <h2 className="text-base font-semibold">Lag arrangement med assistenten {BOT_NAVN}</h2>
 
       <div
         aria-live="polite"
@@ -96,7 +97,7 @@ export function EventChat({
 
       <div className="mt-4 flex items-center gap-2">
         <label htmlFor="chat-input" className="sr-only">
-          Skriv en melding til assistenten
+          Skriv en melding til {BOT_NAVN}
         </label>
         <input
           id="chat-input"
@@ -109,7 +110,7 @@ export function EventChat({
               sendMelding();
             }
           }}
-          placeholder="Skriv til assistenten …"
+          placeholder={`Skriv til ${BOT_NAVN} …`}
           className="w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40"
         />
         <button

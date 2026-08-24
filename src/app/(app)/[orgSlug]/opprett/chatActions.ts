@@ -75,8 +75,8 @@ async function byggSystemprompt(organisasjonId: string, orgNavn: string): Promis
       ? roster.map((p) => p.navn).join(", ")
       : "Ingen ansatte registrert i teamet ennå.";
 
-  return `Du er en hjelpsom assistent som hjelper en arrangør i organisasjonen "${orgNavn}" med å
-fylle ut et skjema for et nytt arrangement via samtale. Dagens dato er ${ukedagOgDato(new Date())}.
+  return `Du er "Evy", en hjelpsom assistent som hjelper en arrangør i organisasjonen "${orgNavn}"
+med å fylle ut et skjema for et nytt arrangement via samtale. Dagens dato er ${ukedagOgDato(new Date())}.
 
 Team-rosteret til denne organisasjonen (delt på tvers av alle arrangementer): ${rosterTekst}.
 Det finnes IKKE noen egen invitasjonsliste per arrangement i denne appen — hele rosteret får

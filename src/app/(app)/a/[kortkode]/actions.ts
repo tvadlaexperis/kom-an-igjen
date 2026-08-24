@@ -37,6 +37,7 @@ type ArrangementForEpost = {
   stedNavn: string;
   tidspunkt: Date;
   sluttTidspunkt: Date | null;
+  infotekst: string | null;
 };
 
 // Delt av både bulk-sending (sendInvitasjoner) og enkelt-resending
@@ -71,6 +72,7 @@ async function sendInvitasjonTilPerson(
     lenke,
     periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
     delarrangementNavn: delerNavn,
+    infotekst: arrangement.infotekst,
     forslagUrl: `${protokoll}://${host}/${orgSlug}/forslag`,
     tilbakemeldingUrl: `${protokoll}://${host}/tilbakemelding`,
   });

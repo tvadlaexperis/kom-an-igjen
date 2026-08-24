@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
-import { IconArrowLeft, IconCheck } from "@/components/icons";
+import { IconArrowLeft, IconCalendar, IconCheck, IconMapPin } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { KjoringStatus, SvarStatus } from "@/db/schema";
@@ -61,6 +61,8 @@ export function RsvpSkjema({
   deler,
   sporOmKjoring,
   forhandsvalgtPerson = null,
+  harKart,
+  stedNavn,
 }: {
   kortkode: string;
   arrangementTittel: string;
@@ -68,6 +70,8 @@ export function RsvpSkjema({
   deler: Delarrangement[];
   sporOmKjoring: boolean;
   forhandsvalgtPerson?: Person | null;
+  harKart: boolean;
+  stedNavn: string;
 }) {
   const [state, formAction] = useActionState(sendSvar.bind(null, kortkode), initialState);
   const [stegIndeks, setStegIndeks] = useState(0);
@@ -108,7 +112,16 @@ export function RsvpSkjema({
   const aktivtSteg = steg[stegIndeks];
   const antallSteg = steg.length;
 
+  const erForsteRender = useRef(true);
   useEffect(() => {
+    // Hopper over fokus ved første last — å fokusere overskriften idet siden
+    // åpnes får nettleseren til å auto-scrolle rett til RSVP-kortet, uansett
+    // hvor på siden det ligger. Ved faktiske stegbytter skal fokus flyttes
+    // (skjermlesere), men da har brukeren allerede scrollet dit selv.
+    if (erForsteRender.current) {
+      erForsteRender.current = false;
+      return;
+    }
     overskriftRef.current?.focus();
   }, [stegIndeks]);
 
@@ -214,6 +227,36 @@ export function RsvpSkjema({
             Du står ikke på gjestelisten ennå — arrangøren godkjenner deg snart, så er svaret ditt synlig i
             oversikten.
           </p>
+        )}
+        {overordnetValg !== "nei" && (
+          <div className="mt-2 flex w-full flex-col gap-2">
+            <a
+              href={`/i/${kortkode}/kalender`}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+            >
+              <IconCalendar className="h-4 w-4" />
+              Legg til i kalenderen
+            </a>
+            {harKart ? (
+              <a
+                href="#kart"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+              >
+                <IconMapPin className="h-4 w-4" />
+                Sjekk kartet
+              </a>
+            ) : (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stedNavn)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+              >
+                <IconMapPin className="h-4 w-4" />
+                Sjekk kartet
+              </a>
+            )}
+          </div>
         )}
       </div>
     );
@@ -433,7 +476,7 @@ export function RsvpSkjema({
             {aktivtSteg.type === "allergier" && (
               <div className="flex flex-col gap-4">
                 <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
-                  Noen allergier eller matpreferanser?
+                  Noen allergier?
                 </h2>
                 <div className="flex gap-2">
                   <label htmlFor={`${formId}-allergi`} className="sr-only">

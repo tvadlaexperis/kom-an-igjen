@@ -194,6 +194,26 @@ export function IconChat({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconMapPin({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 21.5S5 15.4 5 10a7 7 0 1 1 14 0c0 5.4-7 11.5-7 11.5Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  );
+}
+
+export function IconUsers({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+      <path d="M15.5 5.5c1.4.4 2.5 1.7 2.5 3.2s-1.1 2.8-2.5 3.2" />
+      <path d="M15 14c2.5.3 4.5 2.1 4.5 4.5" />
+    </svg>
+  );
+}
+
 export function IconAlertTriangle({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>

@@ -4,8 +4,8 @@ export function Footer() {
   const ar = new Date().getFullYear();
 
   return (
-    <footer className="print:hidden mt-16 bg-surface">
-      <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-8 px-5 py-10 md:max-w-2xl md:grid-cols-4">
+    <footer className="print:hidden mt-10 bg-surface">
+      <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-6 px-5 py-6 md:max-w-2xl md:grid-cols-4">
         <div className="col-span-2 flex flex-col gap-2 md:col-span-1">
           <span className="text-lg font-extrabold tracking-tight text-primary">eVent</span>
           <p className="text-sm text-foreground/60">
@@ -47,14 +47,14 @@ export function Footer() {
       </div>
 
       <div className="border-t border-foreground/10">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-5 py-6 md:max-w-2xl">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-2 px-5 py-4 md:max-w-2xl">
           <p className="text-xs text-foreground/40">
             Ansvarsfraskrivelse: eVent er et internt verktøy under aktiv utvikling. Ingen
             betalinger behandles i tjenesten. Tekst generert av assistenten (arrangement-utkast,
             invitasjonstekster) bør alltid kvalitetssikres av arrangøren før den sendes til
             gjester.
           </p>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-foreground/40">© {ar} eVent — bygget av Experis Bergen.</p>
             <Link
               href="/internal"

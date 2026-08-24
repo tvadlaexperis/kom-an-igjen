@@ -20,6 +20,10 @@ export async function GET(request: Request, { params }: Props) {
       .limit(1);
     if (!arrangement) return new Response("Fant ikke arrangementet.", { status: 404 });
 
+    const host = request.headers.get("host");
+    const protokoll = host?.startsWith("localhost") ? "http" : "https";
+    const deltakerlenke = `${protokoll}://${host}/i/${kortkode}`;
+
     let tittel = arrangement.tittel;
     let start = arrangement.tidspunkt;
     let slutt = arrangement.sluttTidspunkt;
@@ -48,6 +52,7 @@ export async function GET(request: Request, { params }: Props) {
       slutt: slutt ?? new Date(start.getTime() + 60 * 60 * 1000),
       sted,
       beskrivelse,
+      url: deltakerlenke,
     });
 
     return new Response(ics, {

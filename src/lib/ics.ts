@@ -10,6 +10,7 @@ type IcsHendelse = {
   slutt: Date;
   sted?: string | null;
   beskrivelse?: string | null;
+  url?: string | null;
 };
 
 function icsDato(dato: Date): string {
@@ -38,6 +39,13 @@ function foldLinje(linje: string): string {
 }
 
 export function genererIcs(hendelse: IcsHendelse): string {
+  // URL-egenskapen leses ikke ut like konsekvent av alle kalenderapper (Google
+  // Calendar viser den fint, enkelte mobil-apper gjemmer den) — lenken legges
+  // derfor også inn i selve beskrivelsen for å garantere at den faktisk vises.
+  const beskrivelseMedLenke = [hendelse.beskrivelse, hendelse.url ? `Se all info og svar: ${hendelse.url}` : null]
+    .filter(Boolean)
+    .join("\n\n");
+
   const linjer = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -50,7 +58,8 @@ export function genererIcs(hendelse: IcsHendelse): string {
     `DTEND:${icsDato(hendelse.slutt)}`,
     `SUMMARY:${icsTekst(hendelse.tittel)}`,
     ...(hendelse.sted ? [`LOCATION:${icsTekst(hendelse.sted)}`] : []),
-    ...(hendelse.beskrivelse ? [`DESCRIPTION:${icsTekst(hendelse.beskrivelse)}`] : []),
+    ...(beskrivelseMedLenke ? [`DESCRIPTION:${icsTekst(beskrivelseMedLenke)}`] : []),
+    ...(hendelse.url ? [`URL:${hendelse.url}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",
   ];

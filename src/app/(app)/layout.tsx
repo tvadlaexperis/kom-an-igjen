@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="print:hidden sticky top-0 z-40 bg-background">
         {/* Mobil: hamburger venstre, logo sentrert (grid garanterer sentrering uansett sidebredde) */}
         <div className="mx-auto grid w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
-          <NavMenu />
+          <NavMenu innloggetSomArrangor={innloggetOrgId !== null} />
           <Logo />
           <div className="flex items-center justify-end gap-1">
             <OrgVarselBjelle />
@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Logo />
           <div className="flex items-center gap-2">
             <OrgVarselBjelle />
-            <NavMenu />
+            <NavMenu innloggetSomArrangor={innloggetOrgId !== null} />
           </div>
         </div>
         <StatusBanner />

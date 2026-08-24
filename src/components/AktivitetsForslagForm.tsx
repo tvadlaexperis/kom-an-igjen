@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import {
   sendAktivitetsforslag,
   type SendAktivitetsforslagState,
@@ -16,6 +16,7 @@ export function AktivitetsForslagForm({ orgSlug }: { orgSlug: string }) {
     initialState,
   );
   const id = useId();
+  const [tekst, setTekst] = useState("");
 
   if (state.success) {
     return (
@@ -44,6 +45,8 @@ export function AktivitetsForslagForm({ orgSlug }: { orgSlug: string }) {
           name="forslag"
           required
           rows={4}
+          value={tekst}
+          onChange={(e) => setTekst(e.target.value)}
           placeholder="F.eks. escape room, kokkekurs, minigolf …"
           className="w-full resize-none rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40"
         />

@@ -91,6 +91,10 @@ export default async function ArrangorSide({ params }: Props) {
   const haikere = godkjenteGjester.filter((g) => kjoringPerPerson.get(g.id)?.kjoring === "trenger_skyss");
   const totaltLedigePlasser = sjafører.reduce((sum, s) => sum + (s.kjoring.kjoringPlasser ?? 0), 0);
 
+  const kommentarer = godkjenteGjester
+    .filter((g) => g.kommentar?.trim())
+    .map((g) => ({ navn: g.navn, kommentar: g.kommentar!.trim() }));
+
   const host = (await headers()).get("host");
   const protokoll = host?.startsWith("localhost") ? "http" : "https";
   const lenke = `${protokoll}://${host}/i/${kortkode}`;
@@ -333,6 +337,21 @@ export default async function ArrangorSide({ params }: Props) {
                   </ul>
                 </>
               )}
+            </section>
+          )}
+
+          {kommentarer.length > 0 && (
+            <section aria-labelledby="kommentar-heading" className={cardClass}>
+              <h2 id="kommentar-heading" className="text-base font-semibold">
+                Kommentarer
+              </h2>
+              <ul className="mt-3 flex flex-col gap-2">
+                {kommentarer.map((k, i) => (
+                  <li key={i} className="rounded-xl bg-background p-3 text-sm">
+                    <span className="font-medium">{k.navn}:</span> {k.kommentar}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

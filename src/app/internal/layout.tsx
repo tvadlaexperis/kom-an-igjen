@@ -2,6 +2,7 @@ import { and, ne } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/db";
 import { forbedringsforslag } from "@/db/schema";
+import { InternalFooter } from "@/components/InternalFooter";
 import { InternalHeader } from "@/components/InternalHeader";
 import { InternalLoggInnForm } from "@/components/InternalLoggInnForm";
 import { harInternalSesjon } from "@/lib/internalSesjon";
@@ -39,6 +40,7 @@ export default async function InternalLayout({ children }: { children: React.Rea
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
         {children}
       </main>
+      <InternalFooter />
     </div>
   );
 }

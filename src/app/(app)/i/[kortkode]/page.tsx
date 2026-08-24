@@ -104,6 +104,17 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         </a>
       </header>
 
+      <RsvpSkjema
+        kortkode={kortkode}
+        arrangementTittel={arrangement.tittel}
+        personer={personerRoster}
+        deler={deler}
+        sporOmKjoring={arrangement.sporOmKjoring}
+        forhandsvalgtPerson={forhandsvalgtPerson}
+        harKart={koordinat !== null}
+        stedNavn={arrangement.stedNavn}
+      />
+
       {(arrangement.infotekst || (arrangement.allergener?.length ?? 0) > 0) && (
         <section aria-labelledby="info-heading" className="rounded-2xl bg-surface p-5">
           <h2 id="info-heading" className="sr-only">
@@ -133,7 +144,9 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
       )}
 
       {koordinat && (
-        <Kart lat={koordinat.lat} lon={koordinat.lon} stedNavn={arrangement.stedNavn} />
+        <div id="kart">
+          <Kart lat={koordinat.lat} lon={koordinat.lon} stedNavn={arrangement.stedNavn} />
+        </div>
       )}
 
       {deler.length > 0 && (
@@ -166,15 +179,6 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           </ul>
         </section>
       )}
-
-      <RsvpSkjema
-        kortkode={kortkode}
-        arrangementTittel={arrangement.tittel}
-        personer={personerRoster}
-        deler={deler}
-        sporOmKjoring={arrangement.sporOmKjoring}
-        forhandsvalgtPerson={forhandsvalgtPerson}
-      />
 
       {forhandsvalgtPerson && <SupportChat personToken={p} />}
     </main>

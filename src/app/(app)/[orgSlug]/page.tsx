@@ -2,9 +2,9 @@ import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, arrangementSvar, organisasjoner, personer } from "@/db/schema";
+import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
-import { IconChevronDown } from "@/components/icons";
+import { IconCalendar, IconCar, IconChevronDown, IconMapPin } from "@/components/icons";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OrgHeader } from "@/components/OrgHeader";
 import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
@@ -48,7 +48,7 @@ export default async function OrganisasjonSide({ params }: Props) {
     );
   }
 
-  const [alleArrangementer, roster, alleSvar] = await Promise.all([
+  const [alleArrangementer, roster, alleSvar, alleDeler] = await Promise.all([
     db
       .select()
       .from(arrangementer)
@@ -59,14 +59,28 @@ export default async function OrganisasjonSide({ params }: Props) {
       .from(arrangementSvar)
       .innerJoin(personer, eq(arrangementSvar.personId, personer.id))
       .where(and(eq(personer.organisasjonId, organisasjon.id), eq(personer.verified, true))),
+    db
+      .select({ arrangementId: delarrangementer.arrangementId, matservering: delarrangementer.matservering })
+      .from(delarrangementer)
+      .innerJoin(arrangementer, eq(delarrangementer.arrangementId, arrangementer.id))
+      .where(eq(arrangementer.organisasjonId, organisasjon.id)),
   ]);
 
-  const svarPerArrangement = new Map<string, { ja: number; kanskje: number }>();
+  const svarPerArrangement = new Map<string, { ja: number; kanskje: number; nei: number }>();
   for (const s of alleSvar) {
-    const tellinger = svarPerArrangement.get(s.arrangementId) ?? { ja: 0, kanskje: 0 };
+    const tellinger = svarPerArrangement.get(s.arrangementId) ?? { ja: 0, kanskje: 0, nei: 0 };
     if (s.status === "ja") tellinger.ja += 1;
     else if (s.status === "kanskje") tellinger.kanskje += 1;
+    else if (s.status === "nei") tellinger.nei += 1;
     svarPerArrangement.set(s.arrangementId, tellinger);
+  }
+
+  const programPerArrangement = new Map<string, { antall: number; harMatservering: boolean }>();
+  for (const d of alleDeler) {
+    const info = programPerArrangement.get(d.arrangementId) ?? { antall: 0, harMatservering: false };
+    info.antall += 1;
+    if (d.matservering) info.harMatservering = true;
+    programPerArrangement.set(d.arrangementId, info);
   }
 
   const na = new Date();
@@ -78,26 +92,70 @@ export default async function OrganisasjonSide({ params }: Props) {
 
   function arrangementKort(a: (typeof sortert)[number]) {
     const tellinger = svarPerArrangement.get(a.id);
+    const program = programPerArrangement.get(a.id);
+    const totaltSvart = (tellinger?.ja ?? 0) + (tellinger?.kanskje ?? 0) + (tellinger?.nei ?? 0);
+
     return (
       <li key={a.id}>
         <Link
           href={`/a/${a.kortkode}`}
-          className="block rounded-xl bg-background p-3 outline-none focus-visible:outline-2 focus-visible:outline-primary"
+          className="flex items-start gap-3 rounded-xl bg-background p-4 outline-none transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <div className="flex items-start justify-between gap-2">
-            <p className="font-medium">{a.tittel}</p>
-            <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-              {statusEtikett(dagerTil(a.tidspunkt, na))}
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-foreground/60">
-            {dagFormat.format(a.tidspunkt)} kl. {tidFormat.format(a.tidspunkt)} · {a.stedNavn}
-          </p>
-          {tellinger && (tellinger.ja > 0 || tellinger.kanskje > 0) && (
-            <p className="mt-2 text-xs font-medium text-foreground/50">
-              {tellinger.ja} kommer{tellinger.kanskje > 0 ? ` · ${tellinger.kanskje} kommer kanskje` : ""}
+          <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <IconCalendar className="h-5 w-5" />
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-medium">{a.tittel}</p>
+              <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                {statusEtikett(dagerTil(a.tidspunkt, na))}
+              </span>
+            </div>
+
+            <p className="mt-1 text-sm text-foreground/60">
+              {dagFormat.format(a.tidspunkt)} kl. {tidFormat.format(a.tidspunkt)}
             </p>
-          )}
+            {a.stedNavn && (
+              <p className="mt-0.5 flex items-center gap-1 text-sm text-foreground/60">
+                <IconMapPin className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{a.stedNavn}</span>
+              </p>
+            )}
+
+            {(a.sporOmKjoring || (program && program.antall > 0)) && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {a.sporOmKjoring && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                    <IconCar className="h-3 w-3" />
+                    Kjøring
+                  </span>
+                )}
+                {program && program.antall > 0 && (
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                    {program.antall} {program.antall === 1 ? "programpost" : "programposter"}
+                  </span>
+                )}
+                {program?.harMatservering && (
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                    Matservering
+                  </span>
+                )}
+              </div>
+            )}
+
+            <p className="mt-2 text-xs font-medium text-foreground/50">
+              {totaltSvart === 0
+                ? "Ingen har svart ennå"
+                : [
+                    tellinger!.ja > 0 ? `${tellinger!.ja} kommer` : null,
+                    tellinger!.kanskje > 0 ? `${tellinger!.kanskje} kommer kanskje` : null,
+                    tellinger!.nei > 0 ? `${tellinger!.nei} kommer ikke` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+            </p>
+          </div>
         </Link>
       </li>
     );
@@ -122,7 +180,7 @@ export default async function OrganisasjonSide({ params }: Props) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl" id="main">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-2xl" id="main">
       <OrgHeader orgSlug={orgSlug} orgNavn={organisasjon.navn} antallMedlemmer={roster.length} />
 
       <section aria-labelledby="arrangementer-heading" className="rounded-2xl bg-surface p-5">
@@ -134,7 +192,7 @@ export default async function OrganisasjonSide({ params }: Props) {
             Ingen kommende arrangementer — opprett det første over.
           </p>
         ) : (
-          <ul className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">{kommende.map(arrangementKort)}</ul>
+          <ul className="mt-3 flex flex-col gap-2">{kommende.map(arrangementKort)}</ul>
         )}
       </section>
 
@@ -144,7 +202,7 @@ export default async function OrganisasjonSide({ params }: Props) {
             Historikk ({tidligere.length})
             <IconChevronDown className="h-4 w-4 text-foreground/50 transition-transform group-open:rotate-180" />
           </summary>
-          <ul className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">{tidligere.map(historikkKort)}</ul>
+          <ul className="mt-3 flex flex-col gap-2">{tidligere.map(historikkKort)}</ul>
         </details>
       )}
 

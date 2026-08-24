@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { sendForbedringsforslag, type SendForbedringsforslagState } from "@/app/(app)/tilbakemelding/actions";
 import { IconCheck, IconSend } from "@/components/icons";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -10,6 +10,7 @@ const initialState: SendForbedringsforslagState = {};
 export function ForbedringsforslagForm() {
   const [state, formAction] = useActionState(sendForbedringsforslag, initialState);
   const id = useId();
+  const [tekst, setTekst] = useState("");
 
   if (state.success) {
     return (
@@ -38,6 +39,8 @@ export function ForbedringsforslagForm() {
           name="forslag"
           required
           rows={4}
+          value={tekst}
+          onChange={(e) => setTekst(e.target.value)}
           placeholder="F.eks. bedre datovisning, raskere chatbot …"
           className="w-full resize-none rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40"
         />
