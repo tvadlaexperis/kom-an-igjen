@@ -1,6 +1,6 @@
 "use client";
 
-import { parseDateTime } from "@internationalized/date";
+import { parseDateTime, type CalendarDateTime, type DateValue } from "@internationalized/date";
 import {
   Button,
   Calendar,
@@ -22,12 +22,12 @@ import {
 const segmentClass =
   "px-0.5 tabular-nums outline-none rounded focus:bg-primary focus:text-primary-foreground";
 
-function tilDefaultVerdi(iso?: string) {
-  if (!iso) return undefined;
+export function tilDatoVerdi(iso?: string | null): CalendarDateTime | null {
+  if (!iso) return null;
   try {
     return parseDateTime(iso.slice(0, 16));
   } catch {
-    return undefined;
+    return null;
   }
 }
 
@@ -36,13 +36,19 @@ export function DateTimeField({
   label,
   required,
   bg = "bg-background",
-  defaultValue,
+  value,
+  onChange,
+  minValue,
+  maxValue,
 }: {
   name: string;
   label: string;
   required?: boolean;
   bg?: "bg-background" | "bg-surface";
-  defaultValue?: string;
+  value: CalendarDateTime | null;
+  onChange: (value: CalendarDateTime | null) => void;
+  minValue?: DateValue;
+  maxValue?: DateValue;
 }) {
   return (
     <DatePicker
@@ -50,14 +56,26 @@ export function DateTimeField({
       granularity="minute"
       hourCycle={24}
       isRequired={required}
-      defaultValue={tilDefaultVerdi(defaultValue)}
+      value={value}
+      minValue={minValue}
+      maxValue={maxValue}
+      onChange={(v) => {
+        // Når et tomt felt får en dato valgt fra kalenderen (f.eks. klikk på "15." for et
+        // arrangement uten tidligere klokkeslett), defaulter react-aria klokkeslettet til
+        // 00:00 — for et arrangement er 18:00 en langt mer nyttig standard å starte fra.
+        if (v && value === null && v.hour === 0 && v.minute === 0) {
+          onChange(v.set({ hour: 18, minute: 0 }));
+        } else {
+          onChange(v);
+        }
+      }}
       className="flex flex-col gap-1.5"
     >
       <Label className="text-sm font-medium text-foreground/80">{label}</Label>
       <Group
         className={`flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl ${bg} px-4 py-3 text-base data-focus-within:outline-2 data-focus-within:outline-primary`}
       >
-        <DateInput className="flex flex-1 flex-wrap items-center">
+        <DateInput className="flex flex-1 flex-nowrap items-center">
           {(segment) => (
             <DateSegment
               segment={segment}

@@ -6,10 +6,12 @@ import { arrangementer, delarrangementer, personer } from "@/db/schema";
 import { RsvpSkjema } from "@/components/RsvpSkjema";
 import { Kart } from "@/components/Kart";
 import { SupportChat } from "@/components/SupportChat";
+import { VaerBadge } from "@/components/VaerBadge";
 import { IconCalendar } from "@/components/icons";
 import { geokodeAdresse } from "@/lib/geokoding";
 import { lesPersonToken } from "@/lib/personToken";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
+import { hentVaermelding } from "@/lib/vaermelding";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", {
   weekday: "long",
@@ -70,6 +72,7 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
       .where(eq(personer.organisasjonId, arrangement.organisasjonId)),
     geokodeAdresse(arrangement.stedNavn),
   ]);
+  const vaer = koordinat ? await hentVaermelding(koordinat, arrangement.tidspunkt) : null;
 
   const forhandsvalgtPersonId = p ? lesPersonToken(p) : null;
   const forhandsvalgtPerson = forhandsvalgtPersonId
@@ -94,7 +97,10 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         <p className="text-sm text-foreground/60">
           {formaterPeriode(arrangement.tidspunkt, arrangement.sluttTidspunkt)}
         </p>
-        <p className="text-sm text-foreground/60">{arrangement.stedNavn}</p>
+        <p className="flex items-center gap-3 text-sm text-foreground/60">
+          <span>{arrangement.stedNavn}</span>
+          {vaer && <VaerBadge vaer={vaer} />}
+        </p>
         <a
           href={`/i/${kortkode}/kalender`}
           className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary-hover/15"
@@ -103,17 +109,6 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           Legg til i kalender
         </a>
       </header>
-
-      <RsvpSkjema
-        kortkode={kortkode}
-        arrangementTittel={arrangement.tittel}
-        personer={personerRoster}
-        deler={deler}
-        sporOmKjoring={arrangement.sporOmKjoring}
-        forhandsvalgtPerson={forhandsvalgtPerson}
-        harKart={koordinat !== null}
-        stedNavn={arrangement.stedNavn}
-      />
 
       {(arrangement.infotekst || (arrangement.allergener?.length ?? 0) > 0) && (
         <section aria-labelledby="info-heading" className="rounded-2xl bg-surface p-5">
@@ -179,6 +174,17 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           </ul>
         </section>
       )}
+
+      <RsvpSkjema
+        kortkode={kortkode}
+        arrangementTittel={arrangement.tittel}
+        personer={personerRoster}
+        deler={deler}
+        sporOmKjoring={arrangement.sporOmKjoring}
+        forhandsvalgtPerson={forhandsvalgtPerson}
+        harKart={koordinat !== null}
+        stedNavn={arrangement.stedNavn}
+      />
 
       {forhandsvalgtPerson && <SupportChat personToken={p} />}
     </main>

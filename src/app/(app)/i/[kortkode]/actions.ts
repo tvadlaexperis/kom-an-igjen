@@ -89,7 +89,6 @@ export async function sendSvar(
           epost: epost || null,
           telefon: telefon || null,
           allergier,
-          kommentar: kommentar || null,
           sistOppdatert: new Date(),
         })
         .where(eq(personer.id, personId));
@@ -103,7 +102,6 @@ export async function sendSvar(
         epost: epost || null,
         telefon: telefon || null,
         allergier,
-        kommentar: kommentar || null,
         verified: false,
       });
     }
@@ -128,10 +126,11 @@ export async function sendSvar(
           status: overordnetStatus,
           kjoring,
           kjoringPlasser,
+          kommentar: kommentar || null,
         })
         .onConflictDoUpdate({
           target: [arrangementSvar.personId, arrangementSvar.arrangementId],
-          set: { status: overordnetStatus, kjoring, kjoringPlasser },
+          set: { status: overordnetStatus, kjoring, kjoringPlasser, kommentar: kommentar || null },
         });
     }
 
@@ -178,7 +177,6 @@ export async function hentGjesteInfo(kortkode: string, personId: string): Promis
       epost: personer.epost,
       telefon: personer.telefon,
       allergier: personer.allergier,
-      kommentar: personer.kommentar,
     })
     .from(personer)
     .where(and(eq(personer.id, personId), eq(personer.organisasjonId, arrangement.organisasjonId)))
@@ -196,6 +194,7 @@ export async function hentGjesteInfo(kortkode: string, personId: string): Promis
         status: arrangementSvar.status,
         kjoring: arrangementSvar.kjoring,
         kjoringPlasser: arrangementSvar.kjoringPlasser,
+        kommentar: arrangementSvar.kommentar,
       })
       .from(arrangementSvar)
       .where(and(eq(arrangementSvar.personId, personId), eq(arrangementSvar.arrangementId, arrangement.id)))
@@ -204,6 +203,7 @@ export async function hentGjesteInfo(kortkode: string, personId: string): Promis
 
   return {
     ...person,
+    kommentar: eksisterendeOverordnet[0]?.kommentar ?? null,
     svar: eksisterendeSvar,
     overordnetStatus: eksisterendeOverordnet[0]?.status ?? null,
     kjoring: eksisterendeOverordnet[0]?.kjoring ?? null,

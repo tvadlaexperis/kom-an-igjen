@@ -5,6 +5,7 @@ import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransit
 import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
 import { IconArrowLeft, IconCalendar, IconCheck, IconMapPin } from "@/components/icons";
 import { Loader } from "@/components/Loader";
+import { PersonvernPopup } from "@/components/PersonvernPopup";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { KjoringStatus, SvarStatus } from "@/db/schema";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
@@ -87,6 +88,7 @@ export function RsvpSkjema({
   const [svarValg, setSvarValg] = useState<Record<string, SvarStatus>>({});
   const [allergiListe, setAllergiListe] = useState<string[]>([]);
   const [allergiFelt, setAllergiFelt] = useState("");
+  const [allergiSamtykke, setAllergiSamtykke] = useState(false);
   const [epost, setEpost] = useState("");
   const [telefon, setTelefon] = useState("");
   const [kommentar, setKommentar] = useState("");
@@ -151,6 +153,7 @@ export function RsvpSkjema({
         setEpost(info.epost ?? "");
         setTelefon(info.telefon ?? "");
         setAllergiListe(info.allergier);
+        setAllergiSamtykke(info.allergier.length > 0);
         setKommentar(info.kommentar ?? "");
         setOverordnetValg(info.overordnetStatus);
         setKjoringValg(info.kjoring);
@@ -274,6 +277,8 @@ export function RsvpSkjema({
           style={{ width: `${((stegIndeks + 1) / antallSteg) * 100}%` }}
         />
       </div>
+
+      <PersonvernPopup />
 
       <div className={`${cardClass} relative overflow-hidden`}>
         <AnimatePresence mode="wait" custom={retning} initial={false}>
@@ -506,25 +511,41 @@ export function RsvpSkjema({
                   </button>
                 </div>
                 {allergiListe.length > 0 && (
-                  <ul className="flex flex-wrap gap-2">
-                    {allergiListe.map((a) => (
-                      <li key={a}>
-                        <button
-                          type="button"
-                          onClick={() => fjernAllergi(a)}
-                          aria-label={`Fjern ${a}`}
-                          className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
-                        >
-                          {a}
-                          <span aria-hidden="true" className="text-foreground/40">
-                            ×
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <ul className="flex flex-wrap gap-2">
+                      {allergiListe.map((a) => (
+                        <li key={a}>
+                          <button
+                            type="button"
+                            onClick={() => fjernAllergi(a)}
+                            aria-label={`Fjern ${a}`}
+                            className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                          >
+                            {a}
+                            <span aria-hidden="true" className="text-foreground/40">
+                              ×
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <label className="flex items-start gap-2.5 text-sm text-foreground/70">
+                      <input
+                        type="checkbox"
+                        checked={allergiSamtykke}
+                        onChange={(e) => setAllergiSamtykke(e.target.checked)}
+                        className="mt-0.5 h-5 w-5 shrink-0 rounded-md accent-primary"
+                      />
+                      Jeg samtykker til at allergiene lagres og deles med arrangøren.
+                    </label>
+                  </>
                 )}
-                <button type="button" onClick={gaVidere} className={nesteKnappClass}>
+                <button
+                  type="button"
+                  onClick={gaVidere}
+                  disabled={allergiListe.length > 0 && !allergiSamtykke}
+                  className={nesteKnappClass}
+                >
                   Neste
                 </button>
               </div>

@@ -15,7 +15,7 @@ export default function Loading() {
 
       <div className="rounded-2xl bg-surface p-5">
         <div className="h-5 w-36 animate-pulse rounded-lg bg-foreground/10" />
-        <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="mt-3 flex flex-col gap-2">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-16 animate-pulse rounded-xl bg-background" />
           ))}

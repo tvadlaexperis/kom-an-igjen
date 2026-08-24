@@ -64,7 +64,6 @@ export const personer = sqliteTable(
     telefon: text("telefon"),
     allergier: text("allergier", { mode: "json" }).$type<string[]>().notNull().default([]),
     verified: integer("verified", { mode: "boolean" }).notNull().default(true),
-    kommentar: text("kommentar"),
     opprettet: integer("opprettet", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -106,11 +105,11 @@ export const aktivitetsforslag = sqliteTable("aktivitetsforslag", {
     .default(sql`(unixepoch())`),
 });
 
-// Feillogg for eksterne tjenester (chatbot, geokoding) — skrevet til fra eksisterende
-// catch-blokker der feilen allerede fanges. Vises i eVent Internal (/internal/logger).
+// Feillogg for eksterne tjenester (chatbot, geokoding, værmelding) — skrevet til fra
+// eksisterende catch-blokker der feilen allerede fanges. Vises i eVent Internal (/internal/logger).
 export const hendelseslogg = sqliteTable("hendelseslogg", {
   id: text("id").primaryKey(),
-  tjeneste: text("tjeneste").notNull(), // "chatbot" | "geokoding"
+  tjeneste: text("tjeneste").notNull(), // "chatbot" | "geokoding" | "epost" | "vaermelding"
   melding: text("melding").notNull(),
   detaljer: text("detaljer", { mode: "json" }).$type<Record<string, unknown>>(),
   opprettet: integer("opprettet", { mode: "timestamp" })
@@ -197,6 +196,7 @@ export const arrangementSvar = sqliteTable(
     status: text("status", { enum: svarStatus }).notNull(),
     kjoring: text("kjoring", { enum: kjoringStatus }),
     kjoringPlasser: integer("kjoring_plasser"),
+    kommentar: text("kommentar"),
   },
   (table) => [uniqueIndex("arrangement_svar_person_arrangement_idx").on(table.personId, table.arrangementId)],
 );

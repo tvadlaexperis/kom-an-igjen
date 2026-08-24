@@ -13,14 +13,17 @@ const arrangorLenker = [
   { href: `/${STANDARD_ORG_SLUG}/medlemmer`, label: "Medlemmer" },
 ];
 
-// Offentlige sider — ingen innlogging kreves, synlige for alle (deltakere inkludert).
-const offentligeLenker = [
-  { href: "/", label: "Forside" },
-  { href: `/${STANDARD_ORG_SLUG}/forslag`, label: "Aktivitetsforslag" },
-  { href: `/${STANDARD_ORG_SLUG}/qr`, label: "QR-kode" },
-];
-
 export function NavMenu({ innloggetSomArrangor = false }: { innloggetSomArrangor?: boolean }) {
+  // Innlogget arrangør vil se innkomne forslag (oversikt/tavle), ikke skjemaet
+  // for å melde inn et nytt forslag — gjester (uinnlogget) får skjemaet.
+  const offentligeLenker = [
+    { href: "/", label: "Forside" },
+    {
+      href: innloggetSomArrangor ? `/${STANDARD_ORG_SLUG}/forslag-oversikt` : `/${STANDARD_ORG_SLUG}/forslag`,
+      label: "Aktivitetsforslag",
+    },
+    { href: `/${STANDARD_ORG_SLUG}/qr`, label: "QR-kode" },
+  ];
   const lenker = innloggetSomArrangor ? [offentligeLenker[0], ...arrangorLenker, ...offentligeLenker.slice(1)] : offentligeLenker;
   const [apen, setApen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);

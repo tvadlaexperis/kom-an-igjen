@@ -96,3 +96,31 @@ Forbedringsforslag til eVent: ${input.tilbakemeldingUrl}`;
 
   return { emne: `Du er invitert til ${input.tittel}`, tekst, html };
 }
+
+// Sendes når en admin godkjenner en selvregistrert gjest — bekrefter at de nå
+// er med, og peker videre til deres personlige invitasjonslenke.
+export function lagGodkjentEpost(input: {
+  navn: string;
+  tittel: string;
+  lenke: string;
+}): { emne: string; tekst: string; html: string } {
+  const tekst = `Hei ${input.navn}!
+
+Du er godkjent som gjest til ${input.tittel}.
+
+Se invitasjonen og svar her: ${input.lenke}
+
+Vi gleder oss til å se deg!`;
+
+  const innholdHtml = `<p style="margin:0 0 12px;font-size:17px;font-weight:600;">Du er godkjent!</p>
+    <p style="margin:0;">Du er nå godkjent som gjest til ${escapeHtml(input.tittel)}.</p>
+    <p style="margin:16px 0 0;">Vi gleder oss til å se deg, ${escapeHtml(input.navn)}!</p>`;
+
+  const html = byggEpostHtml({
+    forhandsvisning: `Du er godkjent til ${input.tittel}`,
+    innholdHtml,
+    knapp: { tekst: "Se invitasjonen", url: input.lenke },
+  });
+
+  return { emne: `Du er godkjent til ${input.tittel}`, tekst, html };
+}

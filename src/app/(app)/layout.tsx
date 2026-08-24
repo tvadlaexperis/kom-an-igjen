@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* Mobil: hamburger venstre, logo sentrert (grid garanterer sentrering uansett sidebredde) */}
         <div className="mx-auto grid w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
           <NavMenu innloggetSomArrangor={innloggetOrgId !== null} />
-          <Logo />
+          <Logo innloggetSomArrangor={innloggetOrgId !== null} />
           <div className="flex items-center justify-end gap-1">
             <OrgVarselBjelle />
           </div>
@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             max-w-6xl er bevisst bredere enn innholdet under (max-w-4xl på org-admin-sidene) — gir
             headeren mer luft/pust i stedet for å være låst til nøyaktig samme bredde som innholdet. */}
         <div className="mx-auto hidden w-full max-w-6xl items-center justify-between gap-4 px-4 py-2.5 md:flex">
-          <Logo />
+          <Logo innloggetSomArrangor={innloggetOrgId !== null} />
           <div className="flex items-center gap-2">
             <OrgVarselBjelle />
             <NavMenu innloggetSomArrangor={innloggetOrgId !== null} />

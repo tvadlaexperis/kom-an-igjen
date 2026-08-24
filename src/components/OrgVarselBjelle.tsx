@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { hentForslagVarsler, type ForslagVarsel } from "@/app/(app)/orgVarselActions";
+import { hentVarsler, type Varsel } from "@/app/(app)/orgVarselActions";
 import { IconBell } from "@/components/icons";
-import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", {
@@ -18,13 +17,13 @@ const datoFormat = new Intl.DateTimeFormat("nb-NO", {
 // Vises i den globale app-headeren på alle sider, men kun når man faktisk er
 // innlogget i org-sesjonen — usynlig på offentlige gjeste-/markedsføringssider.
 export function OrgVarselBjelle() {
-  const [data, setData] = useState<{ antall: number; forslag: ForslagVarsel[] } | null>(null);
+  const [data, setData] = useState<{ antall: number; varsler: Varsel[] } | null>(null);
   const [apen, setApen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let aktiv = true;
-    hentForslagVarsler().then((resultat) => {
+    hentVarsler().then((resultat) => {
       if (aktiv) setData(resultat);
     });
     return () => {
@@ -55,10 +54,10 @@ export function OrgVarselBjelle() {
       <button
         type="button"
         onClick={() => setApen((v) => !v)}
-        aria-label={data.antall > 0 ? `Innkommende forslag, ${data.antall} nye` : "Innkommende forslag"}
+        aria-label={data.antall > 0 ? `Varslinger, ${data.antall} nye` : "Varslinger"}
         aria-expanded={apen}
         aria-haspopup="true"
-        title="Innkommende forslag"
+        title="Varslinger"
         className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <IconBell className="h-5 w-5" />
@@ -72,36 +71,40 @@ export function OrgVarselBjelle() {
       {apen && (
         <div
           role="dialog"
-          aria-label="Innkommende forslag"
+          aria-label="Varslinger"
           className="absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl bg-surface p-2 shadow-lg"
         >
-          <p className="px-2 py-1.5 text-sm font-semibold">Aktivitetsforslag</p>
-          {data.forslag.length === 0 ? (
-            <p className="px-2 py-3 text-sm text-foreground/50">Ingen nye forslag ennå.</p>
+          <p className="px-2 py-1.5 text-sm font-semibold">Varslinger</p>
+          {data.varsler.length === 0 ? (
+            <p className="px-2 py-3 text-sm text-foreground/50">Ingen nye varslinger.</p>
           ) : (
-            <ul className="flex flex-col gap-0.5">
-              {data.forslag.map((f) => (
-                <li key={f.id}>
+            <ul className="flex flex-col gap-1.5">
+              {data.varsler.map((v) => (
+                <li key={v.id}>
                   <Link
-                    href={`/${STANDARD_ORG_SLUG}/forslag-oversikt`}
+                    href={v.href}
                     onClick={() => setApen(false)}
-                    className="block rounded-xl px-2 py-2 outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+                    className="block rounded-xl bg-background px-3 py-2 outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
                   >
-                    <p className="text-sm font-medium">Nytt aktivitetsforslag</p>
-                    <p className="truncate text-sm text-foreground/60">{f.tekst}</p>
-                    <p className="text-xs text-foreground/40">{datoFormat.format(f.opprettet)}</p>
+                    <p className="text-sm font-medium">
+                      {v.fremhevet && v.tittel.startsWith(v.fremhevet) ? (
+                        <>
+                          <span className="text-primary">{v.fremhevet}</span>
+                          {v.tittel.slice(v.fremhevet.length)}
+                        </>
+                      ) : (
+                        v.tittel
+                      )}
+                    </p>
+                    {v.undertekst && <p className="truncate text-sm text-foreground/60">{v.undertekst}</p>}
+                    {v.opprettet !== undefined && (
+                      <p className="text-xs text-foreground/40">{datoFormat.format(v.opprettet)}</p>
+                    )}
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          <Link
-            href={`/${STANDARD_ORG_SLUG}/forslag-oversikt`}
-            onClick={() => setApen(false)}
-            className="mt-1 block rounded-xl px-2 py-2 text-center text-sm font-medium text-primary outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            Se alle forslag →
-          </Link>
         </div>
       )}
     </div>

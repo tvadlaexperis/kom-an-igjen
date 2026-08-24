@@ -15,10 +15,10 @@ export function OrgHeader({ orgSlug, orgNavn, antallMedlemmer }: Props) {
           href={`/${orgSlug}`}
           className="rounded-md outline-none focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <h1 className="text-xl font-semibold tracking-tight">{orgNavn}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Mine arrangementer</h1>
         </Link>
         <p className="text-sm text-foreground/60">
-          {antallMedlemmer} {antallMedlemmer === 1 ? "person" : "personer"} i teamet
+          {orgNavn} · {antallMedlemmer} {antallMedlemmer === 1 ? "person" : "personer"} i teamet
         </p>
       </div>
 

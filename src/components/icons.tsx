@@ -36,6 +36,23 @@ export function IconMoon({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconCloud({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M7 18.5a4.5 4.5 0 0 1-.5-8.97 5.5 5.5 0 0 1 10.6-1.9A4 4 0 0 1 17 18.5H7Z" />
+    </svg>
+  );
+}
+
+export function IconCloudRain({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M7 16a4.5 4.5 0 0 1-.5-8.97 5.5 5.5 0 0 1 10.6-1.9A4 4 0 0 1 17 16H7Z" />
+      <path d="M8 19.5 7 21.5M12.5 19.5l-1 2M17 19.5l-1 2" />
+    </svg>
+  );
+}
+
 export function IconMenu({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>
@@ -220,6 +237,16 @@ export function IconAlertTriangle({ className = "h-5 w-5" }: IconProps) {
       <path d="M12 3.5 21.5 20h-19Z" />
       <path d="M12 9.5v4.5" />
       <path d="M12 17.25h.01" />
+    </svg>
+  );
+}
+
+export function IconInfo({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5" />
+      <path d="M12 7.75h.01" />
     </svg>
   );
 }

@@ -1,14 +1,20 @@
 import { and, eq } from "drizzle-orm";
+import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
 import { IconAlertTriangle, IconCar, IconHitchhike } from "@/components/icons";
+import { AvvisGjestKnapp } from "@/components/AvvisGjestKnapp";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
 import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
+import { PurrKnapp } from "@/components/PurrKnapp";
 import { SendInvitasjonerKort } from "@/components/SendInvitasjonerKort";
+import { VaerBadge } from "@/components/VaerBadge";
+import { geokodeAdresse } from "@/lib/geokoding";
 import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
+import { hentVaermelding } from "@/lib/vaermelding";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { godkjennPerson } from "./actions";
 
@@ -52,6 +58,7 @@ export default async function ArrangorSide({ params }: Props) {
         status: arrangementSvar.status,
         kjoring: arrangementSvar.kjoring,
         kjoringPlasser: arrangementSvar.kjoringPlasser,
+        kommentar: arrangementSvar.kommentar,
       })
       .from(arrangementSvar)
       .innerJoin(personer, eq(arrangementSvar.personId, personer.id))
@@ -91,9 +98,13 @@ export default async function ArrangorSide({ params }: Props) {
   const haikere = godkjenteGjester.filter((g) => kjoringPerPerson.get(g.id)?.kjoring === "trenger_skyss");
   const totaltLedigePlasser = sjafører.reduce((sum, s) => sum + (s.kjoring.kjoringPlasser ?? 0), 0);
 
-  const kommentarer = godkjenteGjester
-    .filter((g) => g.kommentar?.trim())
-    .map((g) => ({ navn: g.navn, kommentar: g.kommentar!.trim() }));
+  const navnPerPerson = new Map(godkjenteGjester.map((g) => [g.id, g.navn]));
+  const kommentarer = alleOverordnetSvar
+    .filter((s) => s.kommentar?.trim() && navnPerPerson.has(s.personId))
+    .map((s) => ({ navn: navnPerPerson.get(s.personId)!, kommentar: s.kommentar!.trim() }));
+
+  const koordinat = await geokodeAdresse(arrangement.stedNavn);
+  const vaer = koordinat ? await hentVaermelding(koordinat, arrangement.tidspunkt) : null;
 
   const host = (await headers()).get("host");
   const protokoll = host?.startsWith("localhost") ? "http" : "https";
@@ -107,13 +118,13 @@ export default async function ArrangorSide({ params }: Props) {
   });
 
   const statKort = [
-    { tittel: "Kommer", antall: gjesteGrupper[0].gjester.length },
-    { tittel: "Kommer kanskje", antall: gjesteGrupper[1].gjester.length },
-    { tittel: "Kommer ikke", antall: gjesteGrupper[2].gjester.length },
-    { tittel: "Har ikke svart", antall: harIkkeSvart.length },
+    { tittel: "Kommer", antall: gjesteGrupper[0].gjester.length, farge: "text-green-800 dark:text-green-500" },
+    { tittel: "Kommer kanskje", antall: gjesteGrupper[1].gjester.length, farge: "text-amber-800 dark:text-amber-500" },
+    { tittel: "Kommer ikke", antall: gjesteGrupper[2].gjester.length, farge: "text-primary" },
+    { tittel: "Har ikke svart", antall: harIkkeSvart.length, farge: "text-foreground/70" },
   ];
 
-  const ikkeSvartIds = harIkkeSvart.map((g) => g.id);
+  const purrMottakerIds = harIkkeSvart.filter((g) => g.epost).map((g) => g.id);
 
   function gjesteRad(gjest: (typeof godkjenteGjester)[number]) {
     const kjoring = kjoringPerPerson.get(gjest.id);
@@ -172,14 +183,30 @@ export default async function ArrangorSide({ params }: Props) {
     >
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{arrangement.tittel}</h1>
-        <p className="text-sm text-foreground/60">Arrangørside</p>
+        <p className="flex items-center gap-3 text-sm text-foreground/60">
+          <span>{arrangement.stedNavn}</span>
+          {vaer && <VaerBadge vaer={vaer} />}
+        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-foreground/60">Arrangørside</p>
+          <Link
+            href={`/i/${kortkode}`}
+            title="Se hvordan invitasjonen ser ut for gjestene"
+            className="text-sm font-medium text-primary transition-colors hover:text-primary-hover"
+          >
+            Se invitasjonssiden →
+          </Link>
+        </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-4 gap-2 rounded-2xl bg-surface px-4 py-3">
         {statKort.map((s) => (
-          <div key={s.tittel} className="rounded-2xl bg-surface p-4">
-            <p className="text-2xl font-semibold tracking-tight">{s.antall}</p>
-            <p className="text-sm text-foreground/60">{s.tittel}</p>
+          <div key={s.tittel} className="flex flex-col">
+            <p className={`text-lg font-semibold leading-tight ${s.farge}`}>{s.antall}</p>
+            <p className="text-xs leading-tight text-foreground/60">{s.tittel}</p>
+            {s.tittel === "Har ikke svart" && purrMottakerIds.length > 0 && (
+              <PurrKnapp kortkode={kortkode} personIds={purrMottakerIds} />
+            )}
           </div>
         ))}
       </div>
@@ -196,7 +223,6 @@ export default async function ArrangorSide({ params }: Props) {
             <SendInvitasjonerKort
               kortkode={kortkode}
               medlemmer={gjester.map((g) => ({ id: g.id, navn: g.navn, epost: g.epost }))}
-              ikkeSvartIds={ikkeSvartIds}
             />
           </section>
 
@@ -270,24 +296,25 @@ export default async function ArrangorSide({ params }: Props) {
               <h2 id="kø-heading" className="text-base font-semibold">
                 Godkjenningskø
               </h2>
-              <ul className="mt-3 flex flex-col gap-2">
+              <ul className="mt-3 flex flex-col gap-3">
                 {ventendeGjester.map((gjest) => (
-                  <li
-                    key={gjest.id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-background p-3"
-                  >
+                  <li key={gjest.id} className="flex flex-col gap-3 rounded-xl bg-background p-3">
                     <div>
                       <p className="font-medium">{gjest.navn}</p>
-                      {gjest.epost && <p className="text-sm text-foreground/60">{gjest.epost}</p>}
+                      {gjest.epost && <p className="text-sm break-all text-foreground/60">{gjest.epost}</p>}
                     </div>
-                    <form action={godkjennPerson.bind(null, kortkode, gjest.id)}>
-                      <button
-                        type="submit"
-                        className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
-                      >
-                        Godkjenn
-                      </button>
-                    </form>
+                    <div className="flex items-center gap-2">
+                      <form action={godkjennPerson.bind(null, kortkode, gjest.id)} className="flex-1">
+                        <button
+                          type="submit"
+                          title={`Godkjenn ${gjest.navn}`}
+                          className="w-full rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+                        >
+                          Godkjenn
+                        </button>
+                      </form>
+                      <AvvisGjestKnapp kortkode={kortkode} personId={gjest.id} navn={gjest.navn} />
+                    </div>
                   </li>
                 ))}
               </ul>

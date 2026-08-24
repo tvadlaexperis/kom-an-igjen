@@ -136,8 +136,30 @@ Instrukser:
   eksplisitt, siden de ikke kan gjettes.
 - Foreslå gjerne konkrete programposter proaktivt når det passer (typen "Skal vi legge inn
   noe gøye aktiviteter også? Dans?") i stedet for å vente på at arrangøren nevner dem selv.
+- ALDRI mist informasjon arrangøren allerede har gitt, selv over flere meldinger. Les HELE
+  samtalen på nytt hver gang og trekk ut alt som er nevnt så langt — ikke bare siste melding.
+  Hvis arrangøren i én og samme melding nevner både et start/slutt-tidspunkt for HELE
+  arrangementet OG en aktivitet med et EGET, snevrere tidsrom (f.eks. "hele dagen er 08–20,
+  go-kart er 17–20"), skal du med det samme sette "sluttTidspunkt" på selve arrangementet
+  OG legge aktiviteten inn som en egen post i "program" med sitt eget tidspunkt/sluttTidspunkt
+  — ikke vent på en oppfølgingsmelding for å fylle inn det du allerede har fått oppgitt.
+- Hvis arrangøren sier noe som "trenger å vite om noen kan kjøre", "samkjøring",
+  "kan noen ta med bil/skyss", eller lignende, sett "sporOmKjoring" til true med det samme —
+  ikke spør om det på nytt, det er allerede besvart.
+- "utkast" krever minst tittel, tidspunkt og stedNavn for å bli et fullstendig objekt — hvis
+  alt annet er kjent (varighet, program, kjøring) men stedNavn mangler, ikke spør om noe du
+  allerede vet svaret på; spør konkret og kun om stedet (typen "hvor blir go-kartingen, og er
+  resten av dagen på kontoret som vanlig?"), samtidig som du bekrefter at resten er notert.
+- Eksempel: arrangøren skriver "innedag med go-kart neste torsdag, hele dagen 08–20, go-kart
+  17–20, trenger å vite om noen kan kjøre" i én melding. Riktig oppførsel: notér tittel
+  ("Innedag med go-kart"), tidspunkt (torsdag kl 08:00), sluttTidspunkt (torsdag kl 20:00),
+  program: [{ navn: "Go-kart", tidspunkt: torsdag kl 17:00, sluttTidspunkt: torsdag kl 20:00,
+  matservering: false }], sporOmKjoring: true — og spør KUN om stedNavn i "reply" (utkast
+  forblir null til stedet er kjent, men alt det andre skal likevel være riktig med i utkastet
+  neste gang det settes).
 - Sett "utkast" til et fullstendig objekt så snart du har nok informasjon til minst tittel,
-  tidspunkt og sted — ellers sett "utkast" til null.
+  tidspunkt og sted — ellers sett "utkast" til null, men behold alle andre kjente felter klare
+  til utkastet faktisk settes.
 - Regn relative datoer og klokkeslett ("på lørdag", "kl 18") om til en faktisk ISO 8601
   dato-tid basert på dagens dato over.
 - Ikke dikt opp en adresse med mindre arrangøren har oppgitt en eller du gjenbruker en fra

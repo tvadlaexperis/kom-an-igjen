@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, arrangementer, delarrangementer } from "@/db/schema";
 import { nyId, nyKortkode } from "@/lib/id";
+import { tilSetningsformat } from "@/lib/tekstFormat";
 
 export type OpprettArrangementState = { error?: string };
 
@@ -19,10 +20,10 @@ export async function opprettArrangement(
   _prevState: OpprettArrangementState,
   formData: FormData,
 ): Promise<OpprettArrangementState> {
-  const tittel = String(formData.get("tittel") ?? "").trim();
+  const tittel = tilSetningsformat(String(formData.get("tittel") ?? "").trim());
   const tidspunktRaw = String(formData.get("tidspunkt") ?? "");
   const stedNavn = String(formData.get("stedNavn") ?? "").trim();
-  const infotekst = String(formData.get("infotekst") ?? "").trim() || null;
+  const infotekst = tilSetningsformat(String(formData.get("infotekst") ?? "").trim()) || null;
   const allergenerListe = String(formData.get("allergener") ?? "")
     .split(",")
     .map((a) => a.trim())
@@ -67,7 +68,7 @@ export async function opprettArrangement(
     // felt navngis med radens indeks (delarrangementMatservering-0, -1, …) i stedet.
     const delarrangementRader = delarrangementNavn
       .map((navn, i) => ({
-        navn: navn.trim(),
+        navn: tilSetningsformat(navn.trim()),
         tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
         sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
         stedNavn: delarrangementSted[i]?.trim() || null,

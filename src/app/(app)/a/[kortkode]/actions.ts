@@ -7,10 +7,45 @@ import { db } from "@/db";
 import { arrangementer, delarrangementer, organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { lagPersonToken } from "@/lib/personToken";
-import { lagPersonligInvitasjonsepost } from "@/lib/invitasjonstekst";
+import { lagGodkjentEpost, lagPersonligInvitasjonsepost } from "@/lib/invitasjonstekst";
 import { sendEpost } from "@/lib/epost";
 
 export async function godkjennPerson(kortkode: string, personId: string) {
+  const rader = await db
+    .select({ organisasjonId: arrangementer.organisasjonId, tittel: arrangementer.tittel })
+    .from(arrangementer)
+    .where(eq(arrangementer.kortkode, kortkode))
+    .limit(1);
+  const arrangement = rader[0];
+  if (!arrangement || !(await harOrgSesjon(arrangement.organisasjonId))) {
+    throw new Error("Ikke tilgang.");
+  }
+
+  const personRader = await db
+    .select({ navn: personer.navn, epost: personer.epost })
+    .from(personer)
+    .where(and(eq(personer.id, personId), eq(personer.organisasjonId, arrangement.organisasjonId)))
+    .limit(1);
+  const person = personRader[0];
+
+  // Personer hører til Organisasjon, ikke Arrangement — uten organisasjonId-sjekken her
+  // kunne en innlogget admin i én org godkjenne en vilkårlig person i en annen org.
+  await db
+    .update(personer)
+    .set({ verified: true })
+    .where(and(eq(personer.id, personId), eq(personer.organisasjonId, arrangement.organisasjonId)));
+  revalidatePath(`/a/${kortkode}`);
+
+  if (person?.epost) {
+    const host = (await headers()).get("host");
+    const protokoll = host?.startsWith("localhost") ? "http" : "https";
+    const lenke = `${protokoll}://${host}/i/${kortkode}?p=${lagPersonToken(personId)}`;
+    const { emne, tekst, html } = lagGodkjentEpost({ navn: person.navn, tittel: arrangement.tittel, lenke });
+    await sendEpost({ til: person.epost, emne, tekst, html });
+  }
+}
+
+export async function avvisPerson(kortkode: string, personId: string) {
   const rader = await db
     .select({ organisasjonId: arrangementer.organisasjonId })
     .from(arrangementer)
@@ -21,12 +56,17 @@ export async function godkjennPerson(kortkode: string, personId: string) {
     throw new Error("Ikke tilgang.");
   }
 
-  // Personer hører til Organisasjon, ikke Arrangement — uten organisasjonId-sjekken her
-  // kunne en innlogget admin i én org godkjenne en vilkårlig person i en annen org.
+  // Kun uverifiserte personer kan avvises herfra — en godkjent gjest slettes
+  // aldri ved et uhell via denne knappen.
   await db
-    .update(personer)
-    .set({ verified: true })
-    .where(and(eq(personer.id, personId), eq(personer.organisasjonId, arrangement.organisasjonId)));
+    .delete(personer)
+    .where(
+      and(
+        eq(personer.id, personId),
+        eq(personer.organisasjonId, arrangement.organisasjonId),
+        eq(personer.verified, false),
+      ),
+    );
   revalidatePath(`/a/${kortkode}`);
 }
 

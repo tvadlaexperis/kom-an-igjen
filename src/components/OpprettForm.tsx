@@ -1,10 +1,17 @@
 "use client";
 
+import type { CalendarDateTime } from "@internationalized/date";
 import { useActionState, useId, useState } from "react";
 import { opprettArrangement, type OpprettArrangementState } from "@/app/(app)/[orgSlug]/opprett/actions";
 import type { UtkastData } from "@/app/(app)/[orgSlug]/opprett/chatActions";
-import { DateTimeField } from "@/components/DateTimeField";
+import { DateTimeField, tilDatoVerdi } from "@/components/DateTimeField";
 import { SubmitButton } from "@/components/SubmitButton";
+import { tilSetningsformat } from "@/lib/tekstFormat";
+
+function normaliserOnBlur(e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  const normalisert = tilSetningsformat(e.target.value);
+  if (normalisert !== e.target.value) e.target.value = normalisert;
+}
 
 const inputClass =
   "w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40";
@@ -21,13 +28,25 @@ function ProgramPostRad({
   index,
   onFjern,
   defaultValues,
+  minValue,
+  maxValue,
 }: {
   formId: string;
   index: number;
   onFjern: () => void;
   defaultValues?: ProgramUtkast;
+  minValue?: CalendarDateTime | null;
+  maxValue?: CalendarDateTime | null;
 }) {
   const [matservering, setMatservering] = useState(defaultValues?.matservering ?? false);
+  const [start, setStart] = useState<CalendarDateTime | null>(() => tilDatoVerdi(defaultValues?.tidspunkt));
+  const [slutt, setSlutt] = useState<CalendarDateTime | null>(() => tilDatoVerdi(defaultValues?.sluttTidspunkt));
+
+  function handleStartChange(v: CalendarDateTime | null) {
+    setStart(v);
+    // Så man slipper å klikke seg fram til samme dato på nytt for sluttfeltet.
+    if (v && slutt === null) setSlutt(v.add({ hours: 5 }));
+  }
 
   return (
     <li className="rounded-xl bg-background p-4">
@@ -42,6 +61,7 @@ function ProgramPostRad({
             type="text"
             required
             defaultValue={defaultValues?.navn}
+            onBlur={normaliserOnBlur}
             placeholder="Navn, f.eks. Minigolf"
             className={`${inputClass} bg-surface`}
           />
@@ -61,13 +81,19 @@ function ProgramPostRad({
             label="Starter"
             required
             bg="bg-surface"
-            defaultValue={defaultValues?.tidspunkt}
+            value={start}
+            onChange={handleStartChange}
+            minValue={minValue ?? undefined}
+            maxValue={maxValue ?? undefined}
           />
           <DateTimeField
             name="delarrangementSluttTidspunkt"
             label="Slutter (valgfritt)"
             bg="bg-surface"
-            defaultValue={defaultValues?.sluttTidspunkt}
+            value={slutt}
+            onChange={setSlutt}
+            minValue={start ?? minValue ?? undefined}
+            maxValue={maxValue ?? undefined}
           />
         </div>
 
@@ -134,6 +160,15 @@ export function OpprettForm({
   );
   const formId = useId();
 
+  const [start, setStart] = useState<CalendarDateTime | null>(() => tilDatoVerdi(defaultVerdier?.tidspunkt));
+  const [slutt, setSlutt] = useState<CalendarDateTime | null>(() => tilDatoVerdi(defaultVerdier?.sluttTidspunkt));
+
+  function handleStartChange(v: CalendarDateTime | null) {
+    setStart(v);
+    // Så man slipper å klikke seg fram til samme dato på nytt for sluttfeltet.
+    if (v && slutt === null) setSlutt(v.add({ hours: 5 }));
+  }
+
   function leggTilDelarrangement() {
     setDelrader((rader) => [...rader, { key: `${Date.now()}-${rader.length}` }]);
   }
@@ -157,17 +192,20 @@ export function OpprettForm({
               type="text"
               required
               defaultValue={defaultVerdier?.tittel}
+              onBlur={normaliserOnBlur}
               placeholder="F.eks. Innedag + minigolf"
               className={inputClass}
             />
           </div>
 
           <div className="flex flex-col gap-4">
-            <DateTimeField name="tidspunkt" label="Starter" required defaultValue={defaultVerdier?.tidspunkt} />
+            <DateTimeField name="tidspunkt" label="Starter" required value={start} onChange={handleStartChange} />
             <DateTimeField
               name="sluttTidspunkt"
               label="Slutter (valgfritt)"
-              defaultValue={defaultVerdier?.sluttTidspunkt}
+              value={slutt}
+              onChange={setSlutt}
+              minValue={start ?? undefined}
             />
           </div>
 
@@ -195,6 +233,7 @@ export function OpprettForm({
               name="infotekst"
               rows={4}
               defaultValue={defaultVerdier?.infotekst}
+              onBlur={normaliserOnBlur}
               placeholder="Velkomsthilsen og praktisk info gjestene bør vite før de kommer"
               className={`${inputClass} resize-y`}
             />
@@ -256,6 +295,8 @@ export function OpprettForm({
                 index={i}
                 onFjern={() => fjernDelarrangement(rad.key)}
                 defaultValues={defaultVerdier?.program?.[i]}
+                minValue={start}
+                maxValue={slutt}
               />
             ))}
           </ul>
