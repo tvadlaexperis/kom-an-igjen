@@ -61,6 +61,16 @@ export function IconMenu({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconDots({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} fill="currentColor" stroke="none" className={className}>
+      <circle cx="5" cy="12" r="1.75" />
+      <circle cx="12" cy="12" r="1.75" />
+      <circle cx="19" cy="12" r="1.75" />
+    </svg>
+  );
+}
+
 export function IconClose({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>

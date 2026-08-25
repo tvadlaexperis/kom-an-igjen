@@ -97,16 +97,16 @@ export default async function OrganisasjonSide({ params }: Props) {
       <li key={a.id}>
         <Link
           href={`/a/${a.kortkode}`}
-          className="flex items-start gap-3 rounded-xl bg-background p-4 outline-none transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
+          className="flex items-center gap-3 p-5 outline-none transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary md:gap-4 md:rounded-xl md:bg-background"
         >
-          <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <IconCalendar className="h-5 w-5" />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary md:h-11 md:w-11">
+            <IconCalendar className="h-4 w-4 md:h-5 md:w-5" />
           </span>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <p className="font-medium">{a.tittel}</p>
-              <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+              <span className="hidden shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary md:inline-flex">
                 {statusEtikett(dagerTil(a.tidspunkt, na))}
               </span>
             </div>
@@ -165,7 +165,7 @@ export default async function OrganisasjonSide({ params }: Props) {
       <li key={a.id}>
         <Link
           href={`/a/${a.kortkode}`}
-          className="block rounded-xl bg-background p-3 outline-none focus-visible:outline-2 focus-visible:outline-primary"
+          className="block p-3 outline-none focus-visible:outline-2 focus-visible:outline-primary md:rounded-xl md:bg-background"
         >
           <p className="font-medium text-foreground/70">{a.tittel}</p>
           <p className="mt-1 text-sm text-foreground/50">
@@ -190,7 +190,9 @@ export default async function OrganisasjonSide({ params }: Props) {
             Ingen kommende arrangementer — opprett det første over.
           </p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">{kommende.map(arrangementKort)}</ul>
+          <ul className="mt-4 flex flex-col divide-y divide-border md:divide-y-0 md:gap-3">
+            {kommende.map(arrangementKort)}
+          </ul>
         )}
       </section>
 
@@ -200,7 +202,9 @@ export default async function OrganisasjonSide({ params }: Props) {
             Historikk ({tidligere.length})
             <IconChevronDown className="h-4 w-4 text-foreground/50 transition-transform group-open:rotate-180" />
           </summary>
-          <ul className="mt-3 flex flex-col gap-2">{tidligere.map(historikkKort)}</ul>
+          <ul className="mt-3 flex flex-col divide-y divide-border md:divide-y-0 md:gap-2">
+            {tidligere.map(historikkKort)}
+          </ul>
         </details>
       )}
     </main>
