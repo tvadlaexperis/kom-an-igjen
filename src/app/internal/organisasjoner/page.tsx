@@ -1,6 +1,7 @@
 import { count } from "drizzle-orm";
 import { db } from "@/db";
 import { arrangementer, organisasjoner } from "@/db/schema";
+import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", {
@@ -22,6 +23,7 @@ export default async function OrganisasjonerSide() {
 
   return (
     <div className="flex flex-col gap-4">
+      <MobilTilbakeTil href="/internal" />
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Organisasjoner</h1>
         <p className="mt-1 text-sm text-foreground/60">

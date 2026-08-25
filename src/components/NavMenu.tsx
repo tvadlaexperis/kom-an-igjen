@@ -84,7 +84,7 @@ export function NavMenu({
         <nav
           id="hovednavigasjon"
           aria-label="Hovednavigasjon"
-          className="absolute top-13 right-0 flex w-56 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg"
+          className="absolute top-13 right-0 flex w-56 flex-col gap-1 rounded-2xl border border-border bg-surface p-2"
         >
           {lenker.map((lenke) => (
             <Link

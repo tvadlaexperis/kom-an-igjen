@@ -7,6 +7,7 @@ import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { SlettForslagKnapp } from "@/components/SlettForslagKnapp";
 import { IconQrCode } from "@/components/icons";
+import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", {
@@ -59,6 +60,7 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
+      <MobilTilbakeTil href={`/${orgSlug}`} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Aktivitetsforslag</h1>

@@ -66,7 +66,7 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
         aria-expanded={apen}
         aria-controls="internal-navigasjon"
         aria-label={apen ? "Lukk meny" : "Åpne meny"}
-        className="flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+        className="glass-30 flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
       >
         {apen ? <IconClose /> : <IconMenu />}
       </button>
@@ -75,7 +75,7 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
         <nav
           id="internal-navigasjon"
           aria-label="eVent Internal-seksjoner"
-          className={`absolute top-13 flex w-56 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg ${
+          className={`absolute top-13 flex w-56 flex-col gap-1 rounded-2xl border border-border bg-surface p-2 ${
             plassering === "right" ? "right-0 left-auto" : "left-0"
           }`}
         >

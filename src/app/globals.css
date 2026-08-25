@@ -127,7 +127,7 @@ button:not(:disabled) {
   border-radius: 1rem;
   background: var(--surface);
   color: var(--foreground);
-  box-shadow: 0 4px 24px rgb(0 0 0 / 0.15);
+  border: 1px solid var(--border);
 }
 
 .leaflet-popup-tip {
@@ -236,17 +236,70 @@ button:not(:disabled) {
   opacity: 0.7;
 }
 
-/* "30% glass" for mobil nav-chrome (tilbakeknapp, meny, bjelle, header) — lett
-   tint i vanlig nettleser-fane, ekte backdrop-filter kun når appen er lagt til
-   på hjemskjermen (display-mode: standalone). Aldri brukt på desktop. */
-.glass-30 {
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
+/* Glass-familien for mobil knapper — "vi leker ikke på mobil" (bruker,
+   2026-08-25): ALLE knapper på mobil skal ha glass, ikke bare nav-chrome.
+   Selv-scopet til mobil via (max-width: 767px) — samme brytningspunkt som
+   Tailwinds md: — slik at klassene trygt kan legges rett i delte
+   komponenter (SubmitButton, RsvpSkjema, DateTimeField m.fl.) som IKKE har
+   egne mobil/desktop-JSX-grener, uten risiko for lekkasje til desktop.
+   Enda sterkere blur når appen er lagt til på hjemskjermen
+   (display-mode: standalone).
+
+   2026-08-25, presisert: "knappene hvite med glass, typisk glass knapp!
+   ingen sort border!" — .glass-30 er DEN generelle "typiske glass-knapp"-
+   stilen (hvit/lys frostet flate) og brukes nå på alle sekundærknapper, ikke
+   bare nav-chrome. Ringen (box-shadow) som ga kanten definisjon er fjernet
+   etter bruker sitt ønske — ingen synlig border/ring i det hele tatt lenger.
+
+   - .glass-30      — hvit/lys frostet "typisk glass-knapp"-flate. Brukes på
+                       alle sekundærknapper (tilbakeknapp, meny, bjelle,
+                       Medlemmer-lenke, kalenderknapper, chips m.m.).
+   - .glass-header  — samme blur/frost-teknikk som .glass-30, men basert på
+                       --background (appens grå flate) i stedet for --surface
+                       (hvit). Brukes KUN på selve header-baren, som skal lese
+                       som "grå bakgrunn med glass", ikke som en hvit plate
+                       oppå den grå appen ("egentlig er det jeg ber om å
+                       fjerne hvitfarge på header", bruker).
+   - .glass-primary — for heldekkede bg-primary-CTA-er. Beholder
+                       merkevarefargen (bordeaux), men gjør den halvgjennomsiktig
+                       + blurret i stedet for solid, slik at den fortsatt leses
+                       som "primærknappen" — bare med iOS-frost i stedet for flat. */
+@media (max-width: 767px) {
+  .glass-30 {
+    background: color-mix(in srgb, var(--surface) 68%, transparent);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+  }
+
+  .glass-header {
+    background: color-mix(in srgb, var(--background) 75%, transparent);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+  }
+
+  .glass-primary {
+    background: color-mix(in srgb, var(--primary) 82%, transparent);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+  }
 }
 
 @media (display-mode: standalone) {
   .glass-30 {
     background: color-mix(in srgb, var(--surface) 55%, transparent);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  .glass-header {
+    background: color-mix(in srgb, var(--background) 60%, transparent);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  .glass-primary {
+    background: color-mix(in srgb, var(--primary) 70%, transparent);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
   }
 }

@@ -21,17 +21,57 @@ npm install
 npm run dev
 ```
 
-Åpne [http://localhost:3000](http://localhost:3000). Uten Turso-oppsett
-faller databasen automatisk tilbake til en lokal SQLite-fil (`local.db`),
-så appen kjører uten ekstern konto. Kjør migrasjonen mot den lokale
-filen med:
+Åpne [http://localhost:3000](http://localhost:3000). Uten noen `.env.local`
+i det hele tatt faller databasen automatisk tilbake til en lokal SQLite-fil
+(`local.db`, gitignored, opprettes automatisk), så appen kjører helt uten
+ekstern konto — resten av env-variablene under er også alle valgfrie i dev,
+se tabellen for hva du mister uten dem.
+
+Skjemaet må inn i `local.db` før noe fungerer:
 
 ```bash
 npm run db:push
 ```
 
-Når du er klar til å koble på ekte Turso: kopier `.env.local.example`
-til `.env.local` og fyll inn `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`.
+Vil du seede noen test-data (organisasjon + demo-arrangementer)?
+
+```bash
+node --env-file=.env.local scripts/seed.mjs
+```
+
+### Miljøvariabler
+
+Kopier `.env.local.example` til `.env.local` og fyll inn det du trenger.
+Alt er valgfritt i dev — appen degraderer til en tydelig feilmelding eller
+et fallback i stedet for å krasje (jf. `.env.local.example` sine egne
+kommentarer for detaljer per variabel):
+
+| Variabel | Trengs for | Uten den |
+| --- | --- | --- |
+| `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Ekte Turso-database i stedet for `local.db` | Bruker lokal SQLite-fil automatisk |
+| `SESSION_SECRET` | Signering av org-/internal-sesjonscookies | Dev-fallback (usikker, kun lokalt) — **kaster i produksjon** hvis den mangler |
+| `CF_ACCOUNT_ID` / `CF_API_TOKEN` / `CF_MODEL` | KI-assistenten på opprett-siden (se under) | Chat-boksen viser en norsk feilmelding, resten av skjemaet fungerer som vanlig |
+| `RESEND_API_KEY` / `RESEND_EMAIL_DOMAIN` | Ekte utsending av invitasjoner/magic-link-mail | Forsøket logges, ingenting sendes — appen krasjer ikke |
+| `INTERNAL_ALLOWLIST_EPOSTER` | Ekstra enkeltpersoner utenfor `@no.experis.com` med tilgang til `/internal` | Kun `@no.experis.com`-adresser slipper inn |
+| `INTERNAL_ADMIN_EPOST` | Mottaker for "be om tilgang"-varsler fra `/internal` | Ingen varsel sendes ved tilgangsforespørsler |
+
+Når du er klar til å koble på ekte Turso: fyll inn `TURSO_DATABASE_URL` /
+`TURSO_AUTH_TOKEN` og kjør `npm run db:push` på nytt mot den.
+
+**Til lokal utvikling** bruker du `npm run db:push` (rask, direkte skjema-sync).
+**Mot produksjon** går skjemaendringer via committede migrasjoner
+(`npm run db:generate` → sjekk inn filene i `drizzle/`) som kjøres automatisk
+av `vercel-build`-scriptet ved deploy — se `claude.md` (2026-08-19-beslutningen)
+for hvorfor `db:push` alene mot prod tidligere forårsaket nedetid.
+
+### Feilsøking: "Vi opplever for tiden litt problemer med tjenesten"
+
+Denne banneren (`StatusBanner.tsx`) vises når `sjekkDatabaseLive()` eller
+`hentChatbotStatus()` (`src/lib/helsesjekk.ts`) rapporterer en tjeneste som
+nede. Chatbot-statusen caches i 5 minutter (`tjenestestatus`-tabellen) — en
+forbigående Cloudflare-feil kan derfor vise banneret i inntil 5 minutter
+selv etter at tjenesten er tilbake. Sjekk `/internal/stack` for live status,
+eller vent ut cache-vinduet, før du antar noe faktisk er galt.
 
 ## Tech stack
 

@@ -1,4 +1,5 @@
 import { hentChatbotStatus, sjekkDatabaseLive, type TjenesteStatus } from "@/lib/helsesjekk";
+import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 
 const CF_MODEL = process.env.CF_MODEL || "@cf/meta/llama-3.1-8b-instruct";
 
@@ -75,6 +76,7 @@ export default async function StackSide() {
 
   return (
     <div className="flex flex-col gap-4">
+      <MobilTilbakeTil href="/internal" />
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Stack</h1>
         <p className="mt-1 text-sm text-foreground/60">

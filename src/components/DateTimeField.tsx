@@ -83,24 +83,24 @@ export function DateTimeField({
             />
           )}
         </DateInput>
-        <Button className="ml-auto shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
+        <Button className="glass-30 ml-auto shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
           Velg
         </Button>
       </Group>
-      <Popover className="entering:animate-in entering:fade-in entering:zoom-in-95 exiting:animate-out exiting:fade-out exiting:zoom-out-95 rounded-2xl bg-surface p-4 shadow-lg">
+      <Popover className="entering:animate-in entering:fade-in entering:zoom-in-95 exiting:animate-out exiting:fade-out exiting:zoom-out-95 rounded-2xl border border-border bg-surface p-4">
         <Dialog className="outline-none">
           <Calendar>
             <header className="mb-3 flex items-center justify-between">
               <Button
                 slot="previous"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-lg data-[hovered]:bg-primary/10"
+                className="glass-30 flex h-9 w-9 items-center justify-center rounded-full text-lg data-[hovered]:bg-primary/10"
               >
                 ‹
               </Button>
               <Heading className="text-sm font-semibold" />
               <Button
                 slot="next"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-lg data-[hovered]:bg-primary/10"
+                className="glass-30 flex h-9 w-9 items-center justify-center rounded-full text-lg data-[hovered]:bg-primary/10"
               >
                 ›
               </Button>

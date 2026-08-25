@@ -37,7 +37,7 @@ export function MedlemsListe({ orgSlug, medlemmer }: { orgSlug: string; medlemme
         {medlemmer.length === 0 ? (
           <p className="mt-3 text-sm text-foreground/50">Ingen medlemmer ennå.</p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">
+          <ul className="mt-3 flex flex-col divide-y divide-border">
             {medlemmer.map((m) => (
               <MedlemRad key={m.id} orgSlug={orgSlug} medlem={m} />
             ))}
@@ -108,7 +108,7 @@ function MedlemRad({ orgSlug, medlem }: { orgSlug: string; medlem: Medlem }) {
   }
 
   return (
-    <li className="flex items-center gap-2 rounded-xl bg-background p-3">
+    <li className="flex items-center gap-2 py-3">
       <div className="min-w-0 flex-1">
         <p className="font-medium">{medlem.navn}</p>
         <p className="truncate text-sm text-foreground/60">
@@ -123,7 +123,7 @@ function MedlemRad({ orgSlug, medlem }: { orgSlug: string; medlem: Medlem }) {
         onClick={() => setRedigerer(true)}
         aria-label={`Rediger ${medlem.navn}`}
         title={`Rediger ${medlem.navn}`}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+        className="glass-30 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <IconPencil className="h-4 w-4" />
       </button>
@@ -149,7 +149,7 @@ function RedigerMedlemForm({
   }, [state, onFerdig]);
 
   return (
-    <li className="rounded-xl bg-background p-3">
+    <li className="py-3">
       <form action={formAction} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-navn`} className="text-sm font-medium text-foreground/80">

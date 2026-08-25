@@ -25,7 +25,7 @@ function HandlingKnapp({
       disabled={pending}
       aria-busy={pending}
       title={pending ? pendingText : tittel}
-      className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
+      className="glass-primary inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
     >
       <IconSend className="h-4 w-4" />
       {pending ? pendingText : children}

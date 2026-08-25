@@ -105,6 +105,17 @@ export function IconArrowLeft({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+// iOS-stil tilbake-chevron — kun vinkelen, ingen skaft, jf. Apples eget
+// tilbakeknapp-ikon. Tykkere strøk (2.5 vs. filens vanlige 1.75) siden en
+// bar chevron uten skaft leser tynt/svakt ved standard stroke-width.
+export function IconChevronLeft({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} strokeWidth={2.5} className={className}>
+      <path d="M15 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
 export function IconCheck({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>

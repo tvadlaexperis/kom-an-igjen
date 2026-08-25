@@ -16,7 +16,7 @@ const datoFormat = new Intl.DateTimeFormat("nb-NO", {
 
 // Vises i den globale app-headeren på alle sider, men kun når man faktisk er
 // innlogget i org-sesjonen — usynlig på offentlige gjeste-/markedsføringssider.
-export function OrgVarselBjelle() {
+export function OrgVarselBjelle({ glass = false }: { glass?: boolean }) {
   const [data, setData] = useState<{ antall: number; varsler: Varsel[] } | null>(null);
   const [apen, setApen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,7 +58,7 @@ export function OrgVarselBjelle() {
         aria-expanded={apen}
         aria-haspopup="true"
         title="Varslinger"
-        className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+        className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary ${glass ? "glass-30" : ""}`}
       >
         <IconBell className="h-5 w-5" />
         {data.antall > 0 && (
@@ -72,7 +72,7 @@ export function OrgVarselBjelle() {
         <div
           role="dialog"
           aria-label="Varslinger"
-          className="absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl bg-surface p-2 shadow-lg"
+          className="absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-border bg-surface p-2"
         >
           <p className="px-2 py-1.5 text-sm font-semibold">Varslinger</p>
           {data.varsler.length === 0 ? (

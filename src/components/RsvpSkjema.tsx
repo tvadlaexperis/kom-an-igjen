@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
-import { IconArrowLeft, IconCalendar, IconCheck, IconMapPin } from "@/components/icons";
+import { IconCalendar, IconCheck, IconChevronLeft, IconMapPin } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 import { PersonvernPopup } from "@/components/PersonvernPopup";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -36,7 +36,7 @@ type PersonValg = { type: "eksisterende"; id: string; navn: string } | { type: "
 const inputClass = "w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40";
 const cardClass = "rounded-2xl bg-surface p-6";
 const nesteKnappClass =
-  "mt-2 h-12 w-full rounded-full bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40";
+  "glass-primary mt-2 h-12 w-full rounded-full bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40";
 
 const svarEtikett: Record<SvarStatus, string> = { ja: "Ja, jeg kommer", nei: "Nei, kan ikke", kanskje: "Kanskje" };
 const kjoringEtikett: Record<KjoringStatus, string> = {
@@ -206,7 +206,11 @@ export function RsvpSkjema({
     setAllergiListe((liste) => liste.filter((a) => a !== verdi));
   }
 
-  const filtrertePersoner = personer.filter((p) => p.navn.toLowerCase().includes(sokTekst.toLowerCase()));
+  const sokTrimmet = sokTekst.trim();
+  const visForslag = sokTrimmet.length >= 2;
+  const filtrertePersoner = visForslag
+    ? personer.filter((p) => p.navn.toLowerCase().includes(sokTrimmet.toLowerCase()))
+    : [];
 
   const variants = {
     enter: (dir: number) => (redusertBevegelse ? { opacity: 0 } : { x: dir > 0 ? 32 : -32, opacity: 0 }),
@@ -235,7 +239,7 @@ export function RsvpSkjema({
           <div className="mt-2 flex w-full flex-col gap-2">
             <a
               href={`/i/${kortkode}/kalender`}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+              className="glass-30 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
             >
               <IconCalendar className="h-4 w-4" />
               Legg til i kalenderen
@@ -243,7 +247,7 @@ export function RsvpSkjema({
             {harKart ? (
               <a
                 href="#kart"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                className="glass-30 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
               >
                 <IconMapPin className="h-4 w-4" />
                 Sjekk kartet
@@ -253,7 +257,7 @@ export function RsvpSkjema({
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stedNavn)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                className="glass-30 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
               >
                 <IconMapPin className="h-4 w-4" />
                 Sjekk kartet
@@ -300,8 +304,9 @@ export function RsvpSkjema({
                   type="text"
                   value={sokTekst}
                   onChange={(e) => setSokTekst(e.target.value)}
-                  placeholder="Søk etter navnet ditt…"
-                  aria-label="Søk etter navnet ditt"
+                  placeholder="Skriv navnet ditt…"
+                  aria-label="Skriv navnet ditt"
+                  autoComplete="off"
                   className={inputClass}
                 />
 
@@ -310,22 +315,24 @@ export function RsvpSkjema({
                     <Loader label="Henter info" />
                   </div>
                 ) : (
-                  <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-                    {filtrertePersoner.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          onClick={() => velgEksisterendePerson(p)}
-                          className="flex w-full items-center justify-between rounded-xl bg-background px-4 py-3 text-left font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
-                        >
-                          {p.navn}
-                        </button>
-                      </li>
-                    ))}
-                    {filtrertePersoner.length === 0 && (
-                      <p className="px-1 text-sm text-foreground/50">Ingen treff.</p>
-                    )}
-                  </ul>
+                  visForslag && (
+                    <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+                      {filtrertePersoner.map((p) => (
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            onClick={() => velgEksisterendePerson(p)}
+                            className="flex w-full items-center justify-between rounded-xl bg-background px-4 py-3 text-left font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                          >
+                            {p.navn}
+                          </button>
+                        </li>
+                      ))}
+                      {filtrertePersoner.length === 0 && (
+                        <p className="px-1 text-sm text-foreground/50">Ingen treff — meld deg på under.</p>
+                      )}
+                    </ul>
+                  )
                 )}
 
                 <div className="flex flex-col gap-2 border-t border-border pt-4">
@@ -345,7 +352,7 @@ export function RsvpSkjema({
                       type="button"
                       onClick={velgNyPerson}
                       disabled={!nyttNavnFelt.trim()}
-                      className="shrink-0 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40"
+                      className="glass-primary shrink-0 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40"
                     >
                       Meld på
                     </button>
@@ -373,8 +380,8 @@ export function RsvpSkjema({
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
-                            ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
-                            : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                            ? "glass-primary bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                            : "glass-30 bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                         }`}
                       >
                         {svarEtikett[status]}
@@ -401,8 +408,8 @@ export function RsvpSkjema({
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
-                            ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
-                            : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                            ? "glass-primary bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                            : "glass-30 bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                         }`}
                       >
                         {kjoringEtikett[status]}
@@ -422,8 +429,8 @@ export function RsvpSkjema({
                           aria-pressed={kjoringPlasser === antall}
                           className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-medium transition-colors ${
                             kjoringPlasser === antall
-                              ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
-                              : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                              ? "glass-primary bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                              : "glass-30 bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                           }`}
                         >
                           {antall === 5 ? "5+" : antall}
@@ -466,8 +473,8 @@ export function RsvpSkjema({
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
-                            ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
-                            : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                            ? "glass-primary bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                            : "glass-30 bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
                         }`}
                       >
                         {svarEtikett[status]}
@@ -505,7 +512,7 @@ export function RsvpSkjema({
                     type="button"
                     onClick={leggTilAllergi}
                     disabled={!allergiFelt.trim()}
-                    className="shrink-0 rounded-xl bg-primary/10 px-4 text-sm font-medium text-primary transition-colors active:bg-primary/20 disabled:opacity-40"
+                    className="glass-30 shrink-0 rounded-xl bg-primary/10 px-4 text-sm font-medium text-primary transition-colors active:bg-primary/20 disabled:opacity-40"
                   >
                     Legg til
                   </button>
@@ -519,7 +526,7 @@ export function RsvpSkjema({
                             type="button"
                             onClick={() => fjernAllergi(a)}
                             aria-label={`Fjern ${a}`}
-                            className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                            className="glass-30 flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
                           >
                             {a}
                             <span aria-hidden="true" className="text-foreground/40">
@@ -695,9 +702,9 @@ export function RsvpSkjema({
         <button
           type="button"
           onClick={gaTilbake}
-          className="flex items-center gap-1.5 self-start rounded-full px-3 py-2 text-sm font-medium text-foreground/60 transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+          className="glass-30 flex items-center gap-1.5 self-start rounded-full px-3 py-2 text-sm font-medium text-foreground/60 transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
         >
-          <IconArrowLeft className="h-4 w-4" />
+          <IconChevronLeft className="h-4 w-4" />
           Tilbake
         </button>
       )}

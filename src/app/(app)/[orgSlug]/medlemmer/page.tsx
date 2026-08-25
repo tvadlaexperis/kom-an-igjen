@@ -5,6 +5,7 @@ import { organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { MedlemsListe } from "@/components/MedlemsListe";
+import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 
 type Props = { params: Promise<{ orgSlug: string }> };
 
@@ -33,6 +34,7 @@ export default async function MedlemmerSide({ params }: Props) {
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
+      <MobilTilbakeTil href={`/${orgSlug}`} />
       <header>
         <h1 className="text-xl font-semibold tracking-tight">Medlemmer</h1>
         <p className="mt-1 text-sm text-foreground/60">

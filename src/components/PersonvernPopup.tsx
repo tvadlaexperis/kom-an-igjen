@@ -6,7 +6,7 @@ import { IconClose, IconInfo } from "@/components/icons";
 export function PersonvernPopup() {
   return (
     <DialogTrigger>
-      <Button className="flex items-center gap-1.5 self-start rounded-full px-1 py-1 text-xs font-medium text-foreground/50 outline-none transition-colors hover:text-foreground/70 focus-visible:ring-2 focus-visible:ring-primary">
+      <Button className="glass-30 flex items-center gap-1.5 self-start rounded-full px-1 py-1 text-xs font-medium text-foreground/50 outline-none transition-colors hover:text-foreground/70 focus-visible:ring-2 focus-visible:ring-primary">
         <IconInfo className="h-3.5 w-3.5" />
         Om lagring av opplysningene dine
       </Button>
@@ -25,7 +25,7 @@ export function PersonvernPopup() {
                   <Button
                     onPress={close}
                     aria-label="Lukk"
-                    className="shrink-0 rounded-full p-1.5 text-foreground/50 transition-colors hover:bg-primary-hover/15 hover:text-foreground"
+                    className="glass-30 shrink-0 rounded-full p-1.5 text-foreground/50 transition-colors hover:bg-primary-hover/15 hover:text-foreground"
                   >
                     <IconClose className="h-5 w-5" />
                   </Button>
@@ -46,7 +46,7 @@ export function PersonvernPopup() {
                 </div>
                 <Button
                   onPress={close}
-                  className="mt-1 h-11 w-full rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                  className="glass-30 mt-1 h-11 w-full rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
                 >
                   Forstått
                 </Button>

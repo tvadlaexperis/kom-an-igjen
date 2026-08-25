@@ -45,7 +45,7 @@ export function SupportChat({ personToken }: { personToken?: string }) {
           role="dialog"
           aria-modal="false"
           aria-label={`${BOT_NAVN} — support-assistent`}
-          className="mb-3 flex h-[28rem] w-[min(90vw,22rem)] flex-col rounded-2xl bg-surface p-4 shadow-lg"
+          className="mb-3 flex h-[28rem] w-[min(90vw,22rem)] flex-col rounded-2xl border border-border bg-surface p-4"
         >
           <h2 className="text-sm font-semibold">{BOT_NAVN}</h2>
 
@@ -105,7 +105,7 @@ export function SupportChat({ personToken }: { personToken?: string }) {
               disabled={isPending || !tekst.trim()}
               aria-label="Send melding"
               title="Send melding"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
+              className="glass-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
             >
               <IconSend className="h-5 w-5" />
             </button>
@@ -119,7 +119,7 @@ export function SupportChat({ personToken }: { personToken?: string }) {
         aria-label={aapen ? `Lukk ${BOT_NAVN}` : `Åpne ${BOT_NAVN}, support-assistent`}
         aria-pressed={aapen}
         title={aapen ? "Lukk chat" : `Snakk med ${BOT_NAVN}`}
-        className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary-hover active:opacity-80"
+        className="glass-primary ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
       >
         {aapen ? <IconClose className="h-6 w-6" /> : <IconChat className="h-6 w-6" />}
       </button>

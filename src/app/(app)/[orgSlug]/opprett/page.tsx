@@ -6,6 +6,7 @@ import { aktivitetsforslag, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OpprettMedChat } from "@/components/OpprettMedChat";
+import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 
 type Props = {
   params: Promise<{ orgSlug: string }>;
@@ -56,6 +57,7 @@ export default async function OpprettSide({ params, searchParams }: Props) {
 
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
+      <MobilTilbakeTil href={`/${orgSlug}`} />
       <h1 className="text-xl font-semibold tracking-tight">Opprett arrangement</h1>
       <OpprettMedChat
         organisasjonId={organisasjon.id}

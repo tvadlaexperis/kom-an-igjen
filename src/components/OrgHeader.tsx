@@ -26,7 +26,7 @@ export function OrgHeader({ orgSlug, orgNavn, antallMedlemmer }: Props) {
         <Link
           href={`/${orgSlug}/medlemmer`}
           title="Administrer medlemmer"
-          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-sm font-medium text-primary outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary active:bg-primary-hover/25 sm:px-4"
+          className="glass-30 inline-flex h-11 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-sm font-medium text-primary outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary active:bg-primary-hover/25 sm:px-4"
         >
           <IconUsers className="h-4 w-4 shrink-0" />
           <span className="sm:hidden">Medlemmer</span>
@@ -35,7 +35,7 @@ export function OrgHeader({ orgSlug, orgNavn, antallMedlemmer }: Props) {
         <Link
           href={`/${orgSlug}/opprett`}
           title="Opprett arrangement"
-          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary active:opacity-80 sm:px-4"
+          className="glass-primary inline-flex h-11 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary active:opacity-80 sm:px-4"
         >
           <IconPlus className="h-4 w-4 shrink-0" />
           <span className="sm:hidden">Opprett</span>

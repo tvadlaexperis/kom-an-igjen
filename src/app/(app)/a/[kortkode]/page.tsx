@@ -16,6 +16,7 @@ import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { hentVaermelding } from "@/lib/vaermelding";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 import { godkjennPerson } from "./actions";
 
 const cardClass = "rounded-2xl bg-surface p-5";
@@ -181,6 +182,7 @@ export default async function ArrangorSide({ params }: Props) {
       id="main"
       className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl"
     >
+      <MobilTilbakeTil href={`/${organisasjon.slug}`} />
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{arrangement.tittel}</h1>
         <p className="flex items-center gap-3 text-sm text-foreground/60">

@@ -24,7 +24,7 @@ export function AvvisGjestKnapp({
       disabled={isPending}
       aria-label={`Forkast ${navn}`}
       title={`Forkast ${navn}`}
-      className="flex-1 rounded-full bg-red-500/10 px-4 py-2 text-sm font-medium text-red-600 outline-none transition-colors hover:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:text-red-400"
+      className="glass-30 flex-1 rounded-full bg-red-500/10 px-4 py-2 text-sm font-medium text-red-600 outline-none transition-colors hover:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:text-red-400"
     >
       Forkast
     </button>
