@@ -181,18 +181,11 @@ export default async function OrganisasjonSide({ params }: Props) {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl" id="main">
       <OrgHeader orgSlug={orgSlug} orgNavn={organisasjon.navn} antallMedlemmer={roster.length} />
 
-      <section aria-labelledby="arrangementer-heading" className="rounded-2xl bg-surface p-5">
-        <h2 id="arrangementer-heading" className="text-base font-semibold">
-          Arrangementer
-        </h2>
+      <section aria-label="Arrangementer" className="rounded-2xl bg-surface p-5">
         {kommende.length === 0 ? (
-          <p className="mt-3 text-sm text-foreground/50">
-            Ingen kommende arrangementer — opprett det første over.
-          </p>
+          <p className="text-sm text-foreground/50">Ingen kommende arrangementer — opprett det første over.</p>
         ) : (
-          <ul className="mt-4 flex flex-col divide-y divide-border">
-            {kommende.map(arrangementKort)}
-          </ul>
+          <ul className="flex flex-col divide-y divide-border">{kommende.map(arrangementKort)}</ul>
         )}
       </section>
 
