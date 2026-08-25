@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   leggTilMedlem,
@@ -26,6 +25,11 @@ const inputKlasser =
 export function MedlemsListe({ orgSlug, medlemmer }: { orgSlug: string; medlemmer: Medlem[] }) {
   return (
     <div className="flex flex-col gap-4">
+      <section className="rounded-2xl bg-surface p-5">
+        <h2 className="text-base font-semibold">Legg til medlem</h2>
+        <LeggTilMedlemForm orgSlug={orgSlug} />
+      </section>
+
       <section aria-labelledby="team-heading" className="rounded-2xl bg-surface p-5">
         <h2 id="team-heading" className="text-base font-semibold">
           Team
@@ -56,17 +60,14 @@ function FeilMelding({ error }: { error?: string }) {
   );
 }
 
-export function LeggTilMedlemForm({ orgSlug, redirectTo }: { orgSlug: string; redirectTo?: string }) {
+function LeggTilMedlemForm({ orgSlug }: { orgSlug: string }) {
   const [state, formAction] = useActionState(leggTilMedlem.bind(null, orgSlug), initialState);
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const router = useRouter();
 
   useEffect(() => {
-    if (state === initialState || state.error) return;
-    if (redirectTo) router.push(redirectTo);
-    else formRef.current?.reset();
-  }, [state, redirectTo, router]);
+    if (state !== initialState && !state.error) formRef.current?.reset();
+  }, [state]);
 
   return (
     <form ref={formRef} action={formAction} className="mt-4 flex flex-col gap-3">
