@@ -122,7 +122,7 @@ export default async function ArrangorSide({ params }: Props) {
     { tittel: "Kommer", antall: gjesteGrupper[0].gjester.length, farge: "text-green-800 dark:text-green-500" },
     { tittel: "Kommer kanskje", antall: gjesteGrupper[1].gjester.length, farge: "text-amber-800 dark:text-amber-500" },
     { tittel: "Kommer ikke", antall: gjesteGrupper[2].gjester.length, farge: "text-primary" },
-    { tittel: "Har ikke svart", antall: harIkkeSvart.length, farge: "text-foreground/70" },
+    { tittel: "Ikke svart", antall: harIkkeSvart.length, farge: "text-foreground/70" },
   ];
 
   const purrMottakerIds = harIkkeSvart.filter((g) => g.epost).map((g) => g.id);
@@ -208,7 +208,7 @@ export default async function ArrangorSide({ params }: Props) {
               <span className={`text-lg font-semibold leading-tight ${s.farge}`}>{s.antall}</span>
               <span className="text-xs leading-tight text-foreground/60">{s.tittel}</span>
             </p>
-            {s.tittel === "Har ikke svart" && purrMottakerIds.length > 0 && (
+            {s.tittel === "Ikke svart" && purrMottakerIds.length > 0 && (
               <PurrKnapp kortkode={kortkode} personIds={purrMottakerIds} />
             )}
           </div>
