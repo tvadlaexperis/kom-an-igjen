@@ -55,6 +55,11 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Reserve scrollbar gutter to avoid layout shift when vertical scrollbar appears */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* Synlig fokusring på alt klikkbart — fjernes aldri uten erstatning */
 :focus-visible {
   outline: 2px solid var(--primary);
