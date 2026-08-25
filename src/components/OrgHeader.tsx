@@ -18,24 +18,28 @@ export function OrgHeader({ orgSlug, orgNavn, antallMedlemmer }: Props) {
           <h1 className="text-xl font-semibold tracking-tight">Mine arrangementer</h1>
         </Link>
         <p className="text-sm text-foreground/60">
-          {orgNavn} · {antallMedlemmer} {antallMedlemmer === 1 ? "person" : "personer"} i teamet
+          {orgNavn} · {antallMedlemmer} {antallMedlemmer === 1 ? "medlem" : "medlemmer"}
         </p>
       </div>
 
       <div className="flex items-center gap-2">
         <Link
           href={`/${orgSlug}/medlemmer`}
-          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-primary/10 px-4 text-sm font-medium text-primary outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary active:bg-primary-hover/25"
+          title="Administrer medlemmer"
+          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-sm font-medium text-primary outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary active:bg-primary-hover/25 sm:px-4"
         >
-          <IconUsers className="h-4 w-4" />
-          Administrer medlemmer
+          <IconUsers className="h-4 w-4 shrink-0" />
+          <span className="sm:hidden">Medlemmer</span>
+          <span className="hidden sm:inline">Administrer medlemmer</span>
         </Link>
         <Link
           href={`/${orgSlug}/opprett`}
-          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary active:opacity-80"
+          title="Opprett arrangement"
+          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary active:opacity-80 sm:px-4"
         >
-          <IconPlus className="h-4 w-4" />
-          Opprett arrangement
+          <IconPlus className="h-4 w-4 shrink-0" />
+          <span className="sm:hidden">Opprett</span>
+          <span className="hidden sm:inline">Opprett arrangement</span>
         </Link>
       </div>
     </div>

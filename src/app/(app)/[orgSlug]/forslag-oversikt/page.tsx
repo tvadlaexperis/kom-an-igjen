@@ -5,10 +5,9 @@ import { db } from "@/db";
 import { aktivitetsforslag, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
-import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
 import { SlettForslagKnapp } from "@/components/SlettForslagKnapp";
+import { IconQrCode } from "@/components/icons";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
-import { loggUtOrganisasjon } from "../actions";
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
@@ -109,9 +108,11 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href={`/${orgSlug}/opprett?forslagId=${f.id}`}
-                  className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
+                  title="Lag eVent basert på dette forslaget"
+                  className="shrink-0 rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
                 >
-                  Lag eVent basert på dette forslaget →
+                  <span className="sm:hidden">Lag eVent →</span>
+                  <span className="hidden sm:inline">Lag eVent basert på dette forslaget →</span>
                 </Link>
                 <SlettForslagKnapp orgSlug={orgSlug} forslagId={f.id} />
               </div>
@@ -120,7 +121,18 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
         </ul>
       )}
 
-      <OrgFooterLoggUt loggUtAction={loggUtOrganisasjon.bind(null, orgSlug)} />
+      <Link
+        href={`/${orgSlug}/qr`}
+        className="flex items-center gap-3 rounded-2xl bg-surface p-5 outline-none transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <IconQrCode className="h-5 w-5" />
+        </span>
+        <div>
+          <p className="font-medium">QR-kode</p>
+          <p className="text-sm text-foreground/60">Lag en printklar plakat som lenker til dette skjemaet.</p>
+        </div>
+      </Link>
     </main>
   );
 }

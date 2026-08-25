@@ -17,10 +17,11 @@ test("gjest kan svare ja, oppgi bilkjøring og sende inn RSVP", async ({ page })
   await page.getByRole("button", { name: "Ja, har plass til noen" }).click();
   await page.getByRole("button", { name: "2", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "Noen allergier eller matpreferanser?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Noen allergier?" })).toBeVisible();
   await page.getByPlaceholder("F.eks. nøtter, gluten…").fill("Nøtter");
   await page.getByRole("button", { name: "Legg til" }).click();
   await expect(page.getByRole("button", { name: "Fjern Nøtter" })).toBeVisible();
+  await page.getByLabel("Jeg samtykker til at allergiene lagres og deles med arrangøren.").check();
   await page.getByRole("button", { name: "Neste" }).click();
 
   await expect(page.getByRole("heading", { name: "Kontaktinfo" })).toBeVisible();

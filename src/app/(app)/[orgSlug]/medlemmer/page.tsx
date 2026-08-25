@@ -4,9 +4,7 @@ import { db } from "@/db";
 import { organisasjoner, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
-import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
 import { MedlemsListe } from "@/components/MedlemsListe";
-import { loggUtOrganisasjon } from "../actions";
 
 type Props = { params: Promise<{ orgSlug: string }> };
 
@@ -38,13 +36,11 @@ export default async function MedlemmerSide({ params }: Props) {
       <header>
         <h1 className="text-xl font-semibold tracking-tight">Medlemmer</h1>
         <p className="mt-1 text-sm text-foreground/60">
-          {sortert.length} {sortert.length === 1 ? "medlem" : "medlemmer"} i teamet
+          {sortert.length} {sortert.length === 1 ? "medlem" : "medlemmer"}
         </p>
       </header>
 
       <MedlemsListe orgSlug={orgSlug} medlemmer={sortert} />
-
-      <OrgFooterLoggUt loggUtAction={loggUtOrganisasjon.bind(null, orgSlug)} />
     </main>
   );
 }

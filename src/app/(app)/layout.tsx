@@ -21,9 +21,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
 
         {/* Desktop: logo helt til venstre, varselbjelle + hamburger gruppert til høyre.
-            max-w-6xl er bevisst bredere enn innholdet under (max-w-4xl på org-admin-sidene) — gir
-            headeren mer luft/pust i stedet for å være låst til nøyaktig samme bredde som innholdet. */}
-        <div className="mx-auto hidden w-full max-w-6xl items-center justify-between gap-4 px-4 py-2.5 md:flex">
+            max-w-5xl matcher innholdsbredden på app-sidene (org-oversikt, arrangørside, medlemmer,
+            forslag-oversikt, opprett) slik at hamburger/logo/bjelle alignes med kortene under. */}
+        <div className="mx-auto hidden w-full max-w-5xl items-center justify-between gap-4 px-4 py-2.5 md:flex">
           <Logo innloggetSomArrangor={innloggetOrgId !== null} />
           <div className="flex items-center gap-2">
             <OrgVarselBjelle />

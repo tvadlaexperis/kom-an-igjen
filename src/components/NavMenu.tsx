@@ -2,29 +2,27 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { IconClose, IconMenu } from "@/components/icons";
+import { loggUtOrganisasjon } from "@/app/(app)/[orgSlug]/actions";
+import { IconCalendar, IconClose, IconLightbulb, IconLogIn, IconLogOut, IconMenu, IconUsers } from "@/components/icons";
 import { TemaVelger } from "@/components/TemaVelger";
 import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 
 // Krever innlogging som arrangør (harOrgSesjon-gate på selve siden) —
 // vises kun i menyen når brukeren faktisk er innlogget, se innloggetSomArrangor under.
 const arrangorLenker = [
-  { href: `/${STANDARD_ORG_SLUG}`, label: "Mine arrangementer" },
-  { href: `/${STANDARD_ORG_SLUG}/medlemmer`, label: "Medlemmer" },
+  { href: `/${STANDARD_ORG_SLUG}`, label: "Mine arrangementer", icon: IconCalendar },
+  { href: `/${STANDARD_ORG_SLUG}/medlemmer`, label: "Medlemmer", icon: IconUsers },
 ];
 
 export function NavMenu({ innloggetSomArrangor = false }: { innloggetSomArrangor?: boolean }) {
   // Innlogget arrangør vil se innkomne forslag (oversikt/tavle), ikke skjemaet
   // for å melde inn et nytt forslag — gjester (uinnlogget) får skjemaet.
-  const offentligeLenker = [
-    { href: "/", label: "Forside" },
-    {
-      href: innloggetSomArrangor ? `/${STANDARD_ORG_SLUG}/forslag-oversikt` : `/${STANDARD_ORG_SLUG}/forslag`,
-      label: "Aktivitetsforslag",
-    },
-    { href: `/${STANDARD_ORG_SLUG}/qr`, label: "QR-kode" },
-  ];
-  const lenker = innloggetSomArrangor ? [offentligeLenker[0], ...arrangorLenker, ...offentligeLenker.slice(1)] : offentligeLenker;
+  const aktivitetsforslagLenke = {
+    href: innloggetSomArrangor ? `/${STANDARD_ORG_SLUG}/forslag-oversikt` : `/${STANDARD_ORG_SLUG}/forslag`,
+    label: "Aktivitetsforslag",
+    icon: IconLightbulb,
+  };
+  const lenker = innloggetSomArrangor ? [...arrangorLenker, aktivitetsforslagLenke] : [aktivitetsforslagLenke];
   const [apen, setApen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -64,19 +62,40 @@ export function NavMenu({ innloggetSomArrangor = false }: { innloggetSomArrangor
         <nav
           id="hovednavigasjon"
           aria-label="Hovednavigasjon"
-          className="absolute top-13 left-0 flex w-48 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg md:right-0 md:left-auto"
+          className="absolute top-13 left-0 flex w-56 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg md:right-0 md:left-auto"
         >
           {lenker.map((lenke) => (
             <Link
               key={lenke.href}
               href={lenke.href}
               onClick={() => setApen(false)}
-              className="rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary-hover/15 active:bg-primary-hover/25"
+              className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary-hover/15 active:bg-primary-hover/25"
             >
+              <lenke.icon className="h-4 w-4" />
               {lenke.label}
             </Link>
           ))}
-          <div className="mt-1 border-t border-foreground/10 pt-2">
+          <div className="mt-1 flex flex-col gap-1 border-t border-foreground/10 pt-2">
+            {innloggetSomArrangor ? (
+              <form action={loggUtOrganisasjon.bind(null, STANDARD_ORG_SLUG)}>
+                <button
+                  type="submit"
+                  className="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <IconLogOut className="h-4 w-4" />
+                  Logg ut
+                </button>
+              </form>
+            ) : (
+              <Link
+                href={`/${STANDARD_ORG_SLUG}`}
+                onClick={() => setApen(false)}
+                className="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <IconLogIn className="h-4 w-4" />
+                Logg inn
+              </Link>
+            )}
             <TemaVelger />
           </div>
         </nav>

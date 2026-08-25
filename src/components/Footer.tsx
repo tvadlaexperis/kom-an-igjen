@@ -5,7 +5,7 @@ export function Footer() {
 
   return (
     <footer className="print:hidden mt-10 bg-surface">
-      <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-6 px-5 py-6 md:max-w-2xl md:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-6 px-5 py-6 md:max-w-5xl md:grid-cols-4">
         <div className="col-span-2 flex flex-col gap-2 md:col-span-1">
           <span className="text-lg font-extrabold tracking-tight text-primary">eVent</span>
           <p className="text-sm text-foreground/60">

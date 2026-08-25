@@ -31,8 +31,12 @@
     /* Lysere enn lys modus sin #6b0000 — samme mønster som opprinnelig
        #007AFF/#0A84FF-paret. #6b0000 mot svart bakgrunn gir ~1.6:1
        (WCAG AA krever 4.5:1 for tekst / 3:1 for UI), noe som blant annet
-       gjorde den globale :focus-visible-ringen praktisk talt usynlig. */
-    --primary: #d8505c;
+       gjorde den globale :focus-visible-ringen praktisk talt usynlig.
+       #d8505c (forrige verdi) hadde for lite avstand mellom R- og B-kanal
+       og leste dermed som rosa/laks i stedet for rødt — #e5484d holder
+       samme kontrast (~5.4:1) med en tydeligere rød valør (nær Radix sin
+       red9 dark-aksent, en velprøvd "rødt, ikke rosa"-referanse). */
+    --primary: #e5484d;
     --border: rgba(255, 255, 255, 0.12);
   }
 }
@@ -41,7 +45,7 @@
   --background: #000000;
   --foreground: #f5f5f7;
   --surface: #1c1c1e;
-  --primary: #d8505c;
+  --primary: #e5484d;
   --border: rgba(255, 255, 255, 0.12);
 }
 

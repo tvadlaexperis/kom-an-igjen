@@ -250,3 +250,33 @@ export function IconInfo({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function IconLogOut({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M10.5 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h4.5" />
+      <path d="M15 15.5 19.5 12 15 8.5" />
+      <path d="M19.5 12h-11" />
+    </svg>
+  );
+}
+
+export function IconLogIn({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <path d="M10 17 15 12 10 7" />
+      <path d="M15 12H3" />
+    </svg>
+  );
+}
+
+export function IconLightbulb({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.45 1 1.15 1 1.95V17h5v-1.15c0-.8.4-1.5 1-1.95A6 6 0 0 0 12 3Z" />
+      <path d="M9 18h6" />
+      <path d="M10 21h4" />
+    </svg>
+  );
+}

@@ -7,9 +7,7 @@ import { harOrgSesjon } from "@/lib/orgSesjon";
 import { IconCalendar, IconCar, IconChevronDown, IconMapPin } from "@/components/icons";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OrgHeader } from "@/components/OrgHeader";
-import { OrgFooterLoggUt } from "@/components/OrgFooterLoggUt";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
-import { loggUtOrganisasjon } from "./actions";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long", timeZone: OSLO_TIDSSONE });
 const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: OSLO_TIDSSONE });
@@ -205,8 +203,6 @@ export default async function OrganisasjonSide({ params }: Props) {
           <ul className="mt-3 flex flex-col gap-2">{tidligere.map(historikkKort)}</ul>
         </details>
       )}
-
-      <OrgFooterLoggUt loggUtAction={loggUtOrganisasjon.bind(null, orgSlug)} />
     </main>
   );
 }
