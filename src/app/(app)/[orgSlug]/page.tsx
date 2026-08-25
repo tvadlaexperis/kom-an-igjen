@@ -97,7 +97,7 @@ export default async function OrganisasjonSide({ params }: Props) {
       <li key={a.id}>
         <Link
           href={`/a/${a.kortkode}`}
-          className="flex items-start gap-3 rounded-xl bg-background p-4 outline-none transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
+          className="flex items-start gap-4 rounded-xl bg-background p-5 outline-none transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
         >
           <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
             <IconCalendar className="h-5 w-5" />
@@ -190,7 +190,7 @@ export default async function OrganisasjonSide({ params }: Props) {
             Ingen kommende arrangementer — opprett det første over.
           </p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">{kommende.map(arrangementKort)}</ul>
+          <ul className="mt-4 flex flex-col gap-3">{kommende.map(arrangementKort)}</ul>
         )}
       </section>
 
