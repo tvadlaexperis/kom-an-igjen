@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { loggUtOrganisasjon } from "@/app/(app)/[orgSlug]/actions";
-import { IconCalendar, IconClose, IconLightbulb, IconLogIn, IconLogOut, IconMenu, IconUsers } from "@/components/icons";
+import {
+  IconCalendar,
+  IconClose,
+  IconDots,
+  IconLightbulb,
+  IconLogIn,
+  IconLogOut,
+  IconMenu,
+  IconUsers,
+} from "@/components/icons";
 import { TemaVelger } from "@/components/TemaVelger";
 import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 
@@ -14,7 +23,13 @@ const arrangorLenker = [
   { href: `/${STANDARD_ORG_SLUG}/medlemmer`, label: "Medlemmer", icon: IconUsers },
 ];
 
-export function NavMenu({ innloggetSomArrangor = false }: { innloggetSomArrangor?: boolean }) {
+export function NavMenu({
+  innloggetSomArrangor = false,
+  glass = false,
+}: {
+  innloggetSomArrangor?: boolean;
+  glass?: boolean;
+}) {
   // Innlogget arrangør vil se innkomne forslag (oversikt/tavle), ikke skjemaet
   // for å melde inn et nytt forslag — gjester (uinnlogget) får skjemaet.
   const aktivitetsforslagLenke = {
@@ -53,16 +68,23 @@ export function NavMenu({ innloggetSomArrangor = false }: { innloggetSomArrangor
         aria-expanded={apen}
         aria-controls="hovednavigasjon"
         aria-label={apen ? "Lukk meny" : "Åpne meny"}
-        className="flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+        className={`flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary ${glass ? "glass-30" : ""}`}
       >
-        {apen ? <IconClose /> : <IconMenu />}
+        {apen ? (
+          <IconClose />
+        ) : (
+          <>
+            <IconDots className="h-5 w-5 md:hidden" />
+            <IconMenu className="hidden h-5 w-5 md:block" />
+          </>
+        )}
       </button>
 
       {apen && (
         <nav
           id="hovednavigasjon"
           aria-label="Hovednavigasjon"
-          className="absolute top-13 left-0 flex w-56 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg md:right-0 md:left-auto"
+          className="absolute top-13 right-0 flex w-56 flex-col gap-1 rounded-2xl bg-surface p-2 shadow-lg"
         >
           {lenker.map((lenke) => (
             <Link

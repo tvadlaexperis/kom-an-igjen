@@ -47,7 +47,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-foreground/10">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-2 px-5 py-4 md:max-w-2xl">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-2 px-5 py-4 md:max-w-5xl">
           <p className="text-xs text-foreground/40">
             Ansvarsfraskrivelse: eVent er et internt verktøy under aktiv utvikling. Ingen
             betalinger behandles i tjenesten. Tekst generert av assistenten (arrangement-utkast,
