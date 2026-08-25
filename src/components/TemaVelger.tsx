@@ -10,7 +10,7 @@ const temaRekkefolge: Tema[] = ["system", "lys", "mork"];
 
 // Matcher fargene i viewport.themeColor (src/app/layout.tsx) — et eksplisitt
 // tema-valg skal overstyre OS-innstillingen, ikke bare de statiske media-query-taggene.
-const TEMA_FARGE: Record<"light" | "dark", string> = { light: "#6b0000", dark: "#ef4444" };
+const TEMA_FARGE: Record<"light" | "dark", string> = { light: "#6b0000", dark: "#e05252" };
 
 function brukTema(tema: Tema) {
   const root = document.documentElement;

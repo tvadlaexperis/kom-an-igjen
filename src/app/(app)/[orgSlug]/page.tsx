@@ -111,48 +111,54 @@ export default async function OrganisasjonSide({ params }: Props) {
               </span>
             </div>
 
-            <p className="mt-1 text-sm text-foreground/60">
-              {dagFormat.format(a.tidspunkt)} kl. {tidFormat.format(a.tidspunkt)}
-            </p>
-            {a.stedNavn && (
-              <p className="mt-0.5 flex items-center gap-1 text-sm text-foreground/60">
-                <IconMapPin className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{a.stedNavn}</span>
-              </p>
-            )}
-
-            {(a.sporOmKjoring || (program && program.antall > 0)) && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {a.sporOmKjoring && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                    <IconCar className="h-3 w-3" />
-                    Kjøring
-                  </span>
-                )}
-                {program && program.antall > 0 && (
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                    {program.antall} {program.antall === 1 ? "programpost" : "programposter"}
-                  </span>
-                )}
-                {program?.harMatservering && (
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                    Matservering
-                  </span>
+            <div className="mt-1 flex flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-6">
+              <div className="min-w-0">
+                <p className="text-sm text-foreground/60">
+                  {dagFormat.format(a.tidspunkt)} kl. {tidFormat.format(a.tidspunkt)}
+                </p>
+                {a.stedNavn && (
+                  <p className="mt-0.5 flex items-center gap-1 text-sm text-foreground/60">
+                    <IconMapPin className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{a.stedNavn}</span>
+                  </p>
                 )}
               </div>
-            )}
 
-            <p className="mt-2 text-xs font-medium text-foreground/50">
-              {totaltSvart === 0
-                ? "Ingen har svart ennå"
-                : [
-                    tellinger!.ja > 0 ? `${tellinger!.ja} kommer` : null,
-                    tellinger!.kanskje > 0 ? `${tellinger!.kanskje} kommer kanskje` : null,
-                    tellinger!.nei > 0 ? `${tellinger!.nei} kommer ikke` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-            </p>
+              <div className="mt-2 flex flex-col items-start gap-1.5 md:mt-0 md:shrink-0 md:items-end">
+                {(a.sporOmKjoring || (program && program.antall > 0)) && (
+                  <div className="flex flex-wrap gap-1.5 md:justify-end">
+                    {a.sporOmKjoring && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        <IconCar className="h-3 w-3" />
+                        Kjøring
+                      </span>
+                    )}
+                    {program && program.antall > 0 && (
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        {program.antall} {program.antall === 1 ? "programpost" : "programposter"}
+                      </span>
+                    )}
+                    {program?.harMatservering && (
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        Matservering
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <p className="text-xs font-medium text-foreground/50">
+                  {totaltSvart === 0
+                    ? "Ingen har svart ennå"
+                    : [
+                        tellinger!.ja > 0 ? `${tellinger!.ja} kommer` : null,
+                        tellinger!.kanskje > 0 ? `${tellinger!.kanskje} kommer kanskje` : null,
+                        tellinger!.nei > 0 ? `${tellinger!.nei} kommer ikke` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </p>
+              </div>
+            </div>
           </div>
         </Link>
       </li>

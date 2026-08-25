@@ -25,28 +25,31 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #000000;
+    /* Grå i stedet for rent svart — ren #000000 ga et hardt, "uendelig"
+       dyp bakgrunn som fikk primærrøden til å lese som en glødende
+       varsellampe (bruker: "for mye kontrast"). #121214 beholder samme
+       flate-mot-flate-lagdeling (--surface fortsatt lysere enn --background,
+       ingen border/shadow nødvendig), bare mindre hardkantet. */
+    --background: #121214;
     --foreground: #f5f5f7;
     --surface: #1c1c1e;
     /* Lysere enn lys modus sin #6b0000 — samme mønster som opprinnelig
-       #007AFF/#0A84FF-paret. #6b0000 mot svart bakgrunn gir ~1.6:1
+       #007AFF/#0A84FF-paret. #6b0000 mot mørk bakgrunn gir for lav kontrast
        (WCAG AA krever 4.5:1 for tekst / 3:1 for UI), noe som blant annet
        gjorde den globale :focus-visible-ringen praktisk talt usynlig.
-       Både #d8505c og #e5484d (tidligere forsøk) hadde blå-kanalen høyere
-       enn eller nær grønn-kanalen, som skyver fargetonen mot magenta —
-       leses som rosa/korall selv når kontrasttallet er riktig. #ef4444
-       har grønn == blå (ren rødhue, ingen magenta-vridning) og enda bedre
-       kontrast (~5.6:1). */
-    --primary: #ef4444;
+       #e05252 har grønn == blå (ren rødhue, ingen magenta-vridning, unngår
+       at den leses som rosa/korall) og ~4.9:1 mot #121214 — mindre skarp enn
+       det tidligere #ef4444 (~5.6:1 mot rent svart), fortsatt godt over AA. */
+    --primary: #e05252;
     --border: rgba(255, 255, 255, 0.12);
   }
 }
 
 :root[data-theme="dark"] {
-  --background: #000000;
+  --background: #121214;
   --foreground: #f5f5f7;
   --surface: #1c1c1e;
-  --primary: #ef4444;
+  --primary: #e05252;
   --border: rgba(255, 255, 255, 0.12);
 }
 

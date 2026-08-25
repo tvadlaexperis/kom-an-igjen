@@ -204,8 +204,10 @@ export default async function ArrangorSide({ params }: Props) {
       <div className="grid grid-cols-4 gap-2 rounded-2xl bg-surface px-4 py-3">
         {statKort.map((s) => (
           <div key={s.tittel} className="flex flex-col">
-            <p className={`text-lg font-semibold leading-tight ${s.farge}`}>{s.antall}</p>
-            <p className="text-xs leading-tight text-foreground/60">{s.tittel}</p>
+            <p className="flex items-baseline gap-1">
+              <span className={`text-lg font-semibold leading-tight ${s.farge}`}>{s.antall}</span>
+              <span className="text-xs leading-tight text-foreground/60">{s.tittel}</span>
+            </p>
             {s.tittel === "Har ikke svart" && purrMottakerIds.length > 0 && (
               <PurrKnapp kortkode={kortkode} personIds={purrMottakerIds} />
             )}
