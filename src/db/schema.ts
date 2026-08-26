@@ -74,6 +74,34 @@ export const personer = sqliteTable(
   (table) => [uniqueIndex("personer_organisasjon_epost_idx").on(table.organisasjonId, table.epost)],
 );
 
+// Grupper innenfor en organisasjons delte personroster (f.eks. "Senior Konsulenter",
+// "Academy", "Administrasjon") — brukes til å avgrense hvem som er invitert til et
+// gitt arrangement, se `arrangementGrupper`. En person kan tilhøre flere grupper.
+export const grupper = sqliteTable("grupper", {
+  id: text("id").primaryKey(),
+  organisasjonId: text("organisasjon_id")
+    .notNull()
+    .references(() => organisasjoner.id, { onDelete: "cascade" }),
+  navn: text("navn").notNull(),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+export const personGrupper = sqliteTable(
+  "person_grupper",
+  {
+    id: text("id").primaryKey(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => personer.id, { onDelete: "cascade" }),
+    gruppeId: text("gruppe_id")
+      .notNull()
+      .references(() => grupper.id, { onDelete: "cascade" }),
+  },
+  (table) => [uniqueIndex("person_grupper_idx").on(table.personId, table.gruppeId)],
+);
+
 export const svar = sqliteTable(
   "svar",
   {
@@ -106,7 +134,7 @@ export const aktivitetsforslag = sqliteTable("aktivitetsforslag", {
 });
 
 // Feillogg for eksterne tjenester (chatbot, geokoding, værmelding) — skrevet til fra
-// eksisterende catch-blokker der feilen allerede fanges. Vises i eVent Internal (/internal/logger).
+// eksisterende catch-blokker der feilen allerede fanges. Vises i Koman Internal (/internal/logger).
 export const hendelseslogg = sqliteTable("hendelseslogg", {
   id: text("id").primaryKey(),
   tjeneste: text("tjeneste").notNull(), // "chatbot" | "geokoding" | "epost" | "vaermelding"
@@ -129,9 +157,9 @@ export const tjenestestatus = sqliteTable("tjenestestatus", {
 export const forbedringsforslagStatus = ["ny", "shortlistet", "pagar", "ferdig", "forkastet"] as const;
 export type ForbedringsforslagStatus = (typeof forbedringsforslagStatus)[number];
 
-// Tilbakemelding om selve eVent-appen (ikke org-scopet, i motsetning til
+// Tilbakemelding om selve Koman-appen (ikke org-scopet, i motsetning til
 // aktivitetsforslag som gjelder sosiale aktiviteter for én organisasjon). Sendes inn
-// anonymt via /tilbakemelding, forvaltes som en enkel oppgavetavle i eVent Internal.
+// anonymt via /tilbakemelding, forvaltes som en enkel oppgavetavle i Koman Internal.
 export const forbedringsforslag = sqliteTable("forbedringsforslag", {
   id: text("id").primaryKey(),
   tekst: text("tekst").notNull(),
@@ -199,4 +227,21 @@ export const arrangementSvar = sqliteTable(
     kommentar: text("kommentar"),
   },
   (table) => [uniqueIndex("arrangement_svar_person_arrangement_idx").on(table.personId, table.arrangementId)],
+);
+
+// Avgrenser hvem som er invitert til et arrangement til bestemte grupper (se `grupper`).
+// Ingen rader for et arrangement = ingen avgrensning = hele organisasjonens roster er
+// invitert (dagens/eksisterende oppførsel, bevisst bakoverkompatibelt).
+export const arrangementGrupper = sqliteTable(
+  "arrangement_grupper",
+  {
+    id: text("id").primaryKey(),
+    arrangementId: text("arrangement_id")
+      .notNull()
+      .references(() => arrangementer.id, { onDelete: "cascade" }),
+    gruppeId: text("gruppe_id")
+      .notNull()
+      .references(() => grupper.id, { onDelete: "cascade" }),
+  },
+  (table) => [uniqueIndex("arrangement_grupper_idx").on(table.arrangementId, table.gruppeId)],
 );

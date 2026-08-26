@@ -1,9 +1,9 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { aktivitetsforslag, arrangementer, delarrangementer } from "@/db/schema";
+import { aktivitetsforslag, arrangementer, arrangementGrupper, delarrangementer, grupper } from "@/db/schema";
 import { nyId, nyKortkode } from "@/lib/id";
 import { tilSetningsformat } from "@/lib/tekstFormat";
 
@@ -91,6 +91,21 @@ export async function opprettArrangement(
         })),
       );
     }
+    // Kun grupper som faktisk tilhører denne organisasjonen kan brukes til å avgrense
+    // arrangementet — hindrer at noen sender inn en gruppeId fra en annen org via formData.
+    const valgteGruppeIder = formData.getAll("gruppeId").map(String);
+    if (valgteGruppeIder.length > 0) {
+      const gyldigeGrupper = await db
+        .select({ id: grupper.id })
+        .from(grupper)
+        .where(and(eq(grupper.organisasjonId, organisasjonId), inArray(grupper.id, valgteGruppeIder)));
+      if (gyldigeGrupper.length > 0) {
+        await db.insert(arrangementGrupper).values(
+          gyldigeGrupper.map((g) => ({ id: nyId(), arrangementId, gruppeId: g.id })),
+        );
+      }
+    }
+
     const forslagId = String(formData.get("forslagId") ?? "").trim();
     if (forslagId) {
       await db

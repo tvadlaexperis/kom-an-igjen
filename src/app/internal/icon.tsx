@@ -28,7 +28,7 @@ export default async function InternalIcon() {
           letterSpacing: -1,
         }}
       >
-        eV_
+        K_
       </div>
     ),
     {

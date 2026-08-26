@@ -1,4 +1,4 @@
-// Utleder et visningsnavn for eVent Internal-brukere direkte fra e-postens
+// Utleder et visningsnavn for Koman Internal-brukere direkte fra e-postens
 // lokaldel — ingen egen brukertabell, INTERNAL_ALLOWLIST_EPOSTER er eneste
 // kilde til "hvem finnes" (samme env var som src/lib/internalAllowlist.ts
 // bruker til selve tilgangssjekken).

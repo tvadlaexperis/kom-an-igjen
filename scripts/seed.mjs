@@ -71,6 +71,31 @@ async function main() {
     });
   }
 
+  // Grupper med litt overlapp (Maxwell er med i to) — brukes til å demonstrere
+  // gruppeavgrensning av hvem som er invitert til et arrangement.
+  const GRUPPER = {
+    "Senior Konsulenter": ["Torstein", "Espen", "Vegard", "Maxwell"],
+    Academy: ["An", "Carl", "Simen", "Maxwell"],
+    Administrasjon: ["Gunhild", "Steinar"],
+  };
+  const gruppeId = new Map();
+  for (const navn of Object.keys(GRUPPER)) {
+    const id = nanoid();
+    gruppeId.set(navn, id);
+    await client.execute({
+      sql: "insert into grupper (id, organisasjon_id, navn) values (?, ?, ?)",
+      args: [id, orgId, navn],
+    });
+  }
+  for (const [gruppeNavn, medlemmer] of Object.entries(GRUPPER)) {
+    for (const navn of medlemmer) {
+      await client.execute({
+        sql: "insert into person_grupper (id, person_id, gruppe_id) values (?, ?, ?)",
+        args: [nanoid(), personId.get(navn), gruppeId.get(gruppeNavn)],
+      });
+    }
+  }
+
   const arrangementId = nanoid();
   const kortkode = "demo1";
   const tidspunkt = 1790607600; // 28. september 2026 kl. 17:00 (Europe/Oslo)
@@ -127,6 +152,14 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
     args: [nanoid(), arrangement2Id, "Minigolf", 1788631200, "Bergen Minigolfpark", "Taco"],
   });
 
+  // Demo2 avgrenses til Academy-gruppen — demonstrerer at kun inviterte ser
+  // arrangementet i navnevalget på /i/demo2 og i arrangørsidens gjesteliste.
+  // Demo1 (Skalldyrsfesten) forblir bevisst ugruppert = hele org er invitert.
+  await client.execute({
+    sql: "insert into arrangement_grupper (id, arrangement_id, gruppe_id) values (?, ?, ?)",
+    args: [nanoid(), arrangement2Id, gruppeId.get("Academy")],
+  });
+
   // Dummy RSVP-/bilkjøring-svar slik at arrangørsidens opptelling og
   // Bilkjøring-seksjon har noe å vise fram i en fersk demo.
   // Dekker bevisst alle svarStatus- (ja/kanskje/nei) og kjoringStatus-verdier
@@ -145,14 +178,13 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
     { navn: "Simen", status: "kanskje", kjoring: "trenger_skyss", plasser: null },
     { navn: "Maxwell", status: "kanskje", kjoring: "kjorer_uten_plass", plasser: null },
   ];
+  // Kun Academy-medlemmer svarer på demo2, siden arrangementet er gruppeavgrenset
+  // til nettopp Academy (se arrangement_grupper-innsettingen over).
   const svarDemo2 = [
-    { navn: "Torstein", status: "ja", kjoring: "kjorer_med_plass", plasser: 3 },
-    { navn: "Vegard", status: "ja", kjoring: "kjorer_med_plass", plasser: 2 },
-    { navn: "Gunhild", status: "ja", kjoring: "kjorer_uten_plass", plasser: null },
-    { navn: "Espen", status: "ja", kjoring: "trenger_skyss", plasser: null },
     { navn: "An", status: "ja", kjoring: "trenger_skyss", plasser: null },
     { navn: "Carl", status: "ja", kjoring: "kjorer_ikke", plasser: null },
     { navn: "Simen", status: "ja", kjoring: null, plasser: null },
+    { navn: "Maxwell", status: "kanskje", kjoring: "kjorer_uten_plass", plasser: null },
   ];
   for (const [arrId, svar] of [
     [arrangementId, svarDemo1],

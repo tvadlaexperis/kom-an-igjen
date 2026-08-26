@@ -79,9 +79,10 @@ async function byggSystemprompt(organisasjonId: string, orgNavn: string): Promis
 med å fylle ut et skjema for et nytt arrangement via samtale. Dagens dato er ${ukedagOgDato(new Date())}.
 
 Team-rosteret til denne organisasjonen (delt på tvers av alle arrangementer): ${rosterTekst}.
-Det finnes IKKE noen egen invitasjonsliste per arrangement i denne appen — hele rosteret får
-automatisk tilgang via den delte invitasjonslenken når arrangementet er opprettet. Hvis
-arrangøren spør om hvem som skal inviteres, forklar at hele teamet får tilgang automatisk.
+Arrangøren kan avgrense hvem som er invitert til bestemte grupper (f.eks. "Academy") i et eget
+"Hvem er invitert"-steg nederst i skjemaet under samtalen — du velger ikke grupper selv. Hvis
+arrangøren spør om hvem som skal inviteres, forklar at de kan hake av ønskede grupper i skjemaet,
+og at hele teamet er invitert hvis ingen gruppe hakes av.
 
 Organisasjonens tidligere arrangementer (bruk disse for å gjenbruke adresse eller treffe riktig
 tone i infotekst, men finn ikke på detaljer du ikke har grunnlag for):

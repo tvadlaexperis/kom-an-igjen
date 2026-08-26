@@ -68,7 +68,7 @@ export function byggEpostHtml({ forhandsvisning, innholdHtml, knapp, footerLenke
           <table role="presentation" width="100%" style="max-width:480px;background:${OVERFLATE};border-radius:24px;">
             <tr>
               <td style="padding:32px 32px 0;">
-                <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:${BURGUNDER};">eVent</span>
+                <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:${BURGUNDER};">Koman</span>
               </td>
             </tr>
             <tr>

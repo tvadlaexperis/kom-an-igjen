@@ -42,7 +42,7 @@ export default async function InternalOpengraphImage() {
             marginBottom: 44,
           }}
         >
-          eV_
+          K_
         </div>
         <div
           style={{
@@ -53,7 +53,7 @@ export default async function InternalOpengraphImage() {
             letterSpacing: -2,
           }}
         >
-          eVent Internal
+          Koman Internal
         </div>
         <div
           style={{

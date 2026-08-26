@@ -10,7 +10,7 @@ export async function geokodeAdresse(adresse: string): Promise<Koordinat | null>
     url.searchParams.set("limit", "1");
 
     const res = await fetch(url, {
-      headers: { "User-Agent": "eVent-invitasjonsapp/1.0 (intern verktøy, Experis Bergen)" },
+      headers: { "User-Agent": "Koman-invitasjonsapp/1.0 (intern verktøy, Experis Bergen)" },
       next: { revalidate: 60 * 60 * 24 },
     });
     if (!res.ok) return null;

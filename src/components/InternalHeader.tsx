@@ -14,7 +14,7 @@ const FANER = [
   { href: "/internal/organisasjoner", navn: "Organisasjoner" },
   { href: "/internal/forbedringsforslag", navn: "Forbedringsforslag" },
   { href: "/internal/presse", navn: "Presse" },
-  { href: "/", navn: "Tilbake til eVent" },
+  { href: "/", navn: "Tilbake til Koman" },
 ] as const;
 
 function InternalWordmerke() {
@@ -23,7 +23,14 @@ function InternalWordmerke() {
       href="/internal"
       className="flex items-baseline gap-1.5 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-primary"
     >
-      <span className="text-xl font-extrabold tracking-tight text-primary">eVent</span>
+      <span className="font-wordmark inline-flex items-baseline text-xl font-bold tracking-tight text-primary">
+        Kom
+        <span
+          aria-hidden="true"
+          className="mx-[0.05em] inline-block h-[0.4em] w-[0.12em] translate-x-[0.11em] translate-y-[-0.44em] rotate-45 rounded-full bg-primary"
+        />
+        an
+      </span>
       <span className="text-sm font-medium text-foreground/50">Internal</span>
     </Link>
   );
@@ -74,7 +81,7 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
       {apen && (
         <nav
           id="internal-navigasjon"
-          aria-label="eVent Internal-seksjoner"
+          aria-label="Koman Internal-seksjoner"
           className={`absolute top-13 flex w-56 flex-col gap-1 rounded-2xl border border-border bg-surface p-2 ${
             plassering === "right" ? "right-0 left-auto" : "left-0"
           }`}

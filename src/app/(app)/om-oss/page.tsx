@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Om oss — eVent",
-  description: "Historien om eVent, fra null kunder til én kunde.",
+  title: "Om oss — Koman",
+  description: "Historien om Koman, fra null kunder til én kunde.",
 };
 
 export default function OmOssSide() {
@@ -33,7 +33,7 @@ export default function OmOssSide() {
           hvordan vi unngår at suksessen stiger oss til hodet.
         </p>
         <p>
-          eVent er bygget av og for Experis Bergen — et internt verktøy for å planlegge og dele
+          Koman er bygget av og for Experis Bergen — et internt verktøy for å planlegge og dele
           invitasjoner til bedriftsarrangementer, uten regneark, uten tapte tråder i e-postkjeden,
           og uten at noen glemmer å spørre om allergier før det er for sent.
         </p>

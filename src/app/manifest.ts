@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "eVent",
-    short_name: "eVent",
+    name: "Koman",
+    short_name: "Koman",
     description: "Lag og del invitasjoner til arrangementer på sekunder.",
     start_url: "/",
     display: "standalone",

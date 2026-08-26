@@ -1,9 +1,9 @@
 "use server";
 
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { organisasjoner, personer } from "@/db/schema";
+import { grupper, organisasjoner, personGrupper, personer } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { nyId } from "@/lib/id";
 
@@ -124,5 +124,99 @@ export async function slettMedlem(orgSlug: string, personId: string): Promise<vo
   if (!person || person.organisasjonId !== organisasjon.id) return;
 
   await db.delete(personer).where(eq(personer.id, personId));
+  revalidatePath(`/${orgSlug}/medlemmer`);
+}
+
+export type GruppeState = { error?: string };
+
+export async function leggTilGruppe(
+  orgSlug: string,
+  _prevState: GruppeState,
+  formData: FormData,
+): Promise<GruppeState> {
+  const navn = normaliser(formData.get("navn"));
+  if (!navn) return { error: "Navn er påkrevd." };
+
+  const organisasjon = await finnGodkjentOrganisasjon(orgSlug);
+  if (!organisasjon) return { error: "Ikke innlogget." };
+
+  await db.insert(grupper).values({ id: nyId(), organisasjonId: organisasjon.id, navn });
+
+  revalidatePath(`/${orgSlug}/medlemmer`);
+  return {};
+}
+
+export async function oppdaterGruppe(
+  orgSlug: string,
+  gruppeId: string,
+  _prevState: GruppeState,
+  formData: FormData,
+): Promise<GruppeState> {
+  const navn = normaliser(formData.get("navn"));
+  if (!navn) return { error: "Navn er påkrevd." };
+
+  const organisasjon = await finnGodkjentOrganisasjon(orgSlug);
+  if (!organisasjon) return { error: "Ikke innlogget." };
+
+  const gruppeRader = await db
+    .select({ organisasjonId: grupper.organisasjonId })
+    .from(grupper)
+    .where(eq(grupper.id, gruppeId))
+    .limit(1);
+  const gruppe = gruppeRader[0];
+  if (!gruppe || gruppe.organisasjonId !== organisasjon.id) return { error: "Fant ikke gruppen." };
+
+  await db.update(grupper).set({ navn }).where(eq(grupper.id, gruppeId));
+
+  revalidatePath(`/${orgSlug}/medlemmer`);
+  return {};
+}
+
+export async function slettGruppe(orgSlug: string, gruppeId: string): Promise<void> {
+  const organisasjon = await finnGodkjentOrganisasjon(orgSlug);
+  if (!organisasjon) return;
+
+  const gruppeRader = await db
+    .select({ organisasjonId: grupper.organisasjonId })
+    .from(grupper)
+    .where(eq(grupper.id, gruppeId))
+    .limit(1);
+  const gruppe = gruppeRader[0];
+  if (!gruppe || gruppe.organisasjonId !== organisasjon.id) return;
+
+  await db.delete(grupper).where(eq(grupper.id, gruppeId));
+  revalidatePath(`/${orgSlug}/medlemmer`);
+}
+
+export async function settPersonGrupper(orgSlug: string, personId: string, gruppeIder: string[]): Promise<void> {
+  const organisasjon = await finnGodkjentOrganisasjon(orgSlug);
+  if (!organisasjon) return;
+
+  const personRader = await db
+    .select({ organisasjonId: personer.organisasjonId })
+    .from(personer)
+    .where(eq(personer.id, personId))
+    .limit(1);
+  const person = personRader[0];
+  if (!person || person.organisasjonId !== organisasjon.id) return;
+
+  // Kun grupper som faktisk tilhører denne organisasjonen kan tildeles — hindrer
+  // at noen sender inn en gruppeId fra en annen org via formData.
+  const gyldigeGrupper =
+    gruppeIder.length === 0
+      ? []
+      : await db
+          .select({ id: grupper.id })
+          .from(grupper)
+          .where(and(eq(grupper.organisasjonId, organisasjon.id), inArray(grupper.id, gruppeIder)));
+  const gyldigeIder = gyldigeGrupper.map((g) => g.id);
+
+  await db.delete(personGrupper).where(eq(personGrupper.personId, personId));
+  if (gyldigeIder.length > 0) {
+    await db
+      .insert(personGrupper)
+      .values(gyldigeIder.map((gruppeId) => ({ id: nyId(), personId, gruppeId })));
+  }
+
   revalidatePath(`/${orgSlug}/medlemmer`);
 }

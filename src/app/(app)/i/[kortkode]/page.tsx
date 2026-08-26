@@ -2,13 +2,14 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, personer } from "@/db/schema";
+import { arrangementer, delarrangementer } from "@/db/schema";
 import { RsvpSkjema } from "@/components/RsvpSkjema";
 import { Kart } from "@/components/Kart";
 import { SupportChat } from "@/components/SupportChat";
 import { VaerBadge } from "@/components/VaerBadge";
 import { IconCalendar } from "@/components/icons";
 import { geokodeAdresse } from "@/lib/geokoding";
+import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { lesPersonToken } from "@/lib/personToken";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
 import { hentVaermelding } from "@/lib/vaermelding";
@@ -64,14 +65,12 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
 
   if (!arrangement) notFound();
 
-  const [deler, personerRoster, koordinat] = await Promise.all([
+  const [deler, invitertRoster, koordinat] = await Promise.all([
     db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
-    db
-      .select({ id: personer.id, navn: personer.navn })
-      .from(personer)
-      .where(eq(personer.organisasjonId, arrangement.organisasjonId)),
+    hentInvitertRoster(arrangement.id, arrangement.organisasjonId),
     geokodeAdresse(arrangement.stedNavn),
   ]);
+  const personerRoster = invitertRoster.map((p) => ({ id: p.id, navn: p.navn }));
   const vaer = koordinat ? await hentVaermelding(koordinat, arrangement.tidspunkt) : null;
 
   const forhandsvalgtPersonId = p ? lesPersonToken(p) : null;

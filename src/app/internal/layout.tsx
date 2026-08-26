@@ -8,10 +8,10 @@ import { InternalLoggInnForm } from "@/components/InternalLoggInnForm";
 import { harInternalSesjon } from "@/lib/internalSesjon";
 
 export const metadata: Metadata = {
-  title: "eVent Internal",
-  description: "Utviklerdashbord for eVent — status, logg og organisasjoner.",
+  title: "Koman Internal",
+  description: "Utviklerdashbord for Koman — status, logg og organisasjoner.",
   appleWebApp: {
-    title: "eVent Internal",
+    title: "Koman Internal",
   },
 };
 

@@ -12,6 +12,7 @@ import { PurrKnapp } from "@/components/PurrKnapp";
 import { SendInvitasjonerKort } from "@/components/SendInvitasjonerKort";
 import { VaerBadge } from "@/components/VaerBadge";
 import { geokodeAdresse } from "@/lib/geokoding";
+import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { hentVaermelding } from "@/lib/vaermelding";
@@ -45,9 +46,10 @@ export default async function ArrangorSide({ params }: Props) {
     );
   }
 
-  const [deler, gjester, alleSvar, alleOverordnetSvar] = await Promise.all([
+  const [deler, gjester, invitertRoster, alleSvarRader, alleOverordnetSvarRader] = await Promise.all([
     db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
     db.select().from(personer).where(eq(personer.organisasjonId, arrangement.organisasjonId)),
+    hentInvitertRoster(arrangement.id, arrangement.organisasjonId),
     db
       .select({ personId: svar.personId, delarrangementId: svar.delarrangementId, status: svar.status })
       .from(svar)
@@ -72,8 +74,14 @@ export default async function ArrangorSide({ params }: Props) {
       ),
   ]);
 
-  const godkjenteGjester = gjester.filter((g) => g.verified);
+  // Godkjenningskøen forblir org-bred (uverifiserte gjester er ikke koblet til noen
+  // gruppe-invitasjon ennå), mens gjesteliste/opptelling/allergioversikt avgrenses
+  // til den inviterte gruppen (hele org hvis arrangementet ikke er gruppeavgrenset).
+  const invitertIds = new Set(invitertRoster.map((p) => p.id));
+  const godkjenteGjester = gjester.filter((g) => g.verified && invitertIds.has(g.id));
   const ventendeGjester = gjester.filter((g) => !g.verified);
+  const alleSvar = alleSvarRader.filter((s) => invitertIds.has(s.personId));
+  const alleOverordnetSvar = alleOverordnetSvarRader.filter((s) => invitertIds.has(s.personId));
   const allergier = godkjenteGjester
     .flatMap((g) => g.allergier.map((a) => ({ navn: g.navn, allergi: a })))
     .filter((a) => a.allergi.trim());
@@ -121,7 +129,7 @@ export default async function ArrangorSide({ params }: Props) {
   const statKort = [
     { tittel: "Kommer", antall: gjesteGrupper[0].gjester.length, farge: "text-green-800 dark:text-green-500" },
     { tittel: "Kommer kanskje", antall: gjesteGrupper[1].gjester.length, farge: "text-amber-800 dark:text-amber-500" },
-    { tittel: "Kommer ikke", antall: gjesteGrupper[2].gjester.length, farge: "text-primary" },
+    { tittel: "Kommer ikke", antall: gjesteGrupper[2].gjester.length, farge: "text-negativ" },
     { tittel: "Ikke svart", antall: harIkkeSvart.length, farge: "text-foreground/70" },
   ];
 
@@ -226,7 +234,9 @@ export default async function ArrangorSide({ params }: Props) {
             </div>
             <SendInvitasjonerKort
               kortkode={kortkode}
-              medlemmer={gjester.map((g) => ({ id: g.id, navn: g.navn, epost: g.epost }))}
+              medlemmer={gjester
+                .filter((g) => invitertIds.has(g.id))
+                .map((g) => ({ id: g.id, navn: g.navn, epost: g.epost }))}
             />
           </section>
 

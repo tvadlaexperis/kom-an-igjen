@@ -1,17 +1,11 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
 
-const BORDEAUX = "#6b0000";
+const VINBLA = "#1b2a5e";
 
-export default async function Icon() {
-  const geistBold = await readFile(
-    join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans/Geist-Bold.ttf")
-  );
-
+export default function Icon() {
   return new ImageResponse(
     (
       <div
@@ -21,20 +15,22 @@ export default async function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: BORDEAUX,
+          background: VINBLA,
           borderRadius: 16,
-          color: "#ffffff",
-          fontSize: 34,
-          fontWeight: 700,
-          letterSpacing: -2,
         }}
       >
-        eV
+        <div
+          style={{
+            display: "flex",
+            width: 10,
+            height: 34,
+            borderRadius: 999,
+            transform: "rotate(45deg)",
+            background: "#ffffff",
+          }}
+        />
       </div>
     ),
-    {
-      ...size,
-      fonts: [{ name: "Geist", data: geistBold, weight: 700, style: "normal" }],
-    }
+    size
   );
 }

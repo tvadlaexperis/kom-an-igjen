@@ -110,11 +110,11 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href={`/${orgSlug}/opprett?forslagId=${f.id}`}
-                  title="Lag eVent basert på dette forslaget"
+                  title="Lag arrangement basert på dette forslaget"
                   className="shrink-0 rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
                 >
-                  <span className="sm:hidden">Lag eVent →</span>
-                  <span className="hidden sm:inline">Lag eVent basert på dette forslaget →</span>
+                  <span className="sm:hidden">Lag arrangement →</span>
+                  <span className="hidden sm:inline">Lag arrangement basert på dette forslaget →</span>
                 </Link>
                 <SlettForslagKnapp orgSlug={orgSlug} forslagId={f.id} />
               </div>

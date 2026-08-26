@@ -13,20 +13,15 @@ export function Loader({
   return (
     <div role="status" className="flex items-center justify-center">
       <span className="sr-only">{label}…</span>
-      <p aria-hidden="true" className={`flex ${STORRELSER[storrelse]} font-extrabold tracking-tight text-primary`}>
-        <span className="loader-e" style={{ animationDelay: "0ms" }}>
-          e
+      <p
+        aria-hidden="true"
+        className={`font-wordmark flex items-baseline ${STORRELSER[storrelse]} font-bold tracking-tight text-primary`}
+      >
+        Kom
+        <span className="mx-[0.05em] inline-block translate-x-[0.11em] translate-y-[-0.44em] rotate-45">
+          <span className="loader-puls block h-[0.4em] w-[0.12em] rounded-full bg-primary" />
         </span>
-        <span className="loader-e" style={{ animationDelay: "150ms" }}>
-          e
-        </span>
-        <span className="loader-e" style={{ animationDelay: "300ms" }}>
-          e
-        </span>
-        <span className="loader-e" style={{ animationDelay: "450ms" }}>
-          e
-        </span>
-        <span>Vent</span>
+        an
       </p>
     </div>
   );

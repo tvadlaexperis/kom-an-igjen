@@ -144,11 +144,13 @@ export function OpprettForm({
   organisasjonId,
   defaultVerdier,
   forslagId,
+  grupper,
   className,
 }: {
   organisasjonId: string;
   defaultVerdier?: UtkastData;
   forslagId?: string;
+  grupper?: { id: string; navn: string }[];
   className?: string;
 }) {
   const [state, formAction] = useActionState(
@@ -302,6 +304,28 @@ export function OpprettForm({
           </ul>
         )}
       </div>
+
+      {grupper && grupper.length > 0 && (
+        <div className={cardClass}>
+          <h2 className="text-base font-semibold">Hvem er invitert</h2>
+          <p className="mt-1 text-sm text-foreground/60">Ingen valgt = hele teamet er invitert.</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {grupper.map((g) => (
+              <li key={g.id}>
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/80 has-checked:bg-primary/10 has-checked:text-primary">
+                  <input
+                    type="checkbox"
+                    name="gruppeId"
+                    value={g.id}
+                    className="sr-only"
+                  />
+                  {g.navn}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div aria-live="polite">
         {state.error && (

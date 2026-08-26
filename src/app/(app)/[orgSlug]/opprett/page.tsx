@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { aktivitetsforslag, organisasjoner } from "@/db/schema";
+import { aktivitetsforslag, grupper, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OpprettMedChat } from "@/components/OpprettMedChat";
@@ -55,6 +55,12 @@ export default async function OpprettSide({ params, searchParams }: Props) {
     .orderBy(desc(aktivitetsforslag.opprettet))
     .limit(3);
 
+  const orgGrupper = await db
+    .select({ id: grupper.id, navn: grupper.navn })
+    .from(grupper)
+    .where(eq(grupper.organisasjonId, organisasjon.id));
+  const sorterteGrupper = [...orgGrupper].sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
+
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
       <MobilTilbakeTil href={`/${orgSlug}`} />
@@ -64,6 +70,7 @@ export default async function OpprettSide({ params, searchParams }: Props) {
         orgSlug={orgSlug}
         seedTekst={seedTekst}
         forslagId={seedTekst ? forslagId : undefined}
+        grupper={sorterteGrupper}
         sidepanel={
           nyligeForslag.length > 0 ? (
             <section aria-labelledby="forslag-fra-teamet-heading" className="rounded-2xl bg-surface p-5">

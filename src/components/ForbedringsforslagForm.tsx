@@ -32,7 +32,7 @@ export function ForbedringsforslagForm() {
     <form action={formAction} className="flex flex-col gap-4 rounded-2xl bg-surface p-5">
       <div className="flex flex-col gap-2">
         <label htmlFor={`${id}-tekst`} className="text-sm font-medium text-foreground/80">
-          Hva vil du forbedre ved eVent?
+          Hva vil du forbedre ved Koman?
         </label>
         <textarea
           id={`${id}-tekst`}

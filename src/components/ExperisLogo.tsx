@@ -2,7 +2,7 @@ type Props = { className?: string };
 
 // Monokrom versjon av Experis-merket — originalen (public/experis-logo.svg) er
 // blå+sort, men her strippes egne fill-verdier per path slik at hele merket
-// arver fill="currentColor" fra <svg>-elementet og dermed følger eVent sin
+// arver fill="currentColor" fra <svg>-elementet og dermed følger Koman sin
 // aksentfarge (samme prinsipp som Logo.tsx sin text-primary-wordmark).
 export function ExperisLogo({ className = "h-4 w-auto" }: Props) {
   return (

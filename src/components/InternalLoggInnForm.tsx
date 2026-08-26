@@ -17,7 +17,14 @@ export function InternalLoggInnForm() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-baseline justify-center gap-1.5">
-        <span className="text-xl font-extrabold tracking-tight text-primary">eVent</span>
+        <span className="font-wordmark inline-flex items-baseline text-xl font-bold tracking-tight text-primary">
+          Kom
+          <span
+            aria-hidden="true"
+            className="mx-[0.05em] inline-block h-[0.4em] w-[0.12em] translate-x-[0.11em] translate-y-[-0.44em] rotate-45 rounded-full bg-primary"
+          />
+          an
+        </span>
         <span className="text-sm font-medium text-foreground/50">Internal</span>
       </div>
       <div className="rounded-2xl bg-surface p-5">

@@ -7,9 +7,16 @@ export function Logo({ innloggetSomArrangor = false }: { innloggetSomArrangor?: 
     <Link
       href={href}
       className="flex items-center rounded-full px-2 py-1"
-      aria-label={innloggetSomArrangor ? "eVent — til mine arrangementer" : "eVent — til forsiden"}
+      aria-label={innloggetSomArrangor ? "Koman — til mine arrangementer" : "Koman — til forsiden"}
     >
-      <span className="text-xl font-extrabold tracking-tight text-primary">eVent</span>
+      <span className="font-wordmark inline-flex items-baseline text-xl font-bold tracking-tight text-primary">
+        Kom
+        <span
+          aria-hidden="true"
+          className="mx-[0.05em] inline-block h-[0.4em] w-[0.12em] translate-x-[0.11em] translate-y-[-0.44em] rotate-45 rounded-full bg-primary"
+        />
+        an
+      </span>
     </Link>
   );
 }

@@ -8,7 +8,14 @@ export default function Home() {
       className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 px-6 py-16 text-center"
     >
       <div className="flex items-center gap-2.5 text-primary">
-        <span className="text-sm font-semibold tracking-tight">eVent</span>
+        <span className="font-wordmark inline-flex items-baseline text-sm font-bold tracking-tight">
+          Kom
+          <span
+            aria-hidden="true"
+            className="mx-[0.05em] inline-block h-[0.4em] w-[0.12em] translate-x-[0.11em] translate-y-[-0.44em] rotate-45 rounded-full bg-primary"
+          />
+          an
+        </span>
         <span className="text-foreground/25" aria-hidden="true">
           |
         </span>

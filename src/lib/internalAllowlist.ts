@@ -1,4 +1,4 @@
-// Tilgang til eVent Internal styres av domenet no.experis.com (alle ansatte),
+// Tilgang til Koman Internal styres av domenet no.experis.com (alle ansatte),
 // pluss en valgfri kommaseparert unntaksliste INTERNAL_ALLOWLIST_EPOSTER for
 // enkeltpersoner utenfor domenet. Ikke hardkodet i git siden e-post er PII og
 // domenet/listen skal kunne endres uten ny deploy.

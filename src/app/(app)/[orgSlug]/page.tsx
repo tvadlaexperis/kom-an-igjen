@@ -97,7 +97,7 @@ export default async function OrganisasjonSide({ params }: Props) {
       <li key={a.id}>
         <Link
           href={`/a/${a.kortkode}`}
-          className="flex items-center gap-3 py-5 outline-none transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary md:gap-4"
+          className="flex items-center gap-3 px-5 py-5 outline-none transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary md:gap-4"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary md:h-11 md:w-11">
             <IconCalendar className="h-4 w-4 md:h-5 md:w-5" />
@@ -187,9 +187,9 @@ export default async function OrganisasjonSide({ params }: Props) {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl" id="main">
       <OrgHeader orgSlug={orgSlug} orgNavn={organisasjon.navn} antallMedlemmer={roster.length} />
 
-      <section aria-label="Arrangementer" className="rounded-2xl bg-surface p-5">
+      <section aria-label="Arrangementer" className="overflow-hidden rounded-2xl bg-surface">
         {kommende.length === 0 ? (
-          <p className="text-sm text-foreground/50">Ingen kommende arrangementer — opprett det første over.</p>
+          <p className="p-5 text-sm text-foreground/50">Ingen kommende arrangementer — opprett det første over.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border">{kommende.map(arrangementKort)}</ul>
         )}

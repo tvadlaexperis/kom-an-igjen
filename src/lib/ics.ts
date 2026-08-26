@@ -49,7 +49,7 @@ export function genererIcs(hendelse: IcsHendelse): string {
   const linjer = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//eVent//NONSGML v1.0//NB",
+    "PRODID:-//Koman//NONSGML v1.0//NB",
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
     `UID:${hendelse.uid}@event.app`,

@@ -59,7 +59,7 @@ export default async function StackSide() {
     {
       navn: "Resend",
       kategori: "E-post",
-      beskrivelse: "Sender personlige gjesteinvitasjoner og magic-link-innlogging til eVent Internal.",
+      beskrivelse: "Sender personlige gjesteinvitasjoner og magic-link-innlogging til Koman Internal.",
       envVars: ["RESEND_API_KEY", "RESEND_EMAIL_DOMAIN"],
     },
     {
@@ -80,7 +80,7 @@ export default async function StackSide() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Stack</h1>
         <p className="mt-1 text-sm text-foreground/60">
-          Eksterne tjenester eVent er bygget på, og status i dag der vi faktisk måler det live.
+          Eksterne tjenester Koman er bygget på, og status i dag der vi faktisk måler det live.
         </p>
       </div>
 

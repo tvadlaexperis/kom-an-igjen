@@ -28,7 +28,7 @@ export default async function InternalAppleIcon() {
           letterSpacing: -3,
         }}
       >
-        eV_
+        K_
       </div>
     ),
     {

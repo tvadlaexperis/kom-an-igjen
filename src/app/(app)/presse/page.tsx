@@ -4,8 +4,8 @@ import { ExperisLogo } from "@/components/ExperisLogo";
 import { hentPresseInnhold } from "@/lib/presseInnhold";
 
 export const metadata: Metadata = {
-  title: "Presse — eVent",
-  description: "Pressemelding: eVent og Experis inngår historisk samarbeid.",
+  title: "Presse — Koman",
+  description: "Pressemelding: Koman og Experis inngår historisk samarbeid.",
 };
 
 export default async function PresseSide() {
@@ -17,7 +17,14 @@ export default async function PresseSide() {
       className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-5 pt-8 pb-16"
     >
       <div className="flex items-center justify-center gap-2.5 text-primary">
-        <span className="text-base font-extrabold tracking-tight">eVent</span>
+        <span className="font-wordmark inline-flex items-baseline text-base font-bold tracking-tight">
+          Kom
+          <span
+            aria-hidden="true"
+            className="mx-[0.05em] inline-block h-[0.4em] w-[0.12em] translate-x-[0.11em] translate-y-[-0.44em] rotate-45 rounded-full bg-primary"
+          />
+          an
+        </span>
         <span className="text-foreground/25" aria-hidden="true">
           |
         </span>
@@ -29,7 +36,7 @@ export default async function PresseSide() {
       </div>
 
       <p className="text-xs text-foreground/40">
-        Om eVent: eVent er et internt verktøy bygget av og for Experis Bergen. Se{" "}
+        Om Koman: Koman er et internt verktøy bygget av og for Experis Bergen. Se{" "}
         <Link href="/om-oss" className="underline underline-offset-2">
           Om oss
         </Link>{" "}
