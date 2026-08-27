@@ -3,7 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
+import { arrangementer, arrangementSvar, delarrangementer, grupper, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
 import { IconAlertTriangle, IconCar, IconHitchhike } from "@/components/icons";
 import { AvvisGjestKnapp } from "@/components/AvvisGjestKnapp";
 import { InfoKnapp } from "@/components/InfoKnapp";
@@ -47,9 +47,10 @@ export default async function ArrangorSide({ params }: Props) {
     );
   }
 
-  const [deler, gjester, invitertRoster, alleSvarRader, alleOverordnetSvarRader] = await Promise.all([
+  const [deler, gjester, orgGrupper, invitertRoster, alleSvarRader, alleOverordnetSvarRader] = await Promise.all([
     db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
     db.select().from(personer).where(eq(personer.organisasjonId, arrangement.organisasjonId)),
+    db.select({ id: grupper.id, navn: grupper.navn }).from(grupper).where(eq(grupper.organisasjonId, arrangement.organisasjonId)),
     hentInvitertRoster(arrangement.id, arrangement.organisasjonId),
     db
       .select({ personId: svar.personId, delarrangementId: svar.delarrangementId, status: svar.status })
@@ -78,6 +79,7 @@ export default async function ArrangorSide({ params }: Props) {
   // Godkjenningskøen forblir org-bred (uverifiserte gjester er ikke koblet til noen
   // gruppe-invitasjon ennå), mens gjesteliste/opptelling/allergioversikt avgrenses
   // til den inviterte gruppen (hele org hvis arrangementet ikke er gruppeavgrenset).
+  const grupperForGodkjenning = [...orgGrupper].sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
   const invitertIds = new Set(invitertRoster.map((p) => p.id));
   const godkjenteGjester = gjester.filter((g) => g.verified && invitertIds.has(g.id));
   const ventendeGjester = gjester.filter((g) => !g.verified);
@@ -334,18 +336,34 @@ export default async function ArrangorSide({ params }: Props) {
                       <p className="font-medium">{gjest.navn}</p>
                       {gjest.epost && <p className="text-sm break-all text-foreground/60">{gjest.epost}</p>}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <form action={godkjennPerson.bind(null, kortkode, gjest.id)} className="flex-1">
+                    <form action={godkjennPerson.bind(null, kortkode, gjest.id)} className="flex flex-col gap-2">
+                      {grupperForGodkjenning.length > 0 && (
+                        <fieldset className="flex flex-wrap gap-1.5">
+                          <legend className="mb-1 text-xs font-medium text-foreground/60">
+                            Hvilken gruppe tilhører {gjest.navn}?
+                          </legend>
+                          {grupperForGodkjenning.map((g) => (
+                            <label
+                              key={g.id}
+                              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-foreground/70 has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground"
+                            >
+                              <input type="radio" name="gruppeId" value={g.id} required className="sr-only" />
+                              {g.navn}
+                            </label>
+                          ))}
+                        </fieldset>
+                      )}
+                      <div className="flex items-center gap-2">
                         <button
                           type="submit"
                           title={`Godkjenn ${gjest.navn}`}
-                          className="w-full rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+                          className="flex-1 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
                         >
                           Godkjenn
                         </button>
-                      </form>
-                      <AvvisGjestKnapp kortkode={kortkode} personId={gjest.id} navn={gjest.navn} />
-                    </div>
+                        <AvvisGjestKnapp kortkode={kortkode} personId={gjest.id} navn={gjest.navn} />
+                      </div>
+                    </form>
                   </li>
                 ))}
               </ul>

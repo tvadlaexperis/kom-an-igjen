@@ -12,7 +12,7 @@ import {
   type GruppeState,
   type MedlemState,
 } from "@/app/(app)/[orgSlug]/medlemmer/actions";
-import { IconPencil, IconPlus, IconTrash } from "@/components/icons";
+import { IconPlus, IconTrash } from "@/components/icons";
 import { SubmitButton } from "@/components/SubmitButton";
 
 type Medlem = {
@@ -44,6 +44,7 @@ export function MedlemsListe({
 }) {
   const [sok, setSok] = useState("");
   const [filterGruppe, setFilterGruppe] = useState("alle");
+  const [apenMedlemId, setApenMedlemId] = useState<string | null>(null);
 
   const sokTrimmet = sok.trim().toLowerCase();
   const filtrerte = medlemmer.filter((m) => {
@@ -61,9 +62,9 @@ export function MedlemsListe({
         <LeggTilMedlemForm orgSlug={orgSlug} grupper={grupper} />
       </section>
 
-      <section aria-label="Team" className="rounded-2xl bg-surface p-5">
+      <section aria-label="Team" className="overflow-hidden rounded-2xl bg-surface">
         {medlemmer.length > 0 && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 px-5 pt-5">
             <label htmlFor="medlem-sok" className="sr-only">
               Søk etter navn
             </label>
@@ -91,13 +92,21 @@ export function MedlemsListe({
           </div>
         )}
         {filtrerte.length === 0 ? (
-          <p className={`text-sm text-foreground/50 ${medlemmer.length > 0 ? "mt-4" : ""}`}>
+          <p className={`px-5 text-sm text-foreground/50 ${medlemmer.length > 0 ? "pt-4 pb-5" : "py-5"}`}>
             {medlemmer.length === 0 ? "Ingen medlemmer ennå." : "Ingen medlemmer matcher søket."}
           </p>
         ) : (
           <ul className="mt-4 flex flex-col divide-y divide-border">
             {filtrerte.map((m) => (
-              <MedlemRad key={m.id} orgSlug={orgSlug} medlem={m} grupper={grupper} />
+              <MedlemRad
+                key={m.id}
+                orgSlug={orgSlug}
+                medlem={m}
+                grupper={grupper}
+                apen={apenMedlemId === m.id}
+                onApne={() => setApenMedlemId(m.id)}
+                onLukk={() => setApenMedlemId((naverende) => (naverende === m.id ? null : naverende))}
+              />
             ))}
           </ul>
         )}
@@ -365,18 +374,23 @@ function GruppeChip({ orgSlug, gruppe }: { orgSlug: string; gruppe: Gruppe }) {
   );
 }
 
-function MedlemRad({ orgSlug, medlem, grupper }: { orgSlug: string; medlem: Medlem; grupper: Gruppe[] }) {
-  const [redigerer, setRedigerer] = useState(false);
-
-  if (redigerer) {
-    return (
-      <RedigerMedlemForm
-        orgSlug={orgSlug}
-        medlem={medlem}
-        grupper={grupper}
-        onFerdig={() => setRedigerer(false)}
-      />
-    );
+function MedlemRad({
+  orgSlug,
+  medlem,
+  grupper,
+  apen,
+  onApne,
+  onLukk,
+}: {
+  orgSlug: string;
+  medlem: Medlem;
+  grupper: Gruppe[];
+  apen: boolean;
+  onApne: () => void;
+  onLukk: () => void;
+}) {
+  if (apen) {
+    return <RedigerMedlemForm orgSlug={orgSlug} medlem={medlem} grupper={grupper} onFerdig={onLukk} />;
   }
 
   const medlemGrupper = grupper.filter((g) => medlem.gruppeIder.includes(g.id));
@@ -384,66 +398,67 @@ function MedlemRad({ orgSlug, medlem, grupper }: { orgSlug: string; medlem: Medl
   const allergier = medlem.allergier.filter((a) => a.trim());
 
   return (
-    <li className="flex items-center gap-3 py-2.5">
-      <div
-        aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
-      >
-        {medlem.navn.charAt(0).toUpperCase()}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="font-medium">{medlem.navn}</p>
-          {!medlem.verified && (
-            <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-              Venter godkjenning
-            </span>
-          )}
-          {manglerGruppe && (
-            <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
-              Mangler gruppe
-            </span>
-          )}
-          {medlemGrupper.map((g) => (
-            <span
-              key={g.id}
-              className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground"
-            >
-              {g.navn}
-            </span>
-          ))}
-        </div>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-foreground/60">
-          <span>
-            {medlem.epost ?? (
-              <span className="font-medium text-amber-600 dark:text-amber-400">Mangler e-post</span>
-            )}
-          </span>
-          {medlem.telefon && <span>· {medlem.telefon}</span>}
-          {allergier.length > 0 && (
-            <span className="flex flex-wrap items-center gap-1">
-              {allergier.map((a) => (
-                <span
-                  key={a}
-                  className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
-                >
-                  {a}
-                </span>
-              ))}
-            </span>
-          )}
-        </p>
-      </div>
+    <li className="flex items-center transition-colors hover:bg-primary/10">
       <button
         type="button"
-        onClick={() => setRedigerer(true)}
+        onClick={onApne}
         aria-label={`Rediger ${medlem.navn}`}
         title={`Rediger ${medlem.navn}`}
-        className="glass-30 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+        className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-5 pr-3 text-left outline-none focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <IconPencil className="h-4 w-4" />
+        <div
+          aria-hidden="true"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+        >
+          {medlem.navn.charAt(0).toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="font-medium">{medlem.navn}</p>
+            {!medlem.verified && (
+              <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                Venter godkjenning
+              </span>
+            )}
+            {manglerGruppe && (
+              <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+                Mangler gruppe
+              </span>
+            )}
+            {medlemGrupper.map((g) => (
+              <span
+                key={g.id}
+                className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground"
+              >
+                {g.navn}
+              </span>
+            ))}
+          </div>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-foreground/60">
+            <span>
+              {medlem.epost ?? (
+                <span className="font-medium text-amber-600 dark:text-amber-400">Mangler e-post</span>
+              )}
+            </span>
+            {medlem.telefon && <span>· {medlem.telefon}</span>}
+            {allergier.length > 0 && (
+              <span className="flex flex-wrap items-center gap-1">
+                {allergier.map((a) => (
+                  <span
+                    key={a}
+                    className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+                  >
+                    {a}
+                  </span>
+                ))}
+              </span>
+            )}
+          </p>
+        </div>
       </button>
-      <SlettMedlemKnapp orgSlug={orgSlug} medlem={medlem} />
+      <div className="pr-5">
+        <SlettMedlemKnapp orgSlug={orgSlug} medlem={medlem} />
+      </div>
     </li>
   );
 }
@@ -486,44 +501,46 @@ function RedigerMedlemForm({
   }, [state, onFerdig]);
 
   return (
-    <li className="py-3">
+    <li className="px-5 py-4">
       <form action={formAction} className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-navn`} className="text-sm font-medium text-foreground/80">
-            Navn
-          </label>
-          <input
-            id={`${id}-navn`}
-            name="navn"
-            defaultValue={medlem.navn}
-            required
-            autoFocus
-            className={`${inputKlasser} bg-surface`}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-epost`} className="text-sm font-medium text-foreground/80">
-            E-post
-          </label>
-          <input
-            id={`${id}-epost`}
-            name="epost"
-            type="email"
-            defaultValue={medlem.epost ?? ""}
-            className={`${inputKlasser} bg-surface`}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-telefon`} className="text-sm font-medium text-foreground/80">
-            Telefon
-          </label>
-          <input
-            id={`${id}-telefon`}
-            name="telefon"
-            type="tel"
-            defaultValue={medlem.telefon ?? ""}
-            className={`${inputKlasser} bg-surface`}
-          />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-navn`} className="text-sm font-medium text-foreground/80">
+              Navn
+            </label>
+            <input
+              id={`${id}-navn`}
+              name="navn"
+              defaultValue={medlem.navn}
+              required
+              autoFocus
+              className={inputKlasser}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-epost`} className="text-sm font-medium text-foreground/80">
+              E-post
+            </label>
+            <input
+              id={`${id}-epost`}
+              name="epost"
+              type="email"
+              defaultValue={medlem.epost ?? ""}
+              className={inputKlasser}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-telefon`} className="text-sm font-medium text-foreground/80">
+              Telefon
+            </label>
+            <input
+              id={`${id}-telefon`}
+              name="telefon"
+              type="tel"
+              defaultValue={medlem.telefon ?? ""}
+              className={inputKlasser}
+            />
+          </div>
         </div>
         <GruppeVelger orgSlug={orgSlug} medlem={medlem} grupper={grupper} />
         <FeilMelding error={state.error} />
@@ -532,7 +549,7 @@ function RedigerMedlemForm({
           <button
             type="button"
             onClick={onFerdig}
-            className="h-12 flex-1 rounded-full bg-surface px-6 text-sm font-medium outline-none transition-colors hover:bg-primary-hover/10 active:bg-primary-hover/20 focus-visible:outline-2 focus-visible:outline-primary sm:flex-none"
+            className="h-12 flex-1 rounded-full bg-background px-6 text-sm font-medium outline-none transition-colors hover:bg-primary-hover/10 active:bg-primary-hover/20 focus-visible:outline-2 focus-visible:outline-primary sm:flex-none"
           >
             Avbryt
           </button>

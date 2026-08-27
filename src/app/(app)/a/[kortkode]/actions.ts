@@ -4,16 +4,18 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, organisasjoner, personer } from "@/db/schema";
+import { arrangementer, delarrangementer, grupper, organisasjoner, personer, personGrupper } from "@/db/schema";
+import { nyId } from "@/lib/id";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { lagPersonToken } from "@/lib/personToken";
 import { lagGodkjentEpost, lagPersonligInvitasjonsepost } from "@/lib/invitasjonstekst";
 import { sendEpost } from "@/lib/epost";
 
-export async function godkjennPerson(kortkode: string, personId: string) {
+export async function godkjennPerson(kortkode: string, personId: string, formData: FormData) {
   const rader = await db
-    .select({ organisasjonId: arrangementer.organisasjonId, tittel: arrangementer.tittel })
+    .select({ organisasjonId: arrangementer.organisasjonId, tittel: arrangementer.tittel, orgSlug: organisasjoner.slug })
     .from(arrangementer)
+    .innerJoin(organisasjoner, eq(arrangementer.organisasjonId, organisasjoner.id))
     .where(eq(arrangementer.kortkode, kortkode))
     .limit(1);
   const arrangement = rader[0];
@@ -28,6 +30,23 @@ export async function godkjennPerson(kortkode: string, personId: string) {
     .limit(1);
   const person = personRader[0];
 
+  // Selvregistrerte gjester har ingen gruppe ennå — arrangøren må velge én ved
+  // godkjenning (så lenge organisasjonen faktisk har grupper), ellers forsvinner
+  // personen stille fra fremtidige gruppeavgrensede arrangementer, se hentInvitertRoster.
+  const orgGrupper = await db
+    .select({ id: grupper.id })
+    .from(grupper)
+    .where(eq(grupper.organisasjonId, arrangement.organisasjonId));
+  const valgtGruppeId = formData.get("gruppeId");
+  if (orgGrupper.length > 0) {
+    const gyldig = orgGrupper.some((g) => g.id === valgtGruppeId);
+    // Stille avvisning hvis feltet mangler/er forfalsket — samme mønster som
+    // settPersonGrupper. Skjemaet krever valg via <input required>, så dette
+    // treffer kun forsøk på å omgå klienten.
+    if (!gyldig) return;
+    await db.insert(personGrupper).values({ id: nyId(), personId, gruppeId: valgtGruppeId as string });
+  }
+
   // Personer hører til Organisasjon, ikke Arrangement — uten organisasjonId-sjekken her
   // kunne en innlogget admin i én org godkjenne en vilkårlig person i en annen org.
   await db
@@ -35,6 +54,7 @@ export async function godkjennPerson(kortkode: string, personId: string) {
     .set({ verified: true })
     .where(and(eq(personer.id, personId), eq(personer.organisasjonId, arrangement.organisasjonId)));
   revalidatePath(`/a/${kortkode}`);
+  revalidatePath(`/${arrangement.orgSlug}/medlemmer`);
 
   if (person?.epost) {
     const host = (await headers()).get("host");
