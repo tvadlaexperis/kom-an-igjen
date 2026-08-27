@@ -71,7 +71,7 @@ export function Kart({ lat, lon, stedNavn }: Props) {
   }, [lat, lon, stedNavn]);
 
   return (
-    <div className="relative h-56 w-full overflow-hidden rounded-2xl">
+    <div className="relative isolate h-56 w-full overflow-hidden rounded-2xl">
       {!klar && (
         <div
           className="absolute inset-0 animate-pulse bg-foreground/10"

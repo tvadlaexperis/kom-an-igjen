@@ -1,9 +1,9 @@
 // Delt HTML-brevmal for transaksjonelle e-poster (magic-link, invitasjoner).
 // Samme flate, rundede design-språk som appen selv (jf. design-brief i claude.md),
-// men med burgunderrødt som fast aksentfarge — ikke appens brukervalgte
-// --primary, siden e-post rendres server-side uten tilgang til mottakerens
-// localStorage-tema.
-const BURGUNDER = "#6b0000";
+// men med en fast aksentfarge (appens lyse --primary, Vinblå) — ikke appens
+// brukervalgte tema, siden e-post rendres server-side uten tilgang til
+// mottakerens localStorage-tema.
+const PRIMÆR = "#1b2a5e";
 const BAKGRUNN = "#f2f2f7";
 const OVERFLATE = "#ffffff";
 const TEKST = "#1d1d1f";
@@ -30,7 +30,7 @@ export function byggEpostHtml({ forhandsvisning, innholdHtml, knapp, footerLenke
   const knappHtml = knapp
     ? `<tr>
         <td align="center" style="padding:28px 32px 32px;text-align:center;">
-          <a href="${knapp.url}" style="display:inline-block;background:${BURGUNDER};color:#ffffff;font-weight:600;font-size:16px;text-decoration:none;padding:14px 32px;border-radius:999px;">${escapeHtml(knapp.tekst)}</a>
+          <a href="${knapp.url}" style="display:inline-block;background:${PRIMÆR};color:#ffffff;font-weight:600;font-size:16px;text-decoration:none;padding:14px 32px;border-radius:999px;">${escapeHtml(knapp.tekst)}</a>
         </td>
       </tr>`
     : "";
@@ -68,7 +68,7 @@ export function byggEpostHtml({ forhandsvisning, innholdHtml, knapp, footerLenke
           <table role="presentation" width="100%" style="max-width:480px;background:${OVERFLATE};border-radius:24px;">
             <tr>
               <td style="padding:32px 32px 0;">
-                <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:${BURGUNDER};">Koman</span>
+                <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:${PRIMÆR};">Kom<span style="display:inline-block;width:3px;height:9px;margin:0 1px;border-radius:999px;background:${PRIMÆR};transform:translate(2px,-10px) rotate(45deg);"></span>an</span>
               </td>
             </tr>
             <tr>

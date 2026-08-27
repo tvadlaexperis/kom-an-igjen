@@ -22,7 +22,11 @@ const ORG_PASSORD = "bergen1234";
 
 const TEAM = [
   { navn: "Torstein", epost: "torstein@no.experis.com", allergier: [] },
-  { navn: "Gunhild", epost: "gunhild@no.experis.com", allergier: ["Søtpotet og bønner ååårgh"] },
+  {
+    navn: "Gunhild",
+    epost: "gunhild@no.experis.com",
+    allergier: ["Søtpotet og bønner ååårgh"],
+  },
   { navn: "Espen", epost: "espen@no.experis.com", allergier: [] },
   { navn: "An", epost: "an@no.experis.com", allergier: ["Melk"] },
   { navn: "Carl", epost: "carl@no.experis.com", allergier: [] },
@@ -34,10 +38,14 @@ const TEAM = [
 
 const url = process.env.TURSO_DATABASE_URL ?? "file:local.db";
 const authToken = process.env.TURSO_AUTH_TOKEN;
-const client = createClient(url.startsWith("file:") ? { url } : { url, authToken });
+const client = createClient(
+  url.startsWith("file:") ? { url } : { url, authToken },
+);
 
 async function main() {
-  const manedensAnsattFinnes = await client.execute({ sql: "select id from manedens_ansatt limit 1" });
+  const manedensAnsattFinnes = await client.execute({
+    sql: "select id from manedens_ansatt limit 1",
+  });
   if (manedensAnsattFinnes.rows.length === 0) {
     await client.execute({
       sql: "insert into manedens_ansatt (id, navn, begrunnelse) values (?, ?, ?)",
@@ -51,7 +59,9 @@ async function main() {
     args: [ORG_SLUG],
   });
   if (finnes.rows.length > 0) {
-    console.log(`Organisasjonen "${ORG_SLUG}" finnes allerede — hopper over seeding.`);
+    console.log(
+      `Organisasjonen "${ORG_SLUG}" finnes allerede — hopper over seeding.`,
+    );
     return;
   }
 
@@ -118,7 +128,7 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
       tidspunkt,
       "Storingavika, Mathopen, Bergen",
       infotekst,
-      JSON.stringify(["Skalldyr", "Kan inneholde spor av peanøtter"]),
+      JSON.stringify(["Skalldyr", "Peanøtter"]),
     ],
   });
 
@@ -149,7 +159,14 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
   await client.execute({
     sql: `insert into delarrangementer (id, arrangement_id, navn, tidspunkt, sted_navn, matservering, mat_type)
       values (?, ?, ?, ?, ?, 1, ?)`,
-    args: [nanoid(), arrangement2Id, "Minigolf", 1788631200, "Bergen Minigolfpark", "Taco"],
+    args: [
+      nanoid(),
+      arrangement2Id,
+      "Minigolf",
+      1788631200,
+      "Bergen Minigolfpark",
+      "Taco",
+    ],
   });
 
   // Demo2 avgrenses til Academy-gruppen — demonstrerer at kun inviterte ser
@@ -175,8 +192,18 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
     { navn: "An", status: "ja", kjoring: "kjorer_uten_plass", plasser: null },
     { navn: "Carl", status: "nei", kjoring: null, plasser: null },
     { navn: "Vegard", status: "ja", kjoring: "kjorer_med_plass", plasser: 5 },
-    { navn: "Simen", status: "kanskje", kjoring: "trenger_skyss", plasser: null },
-    { navn: "Maxwell", status: "kanskje", kjoring: "kjorer_uten_plass", plasser: null },
+    {
+      navn: "Simen",
+      status: "kanskje",
+      kjoring: "trenger_skyss",
+      plasser: null,
+    },
+    {
+      navn: "Maxwell",
+      status: "kanskje",
+      kjoring: "kjorer_uten_plass",
+      plasser: null,
+    },
   ];
   // Kun Academy-medlemmer svarer på demo2, siden arrangementet er gruppeavgrenset
   // til nettopp Academy (se arrangement_grupper-innsettingen over).
@@ -184,7 +211,12 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
     { navn: "An", status: "ja", kjoring: "trenger_skyss", plasser: null },
     { navn: "Carl", status: "ja", kjoring: "kjorer_ikke", plasser: null },
     { navn: "Simen", status: "ja", kjoring: null, plasser: null },
-    { navn: "Maxwell", status: "kanskje", kjoring: "kjorer_uten_plass", plasser: null },
+    {
+      navn: "Maxwell",
+      status: "kanskje",
+      kjoring: "kjorer_uten_plass",
+      plasser: null,
+    },
   ];
   for (const [arrId, svar] of [
     [arrangementId, svarDemo1],
@@ -199,7 +231,9 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
     }
   }
 
-  console.log(`Seedet organisasjon "${ORG_NAVN}" (/${ORG_SLUG}), passord: ${ORG_PASSORD}`);
+  console.log(
+    `Seedet organisasjon "${ORG_NAVN}" (/${ORG_SLUG}), passord: ${ORG_PASSORD}`,
+  );
   console.log(`${TEAM.length} personer i teamrosteret.`);
   console.log(`Demo-arrangement "Skalldyrsfest 2026" på /a/${kortkode}`);
   console.log(`Demo-arrangement "Innedag og Minigolf" på /a/${kortkode2}`);

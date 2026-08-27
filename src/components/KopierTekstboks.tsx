@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 
-export function KopierTekstboks({ label, tekst }: { label: string; tekst: string }) {
+export function KopierTekstboks({
+  label,
+  tekst,
+  info,
+}: {
+  label: string;
+  tekst: string;
+  info?: React.ReactNode;
+}) {
   const [kopiert, setKopiert] = useState(false);
 
   async function kopier() {
@@ -14,7 +22,10 @@ export function KopierTekstboks({ label, tekst }: { label: string; tekst: string
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-foreground/80">{label}</h3>
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-sm font-medium text-foreground/80">{label}</h3>
+          {info}
+        </div>
         <button
           type="button"
           onClick={kopier}

@@ -20,6 +20,8 @@ type Medlem = {
   navn: string;
   epost: string | null;
   telefon: string | null;
+  allergier: string[];
+  verified: boolean;
   gruppeIder: string[];
 };
 
@@ -40,27 +42,82 @@ export function MedlemsListe({
   medlemmer: Medlem[];
   grupper: Gruppe[];
 }) {
+  const [sok, setSok] = useState("");
+  const [filterGruppe, setFilterGruppe] = useState("alle");
+
+  const sokTrimmet = sok.trim().toLowerCase();
+  const filtrerte = medlemmer.filter((m) => {
+    const matcherSok = sokTrimmet === "" || m.navn.toLowerCase().includes(sokTrimmet);
+    const matcherGruppe = filterGruppe === "alle" || m.gruppeIder.includes(filterGruppe);
+    return matcherSok && matcherGruppe;
+  });
+
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl bg-surface p-5">
-        <h2 className="text-base font-semibold">Legg til medlem</h2>
-        <LeggTilMedlemForm orgSlug={orgSlug} />
-      </section>
-
       <GruppeAdmin orgSlug={orgSlug} grupper={grupper} />
 
+      <section className="rounded-2xl bg-surface p-5">
+        <h2 className="text-base font-semibold">Legg til medlem</h2>
+        <LeggTilMedlemForm orgSlug={orgSlug} grupper={grupper} />
+      </section>
+
       <section aria-label="Team" className="rounded-2xl bg-surface p-5">
-        {medlemmer.length === 0 ? (
-          <p className="text-sm text-foreground/50">Ingen medlemmer ennå.</p>
+        {medlemmer.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <label htmlFor="medlem-sok" className="sr-only">
+              Søk etter navn
+            </label>
+            <input
+              id="medlem-sok"
+              type="search"
+              value={sok}
+              onChange={(e) => setSok(e.target.value)}
+              placeholder="Søk etter navn…"
+              className={inputKlasser}
+            />
+            {grupper.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                <FilterChip navn="Alle" aktiv={filterGruppe === "alle"} onClick={() => setFilterGruppe("alle")} />
+                {grupper.map((g) => (
+                  <FilterChip
+                    key={g.id}
+                    navn={g.navn}
+                    aktiv={filterGruppe === g.id}
+                    onClick={() => setFilterGruppe(g.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {filtrerte.length === 0 ? (
+          <p className={`text-sm text-foreground/50 ${medlemmer.length > 0 ? "mt-4" : ""}`}>
+            {medlemmer.length === 0 ? "Ingen medlemmer ennå." : "Ingen medlemmer matcher søket."}
+          </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {medlemmer.map((m) => (
+          <ul className="mt-4 flex flex-col divide-y divide-border">
+            {filtrerte.map((m) => (
               <MedlemRad key={m.id} orgSlug={orgSlug} medlem={m} grupper={grupper} />
             ))}
           </ul>
         )}
       </section>
     </div>
+  );
+}
+
+function FilterChip({ navn, aktiv, onClick }: { navn: string; aktiv: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={aktiv}
+      className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+        aktiv ? "bg-primary text-primary-foreground" : "bg-background text-foreground/70 hover:text-foreground"
+      }`}
+    >
+      {navn}
+    </button>
   );
 }
 
@@ -76,42 +133,101 @@ function FeilMelding({ error }: { error?: string }) {
   );
 }
 
-function LeggTilMedlemForm({ orgSlug }: { orgSlug: string }) {
+// Delt radio-chip-fieldset for gruppevalg (ett medlem tilhører kun én gruppe) —
+// brukt både når man legger til et nytt medlem og når man endrer et eksisterende
+// medlems gruppe (GruppeVelger).
+function GruppeChips({
+  grupper,
+  valgt,
+  onSelect,
+  navn,
+}: {
+  grupper: Gruppe[];
+  valgt: string;
+  onSelect: (gruppeId: string) => void;
+  navn?: string;
+}) {
+  const fallbackNavn = useId();
+  const gruppeNavn = navn ?? fallbackNavn;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {grupper.map((g) => {
+        const checked = valgt === g.id;
+        return (
+          <label
+            key={g.id}
+            className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+              checked ? "bg-primary text-primary-foreground" : "bg-background text-foreground/70 hover:text-foreground"
+            }`}
+          >
+            <input
+              type="radio"
+              name={gruppeNavn}
+              value={g.id}
+              checked={checked}
+              onChange={() => onSelect(g.id)}
+              className="sr-only"
+            />
+            {g.navn}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function LeggTilMedlemForm({ orgSlug, grupper }: { orgSlug: string; grupper: Gruppe[] }) {
   const [state, formAction] = useActionState(leggTilMedlem.bind(null, orgSlug), initialState);
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  const standardGruppeId = grupper.find((g) => /konsulent/i.test(g.navn))?.id ?? grupper[0]?.id;
+  const [valgtGruppe, setValgtGruppe] = useState(standardGruppeId ?? "");
 
   useEffect(() => {
-    if (state !== initialState && !state.error) formRef.current?.reset();
-  }, [state]);
+    if (state !== initialState && !state.error) {
+      formRef.current?.reset();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- tilbakestiller til standardgruppen etter vellykket innsending, samme mønster som skjema-reset over
+      setValgtGruppe(standardGruppeId ?? "");
+    }
+  }, [state, standardGruppeId]);
 
   return (
     <form ref={formRef} action={formAction} className="mt-4 flex flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-navn`} className="text-sm font-medium text-foreground/80">
-          Navn
-        </label>
-        <input id={`${id}-navn`} name="navn" required autoComplete="name" className={inputKlasser} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-navn`} className="text-sm font-medium text-foreground/80">
+            Navn
+          </label>
+          <input id={`${id}-navn`} name="navn" required autoComplete="name" className={inputKlasser} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-epost`} className="text-sm font-medium text-foreground/80">
+            E-post (valgfritt)
+          </label>
+          <input id={`${id}-epost`} name="epost" type="email" autoComplete="email" className={inputKlasser} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-telefon`} className="text-sm font-medium text-foreground/80">
+            Telefon (valgfritt)
+          </label>
+          <input id={`${id}-telefon`} name="telefon" type="tel" autoComplete="tel" className={inputKlasser} />
+        </div>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-epost`} className="text-sm font-medium text-foreground/80">
-          E-post (valgfritt)
-        </label>
-        <input id={`${id}-epost`} name="epost" type="email" autoComplete="email" className={inputKlasser} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-telefon`} className="text-sm font-medium text-foreground/80">
-          Telefon (valgfritt)
-        </label>
-        <input id={`${id}-telefon`} name="telefon" type="tel" autoComplete="tel" className={inputKlasser} />
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        {grupper.length > 0 && (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="text-sm font-medium text-foreground/80">Gruppe</legend>
+            <GruppeChips grupper={grupper} valgt={valgtGruppe} onSelect={setValgtGruppe} navn="gruppeId" />
+          </fieldset>
+        )}
+        <SubmitButton pendingText="Legger til…">
+          <span className="inline-flex items-center gap-2">
+            <IconPlus className="h-4 w-4" />
+            Legg til medlem
+          </span>
+        </SubmitButton>
       </div>
       <FeilMelding error={state.error} />
-      <SubmitButton pendingText="Legger til…">
-        <span className="inline-flex items-center gap-2">
-          <IconPlus className="h-4 w-4" />
-          Legg til medlem
-        </span>
-      </SubmitButton>
     </form>
   );
 }
@@ -168,6 +284,7 @@ function GruppeChip({ orgSlug, gruppe }: { orgSlug: string; gruppe: Gruppe }) {
   const [redigerer, setRedigerer] = useState(false);
   const [state, formAction] = useActionState(oppdaterGruppe.bind(null, orgSlug, gruppe.id), initialGruppeState);
   const [isPending, startTransition] = useTransition();
+  const [slettFeil, setSlettFeil] = useState<string | undefined>();
 
   useEffect(() => {
     if (state !== initialGruppeState && !state.error) setRedigerer(false);
@@ -209,33 +326,41 @@ function GruppeChip({ orgSlug, gruppe }: { orgSlug: string; gruppe: Gruppe }) {
   }
 
   return (
-    <li className="glass-30 flex items-center gap-1 rounded-full bg-background py-1 pr-1.5 pl-3 text-sm font-medium text-foreground">
-      <button
-        type="button"
-        onClick={() => setRedigerer(true)}
-        title={`Endre navn på ${gruppe.navn}`}
-        className="transition-colors hover:text-primary"
-      >
-        {gruppe.navn}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          if (
-            !window.confirm(
-              `Slette gruppen "${gruppe.navn}"? Den fjernes fra alle medlemmer og eventuelle arrangementer som er avgrenset til den.`,
+    <li className="flex flex-col gap-1">
+      <div className="glass-30 flex items-center gap-1 rounded-full bg-background py-1 pr-1.5 pl-3 text-sm font-medium text-foreground">
+        <button
+          type="button"
+          onClick={() => setRedigerer(true)}
+          title={`Endre navn på ${gruppe.navn}`}
+          className="transition-colors hover:text-primary"
+        >
+          {gruppe.navn}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (
+              !window.confirm(
+                `Slette gruppen "${gruppe.navn}"? Den fjernes fra alle medlemmer og eventuelle arrangementer som er avgrenset til den.`,
+              )
             )
-          )
-            return;
-          startTransition(() => slettGruppe(orgSlug, gruppe.id));
-        }}
-        disabled={isPending}
-        aria-label={`Slett gruppen ${gruppe.navn}`}
-        title={`Slett gruppen ${gruppe.navn}`}
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 active:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:hover:text-red-400"
-      >
-        <IconTrash className="h-3.5 w-3.5" />
-      </button>
+              return;
+            setSlettFeil(undefined);
+            startTransition(() => {
+              slettGruppe(orgSlug, gruppe.id).then((resultat) => {
+                if (resultat.error) setSlettFeil(resultat.error);
+              });
+            });
+          }}
+          disabled={isPending}
+          aria-label={`Slett gruppen ${gruppe.navn}`}
+          title={`Slett gruppen ${gruppe.navn}`}
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 active:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:hover:text-red-400"
+        >
+          <IconTrash className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <FeilMelding error={slettFeil} />
     </li>
   );
 }
@@ -254,15 +379,59 @@ function MedlemRad({ orgSlug, medlem, grupper }: { orgSlug: string; medlem: Medl
     );
   }
 
+  const medlemGrupper = grupper.filter((g) => medlem.gruppeIder.includes(g.id));
+  const manglerGruppe = grupper.length > 0 && medlem.gruppeIder.length === 0;
+  const allergier = medlem.allergier.filter((a) => a.trim());
+
   return (
-    <li className="flex items-center gap-2 py-3">
+    <li className="flex items-center gap-3 py-2.5">
+      <div
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+      >
+        {medlem.navn.charAt(0).toUpperCase()}
+      </div>
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{medlem.navn}</p>
-        <p className="truncate text-sm text-foreground/60">
-          {medlem.epost ?? (
-            <span className="font-medium text-amber-600 dark:text-amber-400">Mangler e-post</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="font-medium">{medlem.navn}</p>
+          {!medlem.verified && (
+            <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+              Venter godkjenning
+            </span>
           )}
-          {medlem.telefon ? ` · ${medlem.telefon}` : ""}
+          {manglerGruppe && (
+            <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+              Mangler gruppe
+            </span>
+          )}
+          {medlemGrupper.map((g) => (
+            <span
+              key={g.id}
+              className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground"
+            >
+              {g.navn}
+            </span>
+          ))}
+        </div>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-foreground/60">
+          <span>
+            {medlem.epost ?? (
+              <span className="font-medium text-amber-600 dark:text-amber-400">Mangler e-post</span>
+            )}
+          </span>
+          {medlem.telefon && <span>· {medlem.telefon}</span>}
+          {allergier.length > 0 && (
+            <span className="flex flex-wrap items-center gap-1">
+              {allergier.map((a) => (
+                <span
+                  key={a}
+                  className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+                >
+                  {a}
+                </span>
+              ))}
+            </span>
+          )}
         </p>
       </div>
       <button
@@ -280,36 +449,20 @@ function MedlemRad({ orgSlug, medlem, grupper }: { orgSlug: string; medlem: Medl
 }
 
 function GruppeVelger({ orgSlug, medlem, grupper }: { orgSlug: string; medlem: Medlem; grupper: Gruppe[] }) {
-  const [valgt, setValgt] = useState<string[]>(medlem.gruppeIder);
+  const [valgt, setValgt] = useState(medlem.gruppeIder[0] ?? "");
   const [, startTransition] = useTransition();
 
   if (grupper.length === 0) return null;
 
-  function veksle(gruppeId: string) {
-    const nyValgt = valgt.includes(gruppeId) ? valgt.filter((id) => id !== gruppeId) : [...valgt, gruppeId];
-    setValgt(nyValgt);
-    startTransition(() => settPersonGrupper(orgSlug, medlem.id, nyValgt));
+  function velgGruppe(gruppeId: string) {
+    setValgt(gruppeId);
+    startTransition(() => settPersonGrupper(orgSlug, medlem.id, [gruppeId]));
   }
 
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="text-sm font-medium text-foreground/80">Grupper</legend>
-      <div className="flex flex-wrap gap-2">
-        {grupper.map((g) => {
-          const checked = valgt.includes(g.id);
-          return (
-            <label
-              key={g.id}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-                checked ? "bg-primary/10 text-primary" : "bg-background text-foreground/70 hover:text-foreground"
-              }`}
-            >
-              <input type="checkbox" checked={checked} onChange={() => veksle(g.id)} className="sr-only" />
-              {g.navn}
-            </label>
-          );
-        })}
-      </div>
+      <legend className="text-sm font-medium text-foreground/80">Gruppe</legend>
+      <GruppeChips grupper={grupper} valgt={valgt} onSelect={velgGruppe} />
     </fieldset>
   );
 }

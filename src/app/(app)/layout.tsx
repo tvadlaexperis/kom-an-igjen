@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             som appens grå bakgrunn med glass, ikke en hvit plate oppå den ("egentlig er
             det jeg ber om å fjerne hvitfarge på header", bruker 2026-08-25) — de hvite
             glass-30-knappene inni (tilbake, bjelle, meny) gir selve glass-kontrasten. */}
-        <div className="glass-header mx-auto grid w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
+        <div className="glass-header mx-auto grid w-full max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] md:hidden">
           <div className="flex items-center justify-start">
             <MobilTilbakeKnapp />
           </div>

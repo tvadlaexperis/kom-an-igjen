@@ -39,10 +39,23 @@ export async function leggTilMedlem(
   const navn = normaliser(formData.get("navn"));
   const epost = normaliser(formData.get("epost"));
   const telefon = normaliser(formData.get("telefon"));
+  const innsendteGruppeIder = formData.getAll("gruppeId").map(String);
   if (!navn) return { error: "Navn er påkrevd." };
 
   const organisasjon = await finnGodkjentOrganisasjon(orgSlug);
   if (!organisasjon) return { error: "Ikke innlogget." };
+
+  // Alle medlemmer må ha minst én gruppe (så lenge organisasjonen faktisk har
+  // grupper å velge blant) — uten dette forsvinner medlemmet stille fra
+  // gruppeavgrensede arrangementer, se hentInvitertRoster.
+  const orgGrupper = await db
+    .select({ id: grupper.id })
+    .from(grupper)
+    .where(eq(grupper.organisasjonId, organisasjon.id));
+  const gyldigeGruppeIder = orgGrupper.map((g) => g.id).filter((id) => innsendteGruppeIder.includes(id));
+  if (orgGrupper.length > 0 && gyldigeGruppeIder.length === 0) {
+    return { error: "Velg minst én gruppe." };
+  }
 
   if (epost) {
     const finnes = await db
@@ -53,11 +66,18 @@ export async function leggTilMedlem(
     if (finnes[0]) return { error: DUPLIKAT_EPOST_FEIL };
   }
 
+  const nyPersonId = nyId();
   try {
-    await db.insert(personer).values({ id: nyId(), organisasjonId: organisasjon.id, navn, epost, telefon });
+    await db.insert(personer).values({ id: nyPersonId, organisasjonId: organisasjon.id, navn, epost, telefon });
   } catch (err) {
     if (erDuplikatEpostFeil(err)) return { error: DUPLIKAT_EPOST_FEIL };
     throw err;
+  }
+
+  if (gyldigeGruppeIder.length > 0) {
+    await db
+      .insert(personGrupper)
+      .values(gyldigeGruppeIder.map((gruppeId) => ({ id: nyId(), personId: nyPersonId, gruppeId })));
   }
 
   revalidatePath(`/${orgSlug}/medlemmer`);
@@ -172,9 +192,9 @@ export async function oppdaterGruppe(
   return {};
 }
 
-export async function slettGruppe(orgSlug: string, gruppeId: string): Promise<void> {
+export async function slettGruppe(orgSlug: string, gruppeId: string): Promise<GruppeState> {
   const organisasjon = await finnGodkjentOrganisasjon(orgSlug);
-  if (!organisasjon) return;
+  if (!organisasjon) return { error: "Ikke innlogget." };
 
   const gruppeRader = await db
     .select({ organisasjonId: grupper.organisasjonId })
@@ -182,10 +202,41 @@ export async function slettGruppe(orgSlug: string, gruppeId: string): Promise<vo
     .where(eq(grupper.id, gruppeId))
     .limit(1);
   const gruppe = gruppeRader[0];
-  if (!gruppe || gruppe.organisasjonId !== organisasjon.id) return;
+  if (!gruppe || gruppe.organisasjonId !== organisasjon.id) return { error: "Fant ikke gruppen." };
+
+  const gjenvarendeGrupper = await db
+    .select({ id: grupper.id })
+    .from(grupper)
+    .where(and(eq(grupper.organisasjonId, organisasjon.id), ne(grupper.id, gruppeId)));
+
+  // Blokker sletting hvis den etterlater medlemmer helt uten gruppe — men kun
+  // når organisasjonen faktisk har andre grupper å tilby (er dette den siste
+  // gruppen i det hele tatt, finnes ingen gruppe å kreve, og sletting er trygg).
+  if (gjenvarendeGrupper.length > 0) {
+    const medlemmerIGruppen = await db
+      .select({ personId: personGrupper.personId })
+      .from(personGrupper)
+      .where(eq(personGrupper.gruppeId, gruppeId));
+
+    if (medlemmerIGruppen.length > 0) {
+      const personIder = medlemmerIGruppen.map((m) => m.personId);
+      const andreGrupperRader = await db
+        .select({ personId: personGrupper.personId })
+        .from(personGrupper)
+        .where(and(inArray(personGrupper.personId, personIder), ne(personGrupper.gruppeId, gruppeId)));
+      const harAndreGrupper = new Set(andreGrupperRader.map((r) => r.personId));
+      const antallGruppelose = personIder.filter((id) => !harAndreGrupper.has(id)).length;
+      if (antallGruppelose > 0) {
+        return {
+          error: `${antallGruppelose} medlem${antallGruppelose === 1 ? "" : "mer"} har kun denne gruppen. Gi dem en annen gruppe før du sletter denne.`,
+        };
+      }
+    }
+  }
 
   await db.delete(grupper).where(eq(grupper.id, gruppeId));
   revalidatePath(`/${orgSlug}/medlemmer`);
+  return {};
 }
 
 export async function settPersonGrupper(orgSlug: string, personId: string, gruppeIder: string[]): Promise<void> {
@@ -202,14 +253,17 @@ export async function settPersonGrupper(orgSlug: string, personId: string, grupp
 
   // Kun grupper som faktisk tilhører denne organisasjonen kan tildeles — hindrer
   // at noen sender inn en gruppeId fra en annen org via formData.
-  const gyldigeGrupper =
-    gruppeIder.length === 0
-      ? []
-      : await db
-          .select({ id: grupper.id })
-          .from(grupper)
-          .where(and(eq(grupper.organisasjonId, organisasjon.id), inArray(grupper.id, gruppeIder)));
-  const gyldigeIder = gyldigeGrupper.map((g) => g.id);
+  const orgGrupper = await db
+    .select({ id: grupper.id })
+    .from(grupper)
+    .where(eq(grupper.organisasjonId, organisasjon.id));
+  const gyldigeIder = orgGrupper.map((g) => g.id).filter((id) => gruppeIder.includes(id));
+
+  // Alle medlemmer må ha minst én gruppe (så lenge organisasjonen har grupper i det
+  // hele tatt) — klienten hindrer allerede at siste avkrysning fjernes, men dette er
+  // den reelle håndhevingen. Avviser stille i stedet for å etterlate et gruppeløst
+  // medlem, se hentInvitertRoster for konsekvensen av det.
+  if (orgGrupper.length > 0 && gyldigeIder.length === 0) return;
 
   await db.delete(personGrupper).where(eq(personGrupper.personId, personId));
   if (gyldigeIder.length > 0) {

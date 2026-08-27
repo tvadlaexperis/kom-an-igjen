@@ -117,7 +117,7 @@ export function DateTimeField({
                 {(date) => (
                   <CalendarCell
                     date={date}
-                    className="h-9 w-9 cursor-pointer rounded-full text-center text-sm leading-9 outline-none data-[hovered]:bg-primary/10 data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-primary-foreground data-[outside-month]:text-foreground/30 data-[unavailable]:line-through"
+                    className="relative h-9 w-9 cursor-pointer rounded-full text-center text-sm leading-9 outline-none data-[hovered]:bg-primary/10 data-[today]:font-semibold data-[today]:text-primary data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-primary-foreground data-[outside-month]:text-foreground/30 data-[unavailable]:line-through after:absolute after:bottom-1 after:left-1/2 after:hidden after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-primary data-[today]:after:block data-[selected]:after:bg-primary-foreground"
                   />
                 )}
               </CalendarGridBody>

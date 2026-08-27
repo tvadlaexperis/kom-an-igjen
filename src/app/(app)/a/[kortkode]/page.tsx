@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
 import { IconAlertTriangle, IconCar, IconHitchhike } from "@/components/icons";
 import { AvvisGjestKnapp } from "@/components/AvvisGjestKnapp";
+import { InfoKnapp } from "@/components/InfoKnapp";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
 import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
 import { PurrKnapp } from "@/components/PurrKnapp";
@@ -230,13 +231,29 @@ export default async function ArrangorSide({ params }: Props) {
               Invitasjonstekst
             </h2>
             <div className="mt-4 flex flex-col gap-5">
-              <KopierTekstboks label="SMS" tekst={sms} />
+              <KopierTekstboks
+                label="SMS"
+                tekst={sms}
+                info={
+                  <InfoKnapp tittel="Om SMS-lenken">
+                    <p>
+                      SMS-teksten inneholder en <span className="font-medium">felles lenke</span> — alle som får
+                      SMS-en må selv skrive inn hvem de er når de svarer.
+                    </p>
+                    <p className="mt-2">
+                      E-post sender i stedet en <span className="font-medium">personlig lenke</span> per mottaker,
+                      så de slipper det steget.
+                    </p>
+                  </InfoKnapp>
+                }
+              />
             </div>
             <SendInvitasjonerKort
               kortkode={kortkode}
               medlemmer={gjester
                 .filter((g) => invitertIds.has(g.id))
                 .map((g) => ({ id: g.id, navn: g.navn, epost: g.epost }))}
+              purrMottakerIds={purrMottakerIds}
             />
           </section>
 

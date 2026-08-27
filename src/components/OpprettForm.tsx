@@ -2,13 +2,18 @@
 
 import type { CalendarDateTime } from "@internationalized/date";
 import { useActionState, useId, useState } from "react";
-import { opprettArrangement, type OpprettArrangementState } from "@/app/(app)/[orgSlug]/opprett/actions";
+import {
+  opprettArrangement,
+  type OpprettArrangementState,
+} from "@/app/(app)/[orgSlug]/opprett/actions";
 import type { UtkastData } from "@/app/(app)/[orgSlug]/opprett/chatActions";
 import { DateTimeField, tilDatoVerdi } from "@/components/DateTimeField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { tilSetningsformat } from "@/lib/tekstFormat";
 
-function normaliserOnBlur(e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
+function normaliserOnBlur(
+  e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
+) {
   const normalisert = tilSetningsformat(e.target.value);
   if (normalisert !== e.target.value) e.target.value = normalisert;
 }
@@ -38,9 +43,15 @@ function ProgramPostRad({
   minValue?: CalendarDateTime | null;
   maxValue?: CalendarDateTime | null;
 }) {
-  const [matservering, setMatservering] = useState(defaultValues?.matservering ?? false);
-  const [start, setStart] = useState<CalendarDateTime | null>(() => tilDatoVerdi(defaultValues?.tidspunkt));
-  const [slutt, setSlutt] = useState<CalendarDateTime | null>(() => tilDatoVerdi(defaultValues?.sluttTidspunkt));
+  const [matservering, setMatservering] = useState(
+    defaultValues?.matservering ?? false,
+  );
+  const [start, setStart] = useState<CalendarDateTime | null>(() =>
+    tilDatoVerdi(defaultValues?.tidspunkt),
+  );
+  const [slutt, setSlutt] = useState<CalendarDateTime | null>(() =>
+    tilDatoVerdi(defaultValues?.sluttTidspunkt),
+  );
 
   function handleStartChange(v: CalendarDateTime | null) {
     setStart(v);
@@ -122,7 +133,10 @@ function ProgramPostRad({
 
         {matservering && (
           <>
-            <label htmlFor={`${formId}-del-${index}-mattype`} className="sr-only">
+            <label
+              htmlFor={`${formId}-del-${index}-mattype`}
+              className="sr-only"
+            >
               Hva slags mat blir det på programpost {index + 1}?
             </label>
             <input
@@ -162,8 +176,12 @@ export function OpprettForm({
   );
   const formId = useId();
 
-  const [start, setStart] = useState<CalendarDateTime | null>(() => tilDatoVerdi(defaultVerdier?.tidspunkt));
-  const [slutt, setSlutt] = useState<CalendarDateTime | null>(() => tilDatoVerdi(defaultVerdier?.sluttTidspunkt));
+  const [start, setStart] = useState<CalendarDateTime | null>(() =>
+    tilDatoVerdi(defaultVerdier?.tidspunkt),
+  );
+  const [slutt, setSlutt] = useState<CalendarDateTime | null>(() =>
+    tilDatoVerdi(defaultVerdier?.sluttTidspunkt),
+  );
 
   function handleStartChange(v: CalendarDateTime | null) {
     setStart(v);
@@ -172,7 +190,10 @@ export function OpprettForm({
   }
 
   function leggTilDelarrangement() {
-    setDelrader((rader) => [...rader, { key: `${Date.now()}-${rader.length}` }]);
+    setDelrader((rader) => [
+      ...rader,
+      { key: `${Date.now()}-${rader.length}` },
+    ]);
   }
 
   function fjernDelarrangement(key: string) {
@@ -180,7 +201,10 @@ export function OpprettForm({
   }
 
   return (
-    <form action={formAction} className={`flex flex-col gap-6 ${className ?? ""}`}>
+    <form
+      action={formAction}
+      className={`flex flex-col gap-6 ${className ?? ""}`}
+    >
       {forslagId && <input type="hidden" name="forslagId" value={forslagId} />}
       <div className={cardClass}>
         <div className="flex flex-col gap-4">
@@ -201,7 +225,13 @@ export function OpprettForm({
           </div>
 
           <div className="flex flex-col gap-4">
-            <DateTimeField name="tidspunkt" label="Starter" required value={start} onChange={handleStartChange} />
+            <DateTimeField
+              name="tidspunkt"
+              label="Starter"
+              required
+              value={start}
+              onChange={handleStartChange}
+            />
             <DateTimeField
               name="sluttTidspunkt"
               label="Slutter (valgfritt)"
@@ -250,7 +280,7 @@ export function OpprettForm({
               name="allergener"
               type="text"
               defaultValue={defaultVerdier?.allergener?.join(", ")}
-              placeholder="Kommaseparert, f.eks. Skalldyr, Kan inneholde spor av peanøtter"
+              placeholder="Kommaseparert, f.eks. Skalldyr, Peanøtter"
               className={inputClass}
             />
             <p className="text-xs text-foreground/50">
@@ -284,9 +314,9 @@ export function OpprettForm({
 
         {delrader.length === 0 ? (
           <p className="mt-3 text-sm text-foreground/50">
-            Valgfritt — legg til programposter gjestene kan svare ja/nei/kanskje på, f.eks.
-            &quot;Innedag&quot; eller &quot;Minigolf&quot;. Blir det servert mat på en post, kan
-            du hake av og skrive hva slags mat.
+            Valgfritt — legg til programposter gjestene kan svare ja/nei/kanskje
+            på, f.eks. &quot;Innedag&quot; eller &quot;Minigolf&quot;. Blir det
+            servert mat på en post, kan du hake av og skrive hva slags mat.
           </p>
         ) : (
           <ul className="mt-4 flex flex-col gap-4">
@@ -308,15 +338,18 @@ export function OpprettForm({
       {grupper && grupper.length > 0 && (
         <div className={cardClass}>
           <h2 className="text-base font-semibold">Hvem er invitert</h2>
-          <p className="mt-1 text-sm text-foreground/60">Ingen valgt = hele teamet er invitert.</p>
+          <p className="mt-1 text-sm text-foreground/60">
+            Ingen valgt = hele teamet er invitert.
+          </p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {grupper.map((g) => (
               <li key={g.id}>
-                <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/80 has-checked:bg-primary/10 has-checked:text-primary">
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70 has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground">
                   <input
                     type="checkbox"
                     name="gruppeId"
                     value={g.id}
+                    defaultChecked={/konsulent|administrasjon/i.test(g.navn)}
                     className="sr-only"
                   />
                   {g.navn}

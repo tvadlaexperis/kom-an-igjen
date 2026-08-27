@@ -8,8 +8,10 @@ import {
   arrangementer,
   arrangementSvar,
   delarrangementer,
+  grupper,
   kjoringStatus,
   personer,
+  personGrupper,
   svar,
   svarStatus,
   type KjoringStatus,
@@ -104,6 +106,19 @@ export async function sendSvar(
         allergier,
         verified: false,
       });
+
+      // Alle medlemmer må ha minst én gruppe (se hentInvitertRoster) — en
+      // selvregistrert gjest får samme standardgruppe som admin sin "Legg til
+      // medlem"-flyt (fortrinnsvis "Konsulenter", ellers organisasjonens første
+      // gruppe). Admin kan justere gruppen senere på Medlemmer-siden.
+      const orgGrupper = await db
+        .select({ id: grupper.id, navn: grupper.navn })
+        .from(grupper)
+        .where(eq(grupper.organisasjonId, arrangement.organisasjonId));
+      const standardGruppe = orgGrupper.find((g) => /konsulent/i.test(g.navn)) ?? orgGrupper[0];
+      if (standardGruppe) {
+        await db.insert(personGrupper).values({ id: nyId(), personId: aktivPersonId, gruppeId: standardGruppe.id });
+      }
     }
 
     for (let i = 0; i < delarrangementIder.length; i++) {

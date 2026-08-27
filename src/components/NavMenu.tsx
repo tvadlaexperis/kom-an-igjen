@@ -68,13 +68,13 @@ export function NavMenu({
         aria-expanded={apen}
         aria-controls="hovednavigasjon"
         aria-label={apen ? "Lukk meny" : "Åpne meny"}
-        className={`flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary ${glass ? "glass-30" : ""}`}
+        className={`flex items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary ${glass ? "glass-30 h-12 w-12" : "h-11 w-11"}`}
       >
         {apen ? (
-          <IconClose />
+          <IconClose className={glass ? "h-6 w-6" : "h-5 w-5"} />
         ) : (
           <>
-            <IconDots className="h-5 w-5 md:hidden" />
+            <IconDots className={`md:hidden ${glass ? "h-6 w-6" : "h-5 w-5"}`} />
             <IconMenu className="hidden h-5 w-5 md:block" />
           </>
         )}
