@@ -100,7 +100,7 @@ export function QrGenerator({ standardUrl, orgNavn }: Props) {
         <button
           type="button"
           onClick={lastNed}
-          className="glass-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
         >
           <IconDownload className="h-4 w-4" />
           Last ned QR-kode (PNG)
@@ -175,7 +175,7 @@ export function QrGenerator({ standardUrl, orgNavn }: Props) {
         <button
           type="button"
           onClick={skrivUt}
-          className="glass-primary print:hidden inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+          className="print:hidden inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
         >
           <IconPrint className="h-4 w-4" />
           Skriv ut / last ned som PDF

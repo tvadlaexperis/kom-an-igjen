@@ -1,6 +1,11 @@
 "use client";
 
-import type { CalendarDateTime } from "@internationalized/date";
+import {
+  getLocalTimeZone,
+  toCalendarDateTime,
+  today,
+  type CalendarDateTime,
+} from "@internationalized/date";
 import { useActionState, useId, useState } from "react";
 import {
   opprettArrangement,
@@ -55,8 +60,15 @@ function ProgramPostRad({
 
   function handleStartChange(v: CalendarDateTime | null) {
     setStart(v);
-    // Så man slipper å klikke seg fram til samme dato på nytt for sluttfeltet.
-    if (v && slutt === null) setSlutt(v.add({ hours: 5 }));
+    if (!v) return;
+    if (slutt === null) {
+      // Så man slipper å klikke seg fram til samme dato på nytt for sluttfeltet.
+      setSlutt(v.add({ hours: 5 }));
+    } else {
+      // Sluttdatoen følger startdatoens dag automatisk (nesten alltid samme dag),
+      // men beholder sitt eget klokkeslett hvis det allerede var satt.
+      setSlutt(slutt.set({ year: v.year, month: v.month, day: v.day }));
+    }
   }
 
   return (
@@ -185,8 +197,15 @@ export function OpprettForm({
 
   function handleStartChange(v: CalendarDateTime | null) {
     setStart(v);
-    // Så man slipper å klikke seg fram til samme dato på nytt for sluttfeltet.
-    if (v && slutt === null) setSlutt(v.add({ hours: 5 }));
+    if (!v) return;
+    if (slutt === null) {
+      // Så man slipper å klikke seg fram til samme dato på nytt for sluttfeltet.
+      setSlutt(v.add({ hours: 5 }));
+    } else {
+      // Sluttdatoen følger startdatoens dag automatisk (nesten alltid samme dag),
+      // men beholder sitt eget klokkeslett hvis det allerede var satt.
+      setSlutt(slutt.set({ year: v.year, month: v.month, day: v.day }));
+    }
   }
 
   function leggTilDelarrangement() {
@@ -231,13 +250,14 @@ export function OpprettForm({
               required
               value={start}
               onChange={handleStartChange}
+              minValue={today(getLocalTimeZone())}
             />
             <DateTimeField
               name="sluttTidspunkt"
               label="Slutter (valgfritt)"
               value={slutt}
               onChange={setSlutt}
-              minValue={start ?? undefined}
+              minValue={start ?? today(getLocalTimeZone())}
             />
           </div>
 
@@ -327,7 +347,7 @@ export function OpprettForm({
                 index={i}
                 onFjern={() => fjernDelarrangement(rad.key)}
                 defaultValues={defaultVerdier?.program?.[i]}
-                minValue={start}
+                minValue={start ?? toCalendarDateTime(today(getLocalTimeZone()))}
                 maxValue={slutt}
               />
             ))}

@@ -31,7 +31,10 @@ function formaterPeriode(start: Date, slutt: Date | null): string {
   return `${startTekst} – ${dagFormat.format(slutt)} kl. ${tidFormat.format(slutt)}`;
 }
 
-type Props = { params: Promise<{ kortkode: string }>; searchParams: Promise<{ ny?: string; p?: string }> };
+type Props = {
+  params: Promise<{ kortkode: string }>;
+  searchParams: Promise<{ ny?: string; p?: string; epostSendt?: string; epostMangler?: string }>;
+};
 
 async function hentArrangement(kortkode: string) {
   try {
@@ -49,7 +52,7 @@ async function hentArrangement(kortkode: string) {
 
 export default async function InvitasjonPage({ params, searchParams }: Props) {
   const { kortkode } = await params;
-  const { ny, p } = await searchParams;
+  const { ny, p, epostSendt, epostMangler } = await searchParams;
   const arrangement = await hentArrangement(kortkode);
 
   if (arrangement === undefined) {
@@ -78,13 +81,24 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
     ? (personerRoster.find((person) => person.id === forhandsvalgtPersonId) ?? null)
     : null;
 
+  const sendtTall = Number(epostSendt ?? 0);
+  const manglerTall = Number(epostMangler ?? 0);
+  const bekreftelseTekst =
+    sendtTall > 0
+      ? `Arrangementet er opprettet, og varsling er sendt til ${sendtTall} ${sendtTall === 1 ? "person" : "personer"} på e-post.`
+      : "Arrangementet er opprettet.";
+
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-10">
       {ny === "1" && (
         <div className="flex flex-col gap-2 rounded-xl bg-primary/10 px-4 py-3" role="status">
-          <p className="text-sm font-medium text-primary">
-            Arrangementet er opprettet! Lenken under er klar til å deles.
-          </p>
+          <p className="text-sm font-medium text-primary">{bekreftelseTekst}</p>
+          {manglerTall > 0 && (
+            <p className="text-sm text-foreground/70">
+              {manglerTall} {manglerTall === 1 ? "person mangler" : "personer mangler"} registrert e-post og fikk
+              ikke varsel — bruk SMS-teksten på arrangørsiden for å nå dem også.
+            </p>
+          )}
           <Link href={`/a/${kortkode}`} className="text-sm font-medium text-primary underline">
             Gå til arrangørsiden →
           </Link>

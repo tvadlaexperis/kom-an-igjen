@@ -1,6 +1,13 @@
 "use client";
 
-import { parseDateTime, type CalendarDateTime, type DateValue } from "@internationalized/date";
+import {
+  getLocalTimeZone,
+  parseDateTime,
+  toCalendarDateTime,
+  today,
+  type CalendarDateTime,
+  type DateValue,
+} from "@internationalized/date";
 import {
   Button,
   Calendar,
@@ -21,6 +28,8 @@ import {
 
 const segmentClass =
   "px-0.5 tabular-nums outline-none rounded focus:bg-primary focus:text-primary-foreground";
+
+const KLOKKESLETT_HURTIGVALG = ["08:00", "12:00", "17:00", "18:00", "20:00"];
 
 export function tilDatoVerdi(iso?: string | null): CalendarDateTime | null {
   if (!iso) return null;
@@ -123,6 +132,23 @@ export function DateTimeField({
               </CalendarGridBody>
             </CalendarGrid>
           </Calendar>
+          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+            {KLOKKESLETT_HURTIGVALG.map((klokkeslett) => {
+              const [hour, minute] = klokkeslett.split(":").map(Number);
+              return (
+                <Button
+                  key={klokkeslett}
+                  onPress={() => {
+                    const base = value ?? toCalendarDateTime(today(getLocalTimeZone()));
+                    onChange(base.set({ hour, minute }));
+                  }}
+                  className="rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary data-[hovered]:bg-primary/20"
+                >
+                  {klokkeslett}
+                </Button>
+              );
+            })}
+          </div>
         </Dialog>
       </Popover>
     </DatePicker>

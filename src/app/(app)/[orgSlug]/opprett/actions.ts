@@ -1,10 +1,14 @@
 "use server";
 
 import { and, eq, inArray } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, arrangementer, arrangementGrupper, delarrangementer, grupper } from "@/db/schema";
 import { nyId, nyKortkode } from "@/lib/id";
+import { hentInvitertRoster } from "@/lib/inviterteRoster";
+import { sendInvitasjonTilPerson } from "@/lib/invitasjonsEpost";
+import { loggHendelse } from "@/lib/helsesjekk";
 import { tilSetningsformat } from "@/lib/tekstFormat";
 
 export type OpprettArrangementState = { error?: string };
@@ -118,7 +122,39 @@ export async function opprettArrangement(
     return { error: "Klarte ikke å opprette arrangementet akkurat nå. Prøv igjen om litt." };
   }
 
+  // E-postutsending må aldri kunne blokkere selve opprettelsen — egen try/catch
+  // rundt hele varslingen, feil logges men gir aldri en feilmelding til brukeren.
+  let epostSendt = 0;
+  let epostMangler = 0;
+  try {
+    const roster = await hentInvitertRoster(arrangementId, organisasjonId);
+    const host = (await headers()).get("host");
+    const protokoll = host?.startsWith("localhost") ? "http" : "https";
+    const delerNavn = delarrangementNavn.filter(Boolean).map((navn) => tilSetningsformat(navn.trim()));
+
+    for (const person of roster) {
+      if (!person.epost) {
+        epostMangler++;
+        continue;
+      }
+      const ok = await sendInvitasjonTilPerson(
+        { organisasjonId, kortkode, tittel, stedNavn, tidspunkt, sluttTidspunkt, infotekst },
+        person.id,
+        delerNavn,
+        protokoll,
+        host,
+      );
+      if (ok) epostSendt++;
+      else epostMangler++;
+    }
+  } catch (err) {
+    console.error("opprettArrangement: varsling feilet", err);
+    await loggHendelse("epost", err instanceof Error ? err.message : "Ukjent feil ved varsling", {
+      arrangementId,
+    });
+  }
+
   // redirect() kaster internt (NEXT_REDIRECT) — må stå utenfor try/catch,
   // ellers fanges den som en feil og redirecten skjer aldri.
-  redirect(`/i/${kortkode}?ny=1`);
+  redirect(`/i/${kortkode}?ny=1&epostSendt=${epostSendt}&epostMangler=${epostMangler}`);
 }

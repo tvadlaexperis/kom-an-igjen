@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, grupper, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
-import { IconAlertTriangle, IconCar, IconHitchhike } from "@/components/icons";
+import { IconCar, IconHitchhike } from "@/components/icons";
 import { AvvisGjestKnapp } from "@/components/AvvisGjestKnapp";
+import { GjesteFilterListe } from "@/components/GjesteFilterListe";
 import { InfoKnapp } from "@/components/InfoKnapp";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
 import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
@@ -18,10 +18,15 @@ import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { hentVaermelding } from "@/lib/vaermelding";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
-import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 import { godkjennPerson } from "./actions";
 
 const cardClass = "rounded-2xl bg-surface p-5";
+
+const STATUS_LABEL: Record<(typeof svarStatus)[number], string> = {
+  ja: "Kommer",
+  kanskje: "Kommer kanskje",
+  nei: "Kommer ikke",
+};
 
 type Props = { params: Promise<{ kortkode: string }> };
 
@@ -40,11 +45,7 @@ export default async function ArrangorSide({ params }: Props) {
 
   const innlogget = await harOrgSesjon(organisasjon.id);
   if (!innlogget) {
-    return (
-      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
-        <OrgLoggInnForm orgSlug={organisasjon.slug} orgNavn={organisasjon.navn} neste={`/a/${kortkode}`} />
-      </main>
-    );
+    return <OrgLoggInnForm orgSlug={organisasjon.slug} orgNavn={organisasjon.navn} neste={`/a/${kortkode}`} />;
   }
 
   const [deler, gjester, orgGrupper, invitertRoster, alleSvarRader, alleOverordnetSvarRader] = await Promise.all([
@@ -77,17 +78,15 @@ export default async function ArrangorSide({ params }: Props) {
   ]);
 
   // Godkjenningskøen forblir org-bred (uverifiserte gjester er ikke koblet til noen
-  // gruppe-invitasjon ennå), mens gjesteliste/opptelling/allergioversikt avgrenses
-  // til den inviterte gruppen (hele org hvis arrangementet ikke er gruppeavgrenset).
+  // gruppe-invitasjon ennå), mens gjesteliste/opptelling avgrenses til den inviterte
+  // gruppen (hele org hvis arrangementet ikke er gruppeavgrenset).
   const grupperForGodkjenning = [...orgGrupper].sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
   const invitertIds = new Set(invitertRoster.map((p) => p.id));
   const godkjenteGjester = gjester.filter((g) => g.verified && invitertIds.has(g.id));
   const ventendeGjester = gjester.filter((g) => !g.verified);
   const alleSvar = alleSvarRader.filter((s) => invitertIds.has(s.personId));
   const alleOverordnetSvar = alleOverordnetSvarRader.filter((s) => invitertIds.has(s.personId));
-  const allergier = godkjenteGjester
-    .flatMap((g) => g.allergier.map((a) => ({ navn: g.navn, allergi: a })))
-    .filter((a) => a.allergi.trim());
+  const navnPerPersonId = new Map(gjester.map((g) => [g.id, g.navn]));
 
   const overordnetStatusPerPerson = new Map(alleOverordnetSvar.map((s) => [s.personId, s.status]));
   const gjesteGrupper = [
@@ -129,35 +128,26 @@ export default async function ArrangorSide({ params }: Props) {
     periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
   });
 
-  const statKort = [
-    { tittel: "Kommer", antall: gjesteGrupper[0].gjester.length, farge: "text-green-800 dark:text-green-500" },
-    { tittel: "Kommer kanskje", antall: gjesteGrupper[1].gjester.length, farge: "text-amber-800 dark:text-amber-500" },
-    { tittel: "Kommer ikke", antall: gjesteGrupper[2].gjester.length, farge: "text-negativ" },
-    { tittel: "Ikke svart", antall: harIkkeSvart.length, farge: "text-foreground/70" },
-  ];
-
   const purrMottakerIds = harIkkeSvart.filter((g) => g.epost).map((g) => g.id);
 
   function gjesteRad(gjest: (typeof godkjenteGjester)[number]) {
     const kjoring = kjoringPerPerson.get(gjest.id);
     const allergier = gjest.allergier.filter((a) => a.trim());
     return (
-      <li key={gjest.id} className="flex items-center justify-between gap-3 rounded-xl bg-background px-3 py-2">
-        <div className="flex min-w-0 items-baseline gap-2">
+      <li key={gjest.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-background px-3 py-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <p className="shrink-0 font-medium">{gjest.navn}</p>
           <p className="truncate text-sm text-foreground/60">{gjest.epost ?? "Ingen e-post registrert ennå"}</p>
+          {allergier.map((a) => (
+            <span
+              key={a}
+              className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+            >
+              {a}
+            </span>
+          ))}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {allergier.length > 0 && (
-            <span
-              className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary"
-              title={`Allergier: ${allergier.join(", ")}`}
-            >
-              <IconAlertTriangle className="h-3.5 w-3.5" />
-              <span className="sr-only">Allergier: </span>
-              {allergier.length}
-            </span>
-          )}
           {arrangement.sporOmKjoring && kjoring?.kjoring === "trenger_skyss" && (
             <span className="text-primary">
               <IconHitchhike className="h-4 w-4" />
@@ -189,42 +179,11 @@ export default async function ArrangorSide({ params }: Props) {
   }
 
   return (
-    <main
-      id="main"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl"
-    >
-      <MobilTilbakeTil href={`/${organisasjon.slug}`} />
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{arrangement.tittel}</h1>
-        <p className="flex items-center gap-3 text-sm text-foreground/60">
-          <span>{arrangement.stedNavn}</span>
-          {vaer && <VaerBadge vaer={vaer} />}
-        </p>
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-foreground/60">Arrangørside</p>
-          <Link
-            href={`/i/${kortkode}`}
-            title="Se hvordan invitasjonen ser ut for gjestene"
-            className="text-sm font-medium text-primary transition-colors hover:text-primary-hover"
-          >
-            Se invitasjonssiden →
-          </Link>
-        </div>
-      </header>
-
-      <div className="grid grid-cols-4 gap-2 rounded-2xl bg-surface px-4 py-3">
-        {statKort.map((s) => (
-          <div key={s.tittel} className="flex flex-col">
-            <p className="flex items-baseline gap-1">
-              <span className={`text-lg font-semibold leading-tight ${s.farge}`}>{s.antall}</span>
-              <span className="text-xs leading-tight text-foreground/60">{s.tittel}</span>
-            </p>
-            {s.tittel === "Ikke svart" && purrMottakerIds.length > 0 && (
-              <PurrKnapp kortkode={kortkode} personIds={purrMottakerIds} />
-            )}
-          </div>
-        ))}
-      </div>
+    <>
+      <p className="flex items-center gap-3 text-sm text-foreground/60">
+        <span>{arrangement.stedNavn}</span>
+        {vaer && <VaerBadge vaer={vaer} />}
+      </p>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
@@ -266,29 +225,42 @@ export default async function ArrangorSide({ params }: Props) {
             {godkjenteGjester.length === 0 ? (
               <p className="mt-3 text-sm text-foreground/50">Ingen gjester lagt til ennå.</p>
             ) : (
-              <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                {gjesteGrupper.map((gruppe) => (
-                  <div key={gruppe.status}>
-                    <h3 className="text-sm font-medium text-foreground/60">
-                      {gruppe.tittel} ({gruppe.gjester.length})
-                    </h3>
-                    {gruppe.gjester.length === 0 ? (
-                      <p className="mt-2 text-sm text-foreground/40">Ingen ennå.</p>
-                    ) : (
-                      <ul className="mt-2 flex flex-col gap-2">{gruppe.gjester.map(gjesteRad)}</ul>
-                    )}
-                  </div>
-                ))}
-
-                {harIkkeSvart.length > 0 && (
-                  <div>
-                    <h3 className="text-sm font-medium text-foreground/60">
-                      Har ikke svart ({harIkkeSvart.length})
-                    </h3>
-                    <ul className="mt-2 flex flex-col gap-2">{harIkkeSvart.map(gjesteRad)}</ul>
-                  </div>
-                )}
-              </div>
+              <GjesteFilterListe
+                grupper={[
+                  {
+                    id: "alle",
+                    label: "Alle",
+                    antall: godkjenteGjester.length,
+                    innhold: <ul className="flex flex-col gap-2">{godkjenteGjester.map(gjesteRad)}</ul>,
+                  },
+                  ...gjesteGrupper.map((gruppe) => ({
+                    id: gruppe.status,
+                    label: gruppe.tittel,
+                    antall: gruppe.gjester.length,
+                    innhold:
+                      gruppe.gjester.length === 0 ? (
+                        <p className="text-sm text-foreground/40">Ingen ennå.</p>
+                      ) : (
+                        <ul className="flex flex-col gap-2">{gruppe.gjester.map(gjesteRad)}</ul>
+                      ),
+                  })),
+                  {
+                    id: "ikke-svart",
+                    label: "Har ikke svart",
+                    antall: harIkkeSvart.length,
+                    innhold: (
+                      <div className="flex flex-col gap-3">
+                        {purrMottakerIds.length > 0 && <PurrKnapp kortkode={kortkode} personIds={purrMottakerIds} />}
+                        {harIkkeSvart.length === 0 ? (
+                          <p className="text-sm text-foreground/40">Ingen ennå.</p>
+                        ) : (
+                          <ul className="flex flex-col gap-2">{harIkkeSvart.map(gjesteRad)}</ul>
+                        )}
+                      </div>
+                    ),
+                  },
+                ]}
+              />
             )}
           </section>
 
@@ -302,19 +274,42 @@ export default async function ArrangorSide({ params }: Props) {
               <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {deler.map((del) => {
                   const delSvar = alleSvar.filter((s) => s.delarrangementId === del.id);
+                  const svarGrupper = svarStatus.map((status) => ({
+                    status,
+                    navn: delSvar
+                      .filter((s) => s.status === status)
+                      .map((s) => navnPerPersonId.get(s.personId))
+                      .filter((n): n is string => Boolean(n)),
+                  }));
                   return (
                     <li key={del.id} className="rounded-xl bg-background p-3">
                       <p className="font-medium">{del.navn}</p>
-                      <p className="mt-1 text-sm text-foreground/60">
-                        {svarStatus
-                          .map((status) => `${status}: ${delSvar.filter((s) => s.status === status).length}`)
-                          .join(" · ")}
-                      </p>
                       {del.matservering && (
                         <p className="mt-1 text-sm text-foreground/60">
                           Matservering{del.matType ? `: ${del.matType}` : ""}
                         </p>
                       )}
+                      <div className="mt-2 flex flex-col gap-2">
+                        {svarGrupper.map((gruppe) => (
+                          <div key={gruppe.status}>
+                            <p className="text-xs font-medium text-foreground/60">
+                              {STATUS_LABEL[gruppe.status]} ({gruppe.navn.length})
+                            </p>
+                            {gruppe.navn.length > 0 && (
+                              <ul className="mt-1 flex flex-wrap gap-1.5">
+                                {gruppe.navn.map((navn) => (
+                                  <li
+                                    key={navn}
+                                    className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                                  >
+                                    {navn}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </li>
                   );
                 })}
@@ -430,25 +425,8 @@ export default async function ArrangorSide({ params }: Props) {
               </ul>
             </section>
           )}
-
-          <section aria-labelledby="allergi-heading" className={cardClass}>
-            <h2 id="allergi-heading" className="text-base font-semibold">
-              Allergier
-            </h2>
-            {allergier.length === 0 ? (
-              <p className="mt-3 text-sm text-foreground/50">Ingen registrerte allergier ennå.</p>
-            ) : (
-              <ul className="mt-3 flex flex-col gap-2">
-                {allergier.map((a, i) => (
-                  <li key={i} className="rounded-xl bg-background p-3 text-sm">
-                    <span className="font-medium">{a.navn}:</span> {a.allergi}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </div>
       </div>
-    </main>
+    </>
   );
 }

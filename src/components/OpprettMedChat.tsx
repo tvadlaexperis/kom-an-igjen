@@ -37,7 +37,7 @@ export function OpprettMedChat({
             setVersjon((v) => v + 1);
           }}
         />
-        {sidepanel}
+        {sidepanel && <div className="hidden md:block">{sidepanel}</div>}
       </div>
       <OpprettForm
         key={versjon}

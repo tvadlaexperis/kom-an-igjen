@@ -118,7 +118,7 @@ export function EventChat({
           onClick={() => sendMelding()}
           disabled={isPending || !tekst.trim()}
           aria-label="Send melding"
-          className="glass-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
         >
           <IconSend className="h-5 w-5" />
         </button>

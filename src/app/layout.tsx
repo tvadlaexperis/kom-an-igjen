@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#1b2a5e" },
-    { media: "(prefers-color-scheme: dark)", color: "#6d87e8" },
+    { media: "(prefers-color-scheme: dark)", color: "#6fa3c9" },
   ],
   viewportFit: "cover",
 };
@@ -25,7 +25,7 @@ const TEMA_INIT_SCRIPT = `(function(){try{
 var t=localStorage.getItem("event-theme");
 var c=null;
 if(t==="lys"){document.documentElement.setAttribute("data-theme","light");c="#1b2a5e";}
-else if(t==="mork"){document.documentElement.setAttribute("data-theme","dark");c="#6d87e8";}
+else if(t==="mork"){document.documentElement.setAttribute("data-theme","dark");c="#6fa3c9";}
 if(c){
 var m=document.head.querySelector('meta[name="theme-color"][data-dynamic]');
 if(!m){m=document.createElement("meta");m.setAttribute("name","theme-color");m.setAttribute("data-dynamic","");document.head.appendChild(m);}

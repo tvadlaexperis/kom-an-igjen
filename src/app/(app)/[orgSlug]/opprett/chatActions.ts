@@ -30,6 +30,46 @@ const ModellSvarSchema = z.object({
 
 const CF_MODEL = process.env.CF_MODEL || "@cf/meta/llama-3.1-8b-instruct";
 
+function tilLokalIso(dato: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${dato.getFullYear()}-${pad(dato.getMonth() + 1)}-${pad(dato.getDate())}T${pad(dato.getHours())}:${pad(dato.getMinutes())}:${pad(dato.getSeconds())}`;
+}
+
+function leggTilAar(iso: string, antallAar: number): string {
+  const dato = new Date(iso);
+  dato.setFullYear(dato.getFullYear() + antallAar);
+  return tilLokalIso(dato);
+}
+
+// Sikkerhetsnett mot at modellen (ikke 100% deterministisk selv med riktig
+// prompt) likevel setter et arrangement tilbake i tid — flytter tidspunktet
+// fram i hele år til det er i fremtiden, og bruker SAMME antall år på
+// sluttTidspunkt/program slik at innbyrdes avstand mellom dem bevares.
+function korrigerFortidsdatoer(utkast: UtkastData): UtkastData {
+  const start = new Date(utkast.tidspunkt);
+  if (Number.isNaN(start.getTime())) return utkast;
+
+  const korrigert = new Date(start);
+  let antallAar = 0;
+  const naa = new Date();
+  while (korrigert < naa) {
+    korrigert.setFullYear(korrigert.getFullYear() + 1);
+    antallAar++;
+  }
+  if (antallAar === 0) return utkast;
+
+  return {
+    ...utkast,
+    tidspunkt: leggTilAar(utkast.tidspunkt, antallAar),
+    sluttTidspunkt: utkast.sluttTidspunkt ? leggTilAar(utkast.sluttTidspunkt, antallAar) : utkast.sluttTidspunkt,
+    program: utkast.program?.map((post) => ({
+      ...post,
+      tidspunkt: post.tidspunkt ? leggTilAar(post.tidspunkt, antallAar) : post.tidspunkt,
+      sluttTidspunkt: post.sluttTidspunkt ? leggTilAar(post.sluttTidspunkt, antallAar) : post.sluttTidspunkt,
+    })),
+  };
+}
+
 function ukedagOgDato(dato: Date): string {
   return dato.toLocaleDateString("nb-NO", {
     weekday: "long",
@@ -163,6 +203,9 @@ Instrukser:
   til utkastet faktisk settes.
 - Regn relative datoer og klokkeslett ("på lørdag", "kl 18") om til en faktisk ISO 8601
   dato-tid basert på dagens dato over.
+- Et arrangement kan ALDRI legges tilbake i tid. Oppgir arrangøren en dato uten årstall
+  (f.eks. "11. desember" eller "på lørdag"), bruk alltid nærmeste FREMTIDIGE forekomst av
+  den datoen ut fra dagens dato over — aldri et årstall som allerede har passert.
 - Ikke dikt opp en adresse med mindre arrangøren har oppgitt en eller du gjenbruker en fra
   historikken over.
 - Ikke foreslå eller nevn adminpassord — det skriver arrangøren selv i skjemaet.`;
@@ -229,7 +272,10 @@ export async function sendChatMelding(
     }
 
     const svar = ModellSvarSchema.parse(data.result.response);
-    return { reply: svar.reply, utkast: svar.utkast };
+    return {
+      reply: svar.reply,
+      utkast: svar.utkast ? korrigerFortidsdatoer(svar.utkast) : null,
+    };
   } catch (err) {
     console.error("sendChatMelding failed", err);
     await loggHendelse("chatbot", err instanceof Error ? err.message : "Ukjent feil", {
