@@ -5,12 +5,13 @@ import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, grupper, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
 import { IconCar, IconHitchhike } from "@/components/icons";
 import { AvvisGjestKnapp } from "@/components/AvvisGjestKnapp";
+import { ForhandsvisningModal } from "@/components/ForhandsvisningModal";
 import { GjesteFilterListe } from "@/components/GjesteFilterListe";
 import { InfoKnapp } from "@/components/InfoKnapp";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
+import { RedigerModal } from "@/components/RedigerModal";
 import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
 import { PurrKnapp } from "@/components/PurrKnapp";
-import { SendInvitasjonerKort } from "@/components/SendInvitasjonerKort";
 import { VaerBadge } from "@/components/VaerBadge";
 import { geokodeAdresse } from "@/lib/geokoding";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
@@ -27,6 +28,8 @@ const STATUS_LABEL: Record<(typeof svarStatus)[number], string> = {
   kanskje: "Kommer kanskje",
   nei: "Kommer ikke",
 };
+
+const STATUS_REKKEFOLGE: Record<(typeof svarStatus)[number], number> = { ja: 0, kanskje: 1, nei: 3 };
 
 type Props = { params: Promise<{ kortkode: string }> };
 
@@ -99,6 +102,14 @@ export default async function ArrangorSide({ params }: Props) {
   }));
   const harIkkeSvart = godkjenteGjester.filter((g) => !overordnetStatusPerPerson.has(g.id));
 
+  const sorterteGodkjenteGjester = [...godkjenteGjester].sort((a, b) => {
+    const sa = overordnetStatusPerPerson.get(a.id);
+    const sb = overordnetStatusPerPerson.get(b.id);
+    const ra = sa ? STATUS_REKKEFOLGE[sa] : 2;
+    const rb = sb ? STATUS_REKKEFOLGE[sb] : 2;
+    return ra - rb;
+  });
+
   const kjoringPerPerson = new Map(alleOverordnetSvar.map((s) => [s.personId, s]));
   const sjafører = godkjenteGjester
     .map((g) => ({ gjest: g, kjoring: kjoringPerPerson.get(g.id) }))
@@ -113,6 +124,18 @@ export default async function ArrangorSide({ params }: Props) {
   const kommentarer = alleOverordnetSvar
     .filter((s) => s.kommentar?.trim() && navnPerPerson.has(s.personId))
     .map((s) => ({ navn: navnPerPerson.get(s.personId)!, kommentar: s.kommentar!.trim() }));
+
+  const allergiOversikt = new Map<string, string[]>();
+  for (const g of godkjenteGjester) {
+    for (const a of g.allergier) {
+      const trimmet = a.trim();
+      if (!trimmet) continue;
+      const navnListe = allergiOversikt.get(trimmet) ?? [];
+      navnListe.push(g.navn);
+      allergiOversikt.set(trimmet, navnListe);
+    }
+  }
+  const allergiRader = [...allergiOversikt.entries()].sort((a, b) => a[0].localeCompare(b[0], "nb"));
 
   const koordinat = await geokodeAdresse(arrangement.stedNavn);
   const vaer = koordinat ? await hentVaermelding(koordinat, arrangement.tidspunkt) : null;
@@ -133,9 +156,14 @@ export default async function ArrangorSide({ params }: Props) {
   function gjesteRad(gjest: (typeof godkjenteGjester)[number]) {
     const kjoring = kjoringPerPerson.get(gjest.id);
     const allergier = gjest.allergier.filter((a) => a.trim());
+    const status = overordnetStatusPerPerson.get(gjest.id);
+    const dotClass = status === "ja" ? "bg-primary" : status === "nei" ? "bg-negativ" : "bg-foreground/30";
+    const statusLabel = status ? STATUS_LABEL[status] : "Har ikke svart";
     return (
       <li key={gjest.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-background px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span aria-hidden="true" className={`h-2 w-2 shrink-0 self-center rounded-full ${dotClass}`} />
+          <span className="sr-only">{statusLabel}</span>
           <p className="shrink-0 font-medium">{gjest.navn}</p>
           <p className="truncate text-sm text-foreground/60">{gjest.epost ?? "Ingen e-post registrert ennå"}</p>
           {allergier.map((a) => (
@@ -180,44 +208,30 @@ export default async function ArrangorSide({ params }: Props) {
 
   return (
     <>
-      <p className="flex items-center gap-3 text-sm text-foreground/60">
-        <span>{arrangement.stedNavn}</span>
-        {vaer && <VaerBadge vaer={vaer} />}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex items-center gap-3 text-sm text-foreground/60">
+          <span>{arrangement.stedNavn}</span>
+          {vaer && <VaerBadge vaer={vaer} />}
+        </p>
+        <div className="flex items-center gap-2">
+          <ForhandsvisningModal kortkode={kortkode} arrangement={arrangement} deler={deler} koordinat={koordinat} vaer={vaer} />
+          <RedigerModal
+            arrangementId={arrangement.id}
+            kortkode={kortkode}
+            tittel={arrangement.tittel}
+            tidspunkt={arrangement.tidspunkt}
+            sluttTidspunkt={arrangement.sluttTidspunkt}
+            stedNavn={arrangement.stedNavn}
+            infotekst={arrangement.infotekst}
+            allergener={arrangement.allergener}
+            sporOmKjoring={arrangement.sporOmKjoring}
+            deler={deler}
+          />
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
-          <section aria-labelledby="tekst-heading" className={cardClass}>
-            <h2 id="tekst-heading" className="text-base font-semibold">
-              Invitasjonstekst
-            </h2>
-            <div className="mt-4 flex flex-col gap-5">
-              <KopierTekstboks
-                label="SMS"
-                tekst={sms}
-                info={
-                  <InfoKnapp tittel="Om SMS-lenken">
-                    <p>
-                      SMS-teksten inneholder en <span className="font-medium">felles lenke</span> — alle som får
-                      SMS-en må selv skrive inn hvem de er når de svarer.
-                    </p>
-                    <p className="mt-2">
-                      E-post sender i stedet en <span className="font-medium">personlig lenke</span> per mottaker,
-                      så de slipper det steget.
-                    </p>
-                  </InfoKnapp>
-                }
-              />
-            </div>
-            <SendInvitasjonerKort
-              kortkode={kortkode}
-              medlemmer={gjester
-                .filter((g) => invitertIds.has(g.id))
-                .map((g) => ({ id: g.id, navn: g.navn, epost: g.epost }))}
-              purrMottakerIds={purrMottakerIds}
-            />
-          </section>
-
           <section aria-labelledby="gjeste-heading" className={cardClass}>
             <h2 id="gjeste-heading" className="text-base font-semibold">
               Gjesteliste ({godkjenteGjester.length})
@@ -231,7 +245,7 @@ export default async function ArrangorSide({ params }: Props) {
                     id: "alle",
                     label: "Alle",
                     antall: godkjenteGjester.length,
-                    innhold: <ul className="flex flex-col gap-2">{godkjenteGjester.map(gjesteRad)}</ul>,
+                    innhold: <ul className="flex flex-col gap-2">{sorterteGodkjenteGjester.map(gjesteRad)}</ul>,
                   },
                   ...gjesteGrupper.map((gruppe) => ({
                     id: gruppe.status,
@@ -281,35 +295,47 @@ export default async function ArrangorSide({ params }: Props) {
                       .map((s) => navnPerPersonId.get(s.personId))
                       .filter((n): n is string => Boolean(n)),
                   }));
+                  const antallKommer = svarGrupper.find((g) => g.status === "ja")?.navn.length ?? 0;
+                  const antallKanskje = svarGrupper.find((g) => g.status === "kanskje")?.navn.length ?? 0;
+                  const antallNei = svarGrupper.find((g) => g.status === "nei")?.navn.length ?? 0;
                   return (
-                    <li key={del.id} className="rounded-xl bg-background p-3">
+                    <li key={del.id} className="rounded-xl bg-background p-4">
                       <p className="font-medium">{del.navn}</p>
                       {del.matservering && (
                         <p className="mt-1 text-sm text-foreground/60">
                           Matservering{del.matType ? `: ${del.matType}` : ""}
                         </p>
                       )}
-                      <div className="mt-2 flex flex-col gap-2">
-                        {svarGrupper.map((gruppe) => (
-                          <div key={gruppe.status}>
-                            <p className="text-xs font-medium text-foreground/60">
-                              {STATUS_LABEL[gruppe.status]} ({gruppe.navn.length})
-                            </p>
-                            {gruppe.navn.length > 0 && (
-                              <ul className="mt-1 flex flex-wrap gap-1.5">
-                                {gruppe.navn.map((navn) => (
-                                  <li
-                                    key={navn}
-                                    className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-                                  >
-                                    {navn}
-                                  </li>
-                                ))}
-                              </ul>
+                      <p className="mt-3 text-2xl font-bold text-primary">{antallKommer} kommer</p>
+                      <p className="mt-0.5 text-sm text-foreground/50">
+                        {antallKanskje} kanskje · {antallNei} kan ikke
+                      </p>
+                      {delSvar.length > 0 && (
+                        <details className="mt-3">
+                          <summary className="cursor-pointer text-xs font-medium text-primary">Se navn</summary>
+                          <div className="mt-2 flex flex-col gap-2">
+                            {svarGrupper.map((gruppe) =>
+                              gruppe.navn.length === 0 ? null : (
+                                <div key={gruppe.status}>
+                                  <p className="text-xs font-medium text-foreground/60">
+                                    {STATUS_LABEL[gruppe.status]} ({gruppe.navn.length})
+                                  </p>
+                                  <ul className="mt-1 flex flex-wrap gap-1.5">
+                                    {gruppe.navn.map((navn) => (
+                                      <li
+                                        key={navn}
+                                        className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                                      >
+                                        {navn}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ),
                             )}
                           </div>
-                        ))}
-                      </div>
+                        </details>
+                      )}
                     </li>
                   );
                 })}
@@ -319,6 +345,31 @@ export default async function ArrangorSide({ params }: Props) {
         </div>
 
         <div className="flex flex-col gap-6">
+          <section aria-labelledby="tekst-heading" className={cardClass}>
+            <h2 id="tekst-heading" className="text-base font-semibold">
+              Invitasjonstekst
+            </h2>
+            <div className="mt-4 flex flex-col gap-5">
+              <KopierTekstboks
+                label="SMS"
+                tekst={sms}
+                info={
+                  <InfoKnapp tittel="Om SMS-lenken">
+                    <p>
+                      SMS-teksten inneholder en <span className="font-medium">felles lenke</span> — alle som får
+                      SMS-en må selv skrive inn hvem de er når de svarer.
+                    </p>
+                    <p className="mt-2">
+                      E-post sendes automatisk til alle inviterte med registrert e-post idet arrangementet
+                      opprettes — bruk <span className="font-medium">Purr</span>-knappen i «Har ikke svart»-fanen
+                      i gjestelisten hvis du vil sende en påminnelse.
+                    </p>
+                  </InfoKnapp>
+                }
+              />
+            </div>
+          </section>
+
           {ventendeGjester.length > 0 && (
             <section aria-labelledby="kø-heading" className={cardClass}>
               <h2 id="kø-heading" className="text-base font-semibold">
@@ -408,6 +459,22 @@ export default async function ArrangorSide({ params }: Props) {
                   </ul>
                 </>
               )}
+            </section>
+          )}
+
+          {allergiRader.length > 0 && (
+            <section aria-labelledby="allergi-heading" className={cardClass}>
+              <h2 id="allergi-heading" className="text-base font-semibold">
+                Allergioversikt
+              </h2>
+              <ul className="mt-3 flex flex-col gap-2">
+                {allergiRader.map(([allergi, navn]) => (
+                  <li key={allergi} className="rounded-xl bg-background p-3">
+                    <p className="text-sm font-medium text-primary">{allergi}</p>
+                    <p className="mt-0.5 text-sm text-foreground/60">{navn.join(", ")}</p>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

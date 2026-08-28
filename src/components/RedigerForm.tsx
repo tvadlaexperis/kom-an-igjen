@@ -2,7 +2,7 @@
 
 import { getLocalTimeZone, toCalendarDateTime, today, type CalendarDateTime } from "@internationalized/date";
 import { useActionState, useId, useState } from "react";
-import { oppdaterArrangement, type OppdaterArrangementState } from "@/app/(app)/a/[kortkode]/rediger/actions";
+import { oppdaterArrangement, type OppdaterArrangementState } from "@/app/(app)/a/[kortkode]/redigerActions";
 import { DateTimeField, tilDatoVerdi } from "@/components/DateTimeField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { tilSetningsformat } from "@/lib/tekstFormat";

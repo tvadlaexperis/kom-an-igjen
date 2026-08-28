@@ -26,17 +26,12 @@ type Steg =
   | { type: "overordnet" }
   | { type: "kjoring" }
   | { type: "delarrangement"; del: Delarrangement }
-  | { type: "allergier" }
-  | { type: "kontakt" }
-  | { type: "kommentar" }
   | { type: "oppsummering" };
 
 type PersonValg = { type: "eksisterende"; id: string; navn: string } | { type: "ny"; navn: string };
 
 const inputClass = "w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40";
 const cardClass = "rounded-2xl bg-surface p-6";
-const nesteKnappClass =
-  "mt-2 h-12 w-full rounded-full bg-primary font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40";
 
 const svarEtikett: Record<SvarStatus, string> = { ja: "Ja, jeg kommer", nei: "Nei, kan ikke", kanskje: "Kanskje" };
 const kjoringEtikett: Record<KjoringStatus, string> = {
@@ -92,6 +87,7 @@ export function RsvpSkjema({
   const [epost, setEpost] = useState("");
   const [telefon, setTelefon] = useState("");
   const [kommentar, setKommentar] = useState("");
+  const [endreKontakt, setEndreKontakt] = useState(false);
 
   const redusertBevegelse = useReducedMotion();
   const formId = useId();
@@ -103,9 +99,6 @@ export function RsvpSkjema({
       { type: "overordnet" },
       ...(sporOmKjoring && overordnetValg !== "nei" ? [{ type: "kjoring" as const }] : []),
       ...(overordnetValg === "nei" ? [] : deler.map((del) => ({ type: "delarrangement" as const, del }))),
-      { type: "allergier" },
-      { type: "kontakt" },
-      { type: "kommentar" },
       { type: "oppsummering" },
     ],
     [deler, overordnetValg, sporOmKjoring],
@@ -271,11 +264,28 @@ export function RsvpSkjema({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        {stegIndeks > 0 ? (
+          <button
+            type="button"
+            onClick={gaTilbake}
+            className="flex items-center gap-1 rounded-full bg-surface py-1.5 pl-1.5 pr-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+          >
+            <IconChevronLeft className="h-4 w-4" />
+            Tilbake
+          </button>
+        ) : (
+          <span />
+        )}
+        <span aria-hidden="true" className="text-sm font-medium text-foreground/50">
+          Steg {stegIndeks + 1} av {antallSteg}
+        </span>
+      </div>
       <div aria-live="polite" className="sr-only">
         Steg {stegIndeks + 1} av {antallSteg}
       </div>
 
-      <div className="h-1 w-full overflow-hidden rounded-full bg-surface">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
         <div
           className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
           style={{ width: `${((stegIndeks + 1) / antallSteg) * 100}%` }}
@@ -485,139 +495,6 @@ export function RsvpSkjema({
               </div>
             )}
 
-            {aktivtSteg.type === "allergier" && (
-              <div className="flex flex-col gap-4">
-                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
-                  Noen allergier?
-                </h2>
-                <div className="flex gap-2">
-                  <label htmlFor={`${formId}-allergi`} className="sr-only">
-                    Legg til allergi
-                  </label>
-                  <input
-                    id={`${formId}-allergi`}
-                    type="text"
-                    value={allergiFelt}
-                    onChange={(e) => setAllergiFelt(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        leggTilAllergi();
-                      }
-                    }}
-                    placeholder="F.eks. nøtter, gluten…"
-                    className={inputClass}
-                  />
-                  <button
-                    type="button"
-                    onClick={leggTilAllergi}
-                    disabled={!allergiFelt.trim()}
-                    className="glass-30 shrink-0 rounded-xl bg-primary/10 px-4 text-sm font-medium text-primary transition-colors active:bg-primary/20 disabled:opacity-40"
-                  >
-                    Legg til
-                  </button>
-                </div>
-                {allergiListe.length > 0 && (
-                  <>
-                    <ul className="flex flex-wrap gap-2">
-                      {allergiListe.map((a) => (
-                        <li key={a}>
-                          <button
-                            type="button"
-                            onClick={() => fjernAllergi(a)}
-                            aria-label={`Fjern ${a}`}
-                            className="glass-30 flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
-                          >
-                            {a}
-                            <span aria-hidden="true" className="text-foreground/40">
-                              ×
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    <label className="flex items-start gap-2.5 text-sm text-foreground/70">
-                      <input
-                        type="checkbox"
-                        checked={allergiSamtykke}
-                        onChange={(e) => setAllergiSamtykke(e.target.checked)}
-                        className="mt-0.5 h-5 w-5 shrink-0 rounded-md accent-primary"
-                      />
-                      Jeg samtykker til at allergiene lagres og deles med arrangøren.
-                    </label>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={gaVidere}
-                  disabled={allergiListe.length > 0 && !allergiSamtykke}
-                  className={nesteKnappClass}
-                >
-                  Neste
-                </button>
-              </div>
-            )}
-
-            {aktivtSteg.type === "kontakt" && (
-              <div className="flex flex-col gap-4">
-                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
-                  Kontaktinfo
-                </h2>
-                <p className="text-sm text-foreground/60">Valgfritt, men gjør det lettere for arrangøren å nå deg.</p>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`${formId}-epost`} className="text-sm font-medium text-foreground/80">
-                    E-post
-                  </label>
-                  <input
-                    id={`${formId}-epost`}
-                    type="email"
-                    value={epost}
-                    onChange={(e) => setEpost(e.target.value)}
-                    placeholder="deg@epost.no"
-                    className={inputClass}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`${formId}-telefon`} className="text-sm font-medium text-foreground/80">
-                    Telefon
-                  </label>
-                  <input
-                    id={`${formId}-telefon`}
-                    type="tel"
-                    value={telefon}
-                    onChange={(e) => setTelefon(e.target.value)}
-                    placeholder="Valgfritt"
-                    className={inputClass}
-                  />
-                </div>
-                <button type="button" onClick={gaVidere} className={nesteKnappClass}>
-                  Neste
-                </button>
-              </div>
-            )}
-
-            {aktivtSteg.type === "kommentar" && (
-              <div className="flex flex-col gap-4">
-                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
-                  Noe du vil si til arrangøren?
-                </h2>
-                <label htmlFor={`${formId}-kommentar`} className="sr-only">
-                  Kommentar
-                </label>
-                <textarea
-                  id={`${formId}-kommentar`}
-                  value={kommentar}
-                  onChange={(e) => setKommentar(e.target.value)}
-                  rows={4}
-                  placeholder="Valgfritt"
-                  className={inputClass}
-                />
-                <button type="button" onClick={gaVidere} className={nesteKnappClass}>
-                  Neste
-                </button>
-              </div>
-            )}
-
             {aktivtSteg.type === "oppsummering" && (
               <div className="flex flex-col gap-4">
                 <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
@@ -653,13 +530,137 @@ export function RsvpSkjema({
                       </dd>
                     </div>
                   ))}
-                  {allergiListe.length > 0 && (
-                    <div className="flex flex-col gap-0.5 rounded-xl bg-background p-3">
-                      <dt className="text-foreground/50">Allergier</dt>
-                      <dd className="font-medium">{allergiListe.join(", ")}</dd>
+                </dl>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium text-foreground/80">Kontaktinfo</h3>
+                  {epost && !endreKontakt ? (
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-background p-3">
+                      <div className="flex flex-col gap-0.5 text-sm">
+                        <span className="text-foreground/50">E-post</span>
+                        <span className="font-medium">{epost}</span>
+                        {telefon && <span className="text-foreground/70">{telefon}</span>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEndreKontakt(true)}
+                        className="shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors active:bg-primary/20"
+                      >
+                        Endre
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {!epost && (
+                        <p className="text-sm text-foreground/60">
+                          Vi mangler e-posten din — legg den til så arrangøren kan nå deg.
+                        </p>
+                      )}
+                      <div className="flex flex-col gap-1.5">
+                        <label htmlFor={`${formId}-epost`} className="text-sm font-medium text-foreground/80">
+                          E-post
+                        </label>
+                        <input
+                          id={`${formId}-epost`}
+                          type="email"
+                          value={epost}
+                          onChange={(e) => setEpost(e.target.value)}
+                          placeholder="deg@epost.no"
+                          className={inputClass}
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label htmlFor={`${formId}-telefon`} className="text-sm font-medium text-foreground/80">
+                          Telefon (valgfritt)
+                        </label>
+                        <input
+                          id={`${formId}-telefon`}
+                          type="tel"
+                          value={telefon}
+                          onChange={(e) => setTelefon(e.target.value)}
+                          placeholder="Valgfritt"
+                          className={inputClass}
+                        />
+                      </div>
                     </div>
                   )}
-                </dl>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium text-foreground/80">Allergier</h3>
+                  <div className="flex gap-2">
+                    <label htmlFor={`${formId}-allergi`} className="sr-only">
+                      Legg til allergi
+                    </label>
+                    <input
+                      id={`${formId}-allergi`}
+                      type="text"
+                      value={allergiFelt}
+                      onChange={(e) => setAllergiFelt(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          leggTilAllergi();
+                        }
+                      }}
+                      placeholder="F.eks. nøtter, gluten…"
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={leggTilAllergi}
+                      disabled={!allergiFelt.trim()}
+                      className="glass-30 shrink-0 rounded-xl bg-primary/10 px-4 text-sm font-medium text-primary transition-colors active:bg-primary/20 disabled:opacity-40"
+                    >
+                      Legg til
+                    </button>
+                  </div>
+                  {allergiListe.length > 0 && (
+                    <>
+                      <ul className="flex flex-wrap gap-2">
+                        {allergiListe.map((a) => (
+                          <li key={a}>
+                            <button
+                              type="button"
+                              onClick={() => fjernAllergi(a)}
+                              aria-label={`Fjern ${a}`}
+                              className="glass-30 flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                            >
+                              {a}
+                              <span aria-hidden="true" className="text-foreground/40">
+                                ×
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <label className="flex items-start gap-2.5 text-sm text-foreground/70">
+                        <input
+                          type="checkbox"
+                          checked={allergiSamtykke}
+                          onChange={(e) => setAllergiSamtykke(e.target.checked)}
+                          className="mt-0.5 h-5 w-5 shrink-0 rounded-md accent-primary"
+                        />
+                        Jeg samtykker til at allergiene lagres og deles med arrangøren.
+                      </label>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium text-foreground/80">Kommentar til arrangøren</h3>
+                  <label htmlFor={`${formId}-kommentar`} className="sr-only">
+                    Kommentar
+                  </label>
+                  <textarea
+                    id={`${formId}-kommentar`}
+                    value={kommentar}
+                    onChange={(e) => setKommentar(e.target.value)}
+                    rows={3}
+                    placeholder="Valgfritt"
+                    className={inputClass}
+                  />
+                </div>
 
                 {personValg?.type === "eksisterende" && <input type="hidden" name="personId" value={personValg.id} />}
                 {personValg?.type === "ny" && <input type="hidden" name="nyttNavn" value={personValg.navn} />}
@@ -691,23 +692,17 @@ export function RsvpSkjema({
                   )}
                 </div>
 
-                <SubmitButton pendingText="Sender…">Send svar</SubmitButton>
+                <SubmitButton
+                  pendingText="Sender…"
+                  disabled={allergiListe.length > 0 && !allergiSamtykke}
+                >
+                  Send svar
+                </SubmitButton>
               </div>
             )}
           </motion.div>
         </AnimatePresence>
       </div>
-
-      {stegIndeks > 0 && (
-        <button
-          type="button"
-          onClick={gaTilbake}
-          className="glass-30 flex items-center gap-1.5 self-start rounded-full px-3 py-2 text-sm font-medium text-foreground/60 transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
-        >
-          <IconChevronLeft className="h-4 w-4" />
-          Tilbake
-        </button>
-      )}
     </form>
   );
 }

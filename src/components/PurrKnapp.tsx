@@ -21,10 +21,10 @@ function Knapp() {
   );
 }
 
-// Ekte, selvstendig purr-knapp direkte i opptellingskortet — ikke lenger en
-// scroll-til-lenke ned til SendInvitasjonerKort (bruker: "her må vi ha ekte
-// knapp, ikke gå til purr knappen lengre ned på siden"). Gjenbruker samme
-// sendInvitasjoner-action som resten av invitasjonsflyten.
+// Ekte, selvstendig purr-knapp direkte i gjestelisten — ikke en
+// scroll-til-lenke ned til en egen invitasjonsseksjon (bruker: "her må vi ha
+// ekte knapp, ikke gå til purr knappen lengre ned på siden"). Gjenbruker
+// samme sendInvitasjoner-action som resten av invitasjonsflyten.
 export function PurrKnapp({ kortkode, personIds }: { kortkode: string; personIds: string[] }) {
   const [state, action] = useActionState(sendInvitasjoner.bind(null, kortkode), initialState);
 

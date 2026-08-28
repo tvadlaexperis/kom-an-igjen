@@ -126,7 +126,6 @@ export async function oppdaterArrangement(
   }
 
   revalidatePath(`/a/${kortkode}`);
-  revalidatePath(`/a/${kortkode}/forhandsvisning`);
   revalidatePath(`/i/${kortkode}`);
 
   // redirect() kaster internt (NEXT_REDIRECT) — må stå utenfor try/catch,

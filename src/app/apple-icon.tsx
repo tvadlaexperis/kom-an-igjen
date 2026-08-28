@@ -14,7 +14,7 @@ export default async function AppleIcon() {
       "node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-700-normal.woff"
     )
   );
-  const fontSize = 50;
+  const fontSize = 38;
 
   return new ImageResponse(
     (
@@ -25,13 +25,14 @@ export default async function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          padding: "0 22px",
           background: VINBLA,
         }}
       >
         <div
           style={{
             display: "flex",
-            alignItems: "baseline",
+            alignItems: "center",
             fontFamily: "Instrument Sans",
             fontSize,
             fontWeight: 700,
@@ -44,22 +45,15 @@ export default async function AppleIcon() {
             style={{
               display: "flex",
               position: "relative",
-              top: -fontSize * 0.44,
-              left: fontSize * 0.11,
-              margin: `0 ${fontSize * 0.05}px`,
+              top: -fontSize * 0.62,
+              margin: `0 ${fontSize * 0.04}px`,
+              width: fontSize * 0.12,
+              height: fontSize * 0.4,
+              borderRadius: 999,
+              transform: "rotate(45deg)",
+              background: "#ffffff",
             }}
-          >
-            <div
-              style={{
-                display: "flex",
-                width: fontSize * 0.12,
-                height: fontSize * 0.4,
-                borderRadius: 999,
-                transform: "rotate(45deg)",
-                background: "#ffffff",
-              }}
-            />
-          </div>
+          />
           an
         </div>
       </div>

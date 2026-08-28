@@ -33,10 +33,10 @@ type Del = {
 };
 
 // Selve gjeste-visningen av en invitasjon (kart/program/infoboks) — delt mellom den
-// offentlige invitasjonssiden (/i/[kortkode]) og arrangørsidens forhåndsvisningsfane
-// (/a/[kortkode]/forhandsvisning), slik at "hvordan ser dette ut for gjesten" ikke
-// driver ut av sync to steder. RSVP-wizard og support-chat er bevisst IKKE med her —
-// forhåndsvisningsfanen skal aldri kunne sende inn ekte svar-data.
+// offentlige invitasjonssiden (/i/[kortkode]) og arrangørsidens Forhåndsvis-modal
+// (ForhandsvisningModal.tsx), slik at "hvordan ser dette ut for gjesten" ikke driver
+// ut av sync to steder. RSVP-wizard og support-chat er bevisst IKKE med her —
+// forhåndsvisningen skal aldri kunne sende inn ekte svar-data.
 export function InvitasjonsInnhold({
   kortkode,
   arrangement,
