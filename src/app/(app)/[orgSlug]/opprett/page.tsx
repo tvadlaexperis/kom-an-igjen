@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { aktivitetsforslag, grupper, organisasjoner } from "@/db/schema";
+import { aktivitetsforslag, grupper, personer, personGrupper, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OpprettMedChat } from "@/components/OpprettMedChat";
@@ -61,6 +61,23 @@ export default async function OpprettSide({ params, searchParams }: Props) {
     .where(eq(grupper.organisasjonId, organisasjon.id));
   const sorterteGrupper = [...orgGrupper].sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
 
+  // Med epost/gruppe per medlem kan skjemaet vise en advarsel FØR opprettelse hvis
+  // noen av de faktisk inviterte mangler registrert e-post (i stedet for kun å
+  // rapportere det i etterkant på invitasjonssiden). Venstre join siden et medlem
+  // uten gruppe fortsatt skal telle med i "hele teamet"-scopet.
+  const medlemGrupperRader = await db
+    .select({ id: personer.id, navn: personer.navn, epost: personer.epost, gruppeId: personGrupper.gruppeId })
+    .from(personer)
+    .leftJoin(personGrupper, eq(personGrupper.personId, personer.id))
+    .where(eq(personer.organisasjonId, organisasjon.id));
+  const medlemmerMap = new Map<string, { id: string; navn: string; harEpost: boolean; gruppeId: string | null }>();
+  for (const rad of medlemGrupperRader) {
+    if (!medlemmerMap.has(rad.id)) {
+      medlemmerMap.set(rad.id, { id: rad.id, navn: rad.navn, harEpost: !!rad.epost, gruppeId: rad.gruppeId });
+    }
+  }
+  const medlemmer = [...medlemmerMap.values()];
+
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl">
       <MobilTilbakeTil href={`/${orgSlug}`} />
@@ -71,6 +88,7 @@ export default async function OpprettSide({ params, searchParams }: Props) {
         seedTekst={seedTekst}
         forslagId={seedTekst ? forslagId : undefined}
         grupper={sorterteGrupper}
+        medlemmer={medlemmer}
         sidepanel={
           nyligeForslag.length > 0 ? (
             <section aria-labelledby="forslag-fra-teamet-heading" className="rounded-2xl bg-surface p-5">

@@ -93,16 +93,20 @@ export function RsvpSkjema({
   const formId = useId();
   const overskriftRef = useRef<HTMLHeadingElement>(null);
 
+  // Når personen allerede er kjent (forhåndsvalgt via lenke) hopper vi over
+  // "Hvem er du?"-steget helt — det skal da heller ikke telle med i "Steg X av
+  // Y", ellers ser det ut som et steg mangler/telles feil for disse gjestene.
   const steg: Steg[] = useMemo(
     () => [
-      { type: "person" },
+      ...(forhandsvalgtPerson ? [] : [{ type: "person" as const }]),
       { type: "overordnet" },
       ...(sporOmKjoring && overordnetValg !== "nei" ? [{ type: "kjoring" as const }] : []),
       ...(overordnetValg === "nei" ? [] : deler.map((del) => ({ type: "delarrangement" as const, del }))),
       { type: "oppsummering" },
     ],
-    [deler, overordnetValg, sporOmKjoring],
+    [deler, overordnetValg, sporOmKjoring, forhandsvalgtPerson],
   );
+  const overordnetStegIndeks = forhandsvalgtPerson ? 0 : 1;
 
   const aktivtSteg = steg[stegIndeks];
   const antallSteg = steg.length;
@@ -124,7 +128,7 @@ export function RsvpSkjema({
   useEffect(() => {
     if (forhandsvalgtPerson && !forhandsvalgKjort.current) {
       forhandsvalgKjort.current = true;
-      velgEksisterendePerson(forhandsvalgtPerson);
+      velgEksisterendePerson(forhandsvalgtPerson, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [forhandsvalgtPerson]);
@@ -138,7 +142,7 @@ export function RsvpSkjema({
     setStegIndeks((i) => Math.max(i - 1, 0));
   }
 
-  function velgEksisterendePerson(p: Person) {
+  function velgEksisterendePerson(p: Person, gaTilNeste = true) {
     setPersonValg({ type: "eksisterende", id: p.id, navn: p.navn });
     startHenting(async () => {
       const info = await hentGjesteInfo(kortkode, p.id);
@@ -155,7 +159,9 @@ export function RsvpSkjema({
         for (const s of info.svar) forrigeSvar[s.delarrangementId] = s.status;
         setSvarValg(forrigeSvar);
       }
-      gaVidere();
+      // Ved forhåndsvalgt person finnes det ikke noe "person"-steg å gå videre
+      // FRA (se steg-listen over) — brukeren skal starte rett på steg 0.
+      if (gaTilNeste) gaVidere();
     });
   }
 
@@ -173,7 +179,7 @@ export function RsvpSkjema({
   function svarOverordnet(status: SvarStatus) {
     setOverordnetValg(status);
     setRetning(1);
-    setStegIndeks(2);
+    setStegIndeks(overordnetStegIndeks + 1);
   }
 
   function velgKjoring(status: KjoringStatus) {
@@ -264,37 +270,39 @@ export function RsvpSkjema({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        {stegIndeks > 0 ? (
-          <button
-            type="button"
-            onClick={gaTilbake}
-            className="flex items-center gap-1 rounded-full bg-surface py-1.5 pl-1.5 pr-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
-          >
-            <IconChevronLeft className="h-4 w-4" />
-            Tilbake
-          </button>
-        ) : (
-          <span />
-        )}
-        <span aria-hidden="true" className="text-sm font-medium text-foreground/50">
-          Steg {stegIndeks + 1} av {antallSteg}
-        </span>
-      </div>
-      <div aria-live="polite" className="sr-only">
-        Steg {stegIndeks + 1} av {antallSteg}
-      </div>
-
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
-        <div
-          className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
-          style={{ width: `${((stegIndeks + 1) / antallSteg) * 100}%` }}
-        />
-      </div>
-
-      <PersonvernPopup />
-
       <div className={`${cardClass} relative overflow-hidden`}>
+        <div className="mb-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            {stegIndeks > 0 ? (
+              <button
+                type="button"
+                onClick={gaTilbake}
+                className="flex items-center gap-1 rounded-full bg-background py-1.5 pl-1.5 pr-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+              >
+                <IconChevronLeft className="h-4 w-4" />
+                Tilbake
+              </button>
+            ) : (
+              <span />
+            )}
+            <span aria-hidden="true" className="text-sm font-medium text-foreground/50">
+              Steg {stegIndeks + 1} av {antallSteg}
+            </span>
+          </div>
+          <div aria-live="polite" className="sr-only">
+            Steg {stegIndeks + 1} av {antallSteg}
+          </div>
+
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-background">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+              style={{ width: `${((stegIndeks + 1) / antallSteg) * 100}%` }}
+            />
+          </div>
+
+          <PersonvernPopup />
+        </div>
+
         <AnimatePresence mode="wait" custom={retning} initial={false}>
           <motion.div
             key={stegIndeks}
@@ -353,6 +361,7 @@ export function RsvpSkjema({
                     <input
                       id={`${formId}-nytt-navn`}
                       type="text"
+                      autoComplete="name"
                       value={nyttNavnFelt}
                       onChange={(e) => setNyttNavnFelt(e.target.value)}
                       placeholder="Fullt navn"
@@ -563,6 +572,7 @@ export function RsvpSkjema({
                         <input
                           id={`${formId}-epost`}
                           type="email"
+                          autoComplete="email"
                           value={epost}
                           onChange={(e) => setEpost(e.target.value)}
                           placeholder="deg@epost.no"
@@ -576,6 +586,7 @@ export function RsvpSkjema({
                         <input
                           id={`${formId}-telefon`}
                           type="tel"
+                          autoComplete="tel"
                           value={telefon}
                           onChange={(e) => setTelefon(e.target.value)}
                           placeholder="Valgfritt"

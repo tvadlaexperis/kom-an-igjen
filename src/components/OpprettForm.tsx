@@ -13,6 +13,7 @@ import {
 } from "@/app/(app)/[orgSlug]/opprett/actions";
 import type { UtkastData } from "@/app/(app)/[orgSlug]/opprett/chatActions";
 import { DateTimeField, tilDatoVerdi } from "@/components/DateTimeField";
+import { IconAlertTriangle } from "@/components/icons";
 import { SubmitButton } from "@/components/SubmitButton";
 import { tilSetningsformat } from "@/lib/tekstFormat";
 
@@ -171,18 +172,36 @@ export function OpprettForm({
   defaultVerdier,
   forslagId,
   grupper,
+  medlemmer,
   className,
 }: {
   organisasjonId: string;
   defaultVerdier?: UtkastData;
   forslagId?: string;
   grupper?: { id: string; navn: string }[];
+  medlemmer?: { id: string; navn: string; harEpost: boolean; gruppeId: string | null }[];
   className?: string;
 }) {
   const [state, formAction] = useActionState(
     opprettArrangement.bind(null, organisasjonId),
     initialState,
   );
+  const [valgteGrupper, setValgteGrupper] = useState<Set<string>>(
+    () => new Set((grupper ?? []).filter((g) => /konsulent|administrasjon/i.test(g.navn)).map((g) => g.id)),
+  );
+  function toggleGruppe(id: string) {
+    setValgteGrupper((forrige) => {
+      const neste = new Set(forrige);
+      if (neste.has(id)) neste.delete(id);
+      else neste.add(id);
+      return neste;
+    });
+  }
+  // Ingen grupper valgt = hele teamet inviteres (samme regel som hentInvitertRoster
+  // bruker server-side) — så "mangler e-post"-scopet må følge akkurat den regelen.
+  const inviterte =
+    valgteGrupper.size > 0 ? (medlemmer ?? []).filter((m) => m.gruppeId && valgteGrupper.has(m.gruppeId)) : (medlemmer ?? []);
+  const manglerEpost = inviterte.filter((m) => !m.harEpost);
   const [delrader, setDelrader] = useState<DelRad[]>(() =>
     (defaultVerdier?.program ?? []).map((_, i) => ({ key: `utkast-${i}` })),
   );
@@ -359,7 +378,8 @@ export function OpprettForm({
         <div className={cardClass}>
           <h2 className="text-base font-semibold">Hvem er invitert</h2>
           <p className="mt-1 text-sm text-foreground/60">
-            Ingen valgt = hele teamet er invitert.
+            Ingen valgt = hele teamet er invitert. E-post sendes automatisk til de inviterte med registrert
+            e-post når du trykker «Opprett arrangement» nederst.
           </p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {grupper.map((g) => (
@@ -369,7 +389,8 @@ export function OpprettForm({
                     type="checkbox"
                     name="gruppeId"
                     value={g.id}
-                    defaultChecked={/konsulent|administrasjon/i.test(g.navn)}
+                    checked={valgteGrupper.has(g.id)}
+                    onChange={() => toggleGruppe(g.id)}
                     className="sr-only"
                   />
                   {g.navn}
@@ -377,6 +398,16 @@ export function OpprettForm({
               </li>
             ))}
           </ul>
+          {manglerEpost.length > 0 && (
+            <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-500/10 px-4 py-3">
+              <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <p className="text-sm text-amber-700 dark:text-amber-400">
+                {manglerEpost.length === 1 ? "1 person" : `${manglerEpost.length} personer`} mangler registrert
+                e-post og får ikke invitasjonen på mail: {manglerEpost.map((m) => m.navn).join(", ")}. Legg til
+                e-post på Medlemmer-siden, eller send dem SMS-teksten fra arrangørsiden i etterkant.
+              </p>
+            </div>
+          )}
         </div>
       )}
 

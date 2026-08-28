@@ -11,6 +11,7 @@ export function OpprettMedChat({
   seedTekst,
   forslagId,
   grupper,
+  medlemmer,
   sidepanel,
 }: {
   organisasjonId: string;
@@ -18,6 +19,7 @@ export function OpprettMedChat({
   seedTekst?: string;
   forslagId?: string;
   grupper?: { id: string; navn: string }[];
+  medlemmer?: { id: string; navn: string; harEpost: boolean; gruppeId: string | null }[];
   sidepanel?: React.ReactNode;
 }) {
   const [utkast, setUtkast] = useState<UtkastData | undefined>(undefined);
@@ -45,6 +47,7 @@ export function OpprettMedChat({
         defaultVerdier={utkast}
         forslagId={forslagId}
         grupper={grupper}
+        medlemmer={medlemmer}
         className="md:order-1"
       />
     </div>

@@ -3,6 +3,7 @@
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { IconClose, IconPencil } from "@/components/icons";
 import { RedigerForm } from "@/components/RedigerForm";
+import { SlettArrangementKnapp } from "@/components/SlettArrangementKnapp";
 
 type DelVerdier = {
   id: string;
@@ -53,6 +54,7 @@ export function RedigerModal(props: {
                   </Button>
                 </div>
                 <RedigerForm {...props} />
+                <SlettArrangementKnapp arrangementId={props.arrangementId} tittel={props.tittel} />
               </>
             )}
           </Dialog>

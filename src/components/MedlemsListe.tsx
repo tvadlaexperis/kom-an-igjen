@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from "react-aria-components";
 import {
   leggTilGruppe,
   leggTilMedlem,
@@ -12,8 +13,9 @@ import {
   type GruppeState,
   type MedlemState,
 } from "@/app/(app)/[orgSlug]/medlemmer/actions";
-import { IconPlus, IconTrash } from "@/components/icons";
+import { IconClose, IconPlus, IconTrash, IconUsers } from "@/components/icons";
 import { SubmitButton } from "@/components/SubmitButton";
+import { normaliserAllergi } from "@/lib/allergi";
 
 type Medlem = {
   id: string;
@@ -45,6 +47,24 @@ export function MedlemsListe({
   const [sok, setSok] = useState("");
   const [filterGruppe, setFilterGruppe] = useState("alle");
   const [apenMedlemId, setApenMedlemId] = useState<string | null>(null);
+  // Speiler om raden som redigeres akkurat nå har ulagrede endringer — satt direkte
+  // (ikke via setState) fra RedigerMedlemForm sitt render-kall, siden en ref-mutasjon
+  // ikke selv trigger re-render. Brukes til å varsle FØR man bytter til å redigere et
+  // annet medlem uten å lagre først (se handleApne).
+  const ulagretRef = useRef(false);
+
+  function handleApne(id: string) {
+    if (apenMedlemId && apenMedlemId !== id && ulagretRef.current) {
+      if (!window.confirm("Du har ulagrede endringer. Forkast dem og bytt til et annet medlem?")) return;
+    }
+    ulagretRef.current = false;
+    setApenMedlemId(id);
+  }
+
+  function handleLukk(id: string) {
+    ulagretRef.current = false;
+    setApenMedlemId((naverende) => (naverende === id ? null : naverende));
+  }
 
   const sokTrimmet = sok.trim().toLowerCase();
   const filtrerte = medlemmer.filter((m) => {
@@ -55,16 +75,20 @@ export function MedlemsListe({
 
   return (
     <div className="flex flex-col gap-4">
-      <GruppeAdmin orgSlug={orgSlug} grupper={grupper} />
-
       <section className="rounded-2xl bg-surface p-5">
         <h2 className="text-base font-semibold">Legg til medlem</h2>
         <LeggTilMedlemForm orgSlug={orgSlug} grupper={grupper} />
       </section>
 
-      <section aria-label="Team" className="overflow-hidden rounded-2xl bg-surface">
+      <section aria-labelledby="team-heading" className="overflow-hidden rounded-2xl bg-surface">
+        <div className="flex items-center justify-between gap-3 px-5 pt-5">
+          <h2 id="team-heading" className="text-base font-semibold">
+            Team
+          </h2>
+          <GruppeAdminKnapp orgSlug={orgSlug} grupper={grupper} />
+        </div>
         {medlemmer.length > 0 && (
-          <div className="flex flex-col gap-3 px-5 pt-5">
+          <div className="flex flex-col gap-3 px-5 pt-3">
             <label htmlFor="medlem-sok" className="sr-only">
               Søk etter navn
             </label>
@@ -92,7 +116,7 @@ export function MedlemsListe({
           </div>
         )}
         {filtrerte.length === 0 ? (
-          <p className={`px-5 text-sm text-foreground/50 ${medlemmer.length > 0 ? "pt-4 pb-5" : "py-5"}`}>
+          <p className="px-5 pt-4 pb-5 text-sm text-foreground/50">
             {medlemmer.length === 0 ? "Ingen medlemmer ennå." : "Ingen medlemmer matcher søket."}
           </p>
         ) : (
@@ -104,8 +128,11 @@ export function MedlemsListe({
                 medlem={m}
                 grupper={grupper}
                 apen={apenMedlemId === m.id}
-                onApne={() => setApenMedlemId(m.id)}
-                onLukk={() => setApenMedlemId((naverende) => (naverende === m.id ? null : naverende))}
+                onApne={() => handleApne(m.id)}
+                onLukk={() => handleLukk(m.id)}
+                onDirtyChange={(dirty) => {
+                  ulagretRef.current = dirty;
+                }}
               />
             ))}
           </ul>
@@ -241,7 +268,49 @@ function LeggTilMedlemForm({ orgSlug, grupper }: { orgSlug: string; grupper: Gru
   );
 }
 
-function GruppeAdmin({ orgSlug, grupper }: { orgSlug: string; grupper: Gruppe[] }) {
+// Grupper administreres sjelden — kun ved oppsett, nesten aldri etterpå — så
+// UI-en bak en knapp+modal i stedet for en alltid synlig seksjon på medlemssiden.
+function GruppeAdminKnapp({ orgSlug, grupper }: { orgSlug: string; grupper: Gruppe[] }) {
+  return (
+    <DialogTrigger>
+      <Button
+        aria-label="Administrer grupper"
+        className="glass-30 flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
+      >
+        <IconUsers className="h-4 w-4" />
+        Grupper
+      </Button>
+      <ModalOverlay
+        className="entering:animate-in entering:fade-in exiting:animate-out exiting:fade-out fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+        isDismissable
+      >
+        <Modal className="entering:animate-in entering:slide-in-from-bottom-4 sm:entering:zoom-in-95 exiting:animate-out exiting:slide-out-to-bottom-4 sm:exiting:zoom-out-95 w-full max-w-sm rounded-t-2xl bg-surface p-6 sm:rounded-2xl">
+          <Dialog className="outline-none">
+            {({ close }) => (
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <Heading slot="title" className="text-lg font-semibold tracking-tight">
+                    Grupper
+                  </Heading>
+                  <Button
+                    onPress={close}
+                    aria-label="Lukk"
+                    className="glass-30 shrink-0 rounded-full p-1.5 text-foreground/50 transition-colors hover:bg-primary-hover/15 hover:text-foreground"
+                  >
+                    <IconClose className="h-5 w-5" />
+                  </Button>
+                </div>
+                <GruppeAdminInnhold orgSlug={orgSlug} grupper={grupper} />
+              </div>
+            )}
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
+    </DialogTrigger>
+  );
+}
+
+function GruppeAdminInnhold({ orgSlug, grupper }: { orgSlug: string; grupper: Gruppe[] }) {
   const [state, formAction] = useActionState(leggTilGruppe.bind(null, orgSlug), initialGruppeState);
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -251,11 +320,8 @@ function GruppeAdmin({ orgSlug, grupper }: { orgSlug: string; grupper: Gruppe[] 
   }, [state]);
 
   return (
-    <section aria-labelledby="grupper-heading" className="rounded-2xl bg-surface p-5">
-      <h2 id="grupper-heading" className="text-base font-semibold">
-        Grupper
-      </h2>
-      <p className="mt-1 text-sm text-foreground/60">
+    <div className="flex flex-col gap-1">
+      <p className="text-sm text-foreground/60">
         Brukes til å avgrense hvem som er invitert når du oppretter et arrangement.
       </p>
       {grupper.length > 0 && (
@@ -285,7 +351,7 @@ function GruppeAdmin({ orgSlug, grupper }: { orgSlug: string; grupper: Gruppe[] 
         </button>
       </form>
       <FeilMelding error={state.error} />
-    </section>
+    </div>
   );
 }
 
@@ -381,6 +447,7 @@ function MedlemRad({
   apen,
   onApne,
   onLukk,
+  onDirtyChange,
 }: {
   orgSlug: string;
   medlem: Medlem;
@@ -388,14 +455,23 @@ function MedlemRad({
   apen: boolean;
   onApne: () => void;
   onLukk: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   if (apen) {
-    return <RedigerMedlemForm orgSlug={orgSlug} medlem={medlem} grupper={grupper} onFerdig={onLukk} />;
+    return (
+      <RedigerMedlemForm
+        orgSlug={orgSlug}
+        medlem={medlem}
+        grupper={grupper}
+        onFerdig={onLukk}
+        onDirtyChange={onDirtyChange}
+      />
+    );
   }
 
   const medlemGrupper = grupper.filter((g) => medlem.gruppeIder.includes(g.id));
   const manglerGruppe = grupper.length > 0 && medlem.gruppeIder.length === 0;
-  const allergier = medlem.allergier.filter((a) => a.trim());
+  const allergier = medlem.allergier.map(normaliserAllergi).filter(Boolean);
 
   return (
     <li className="flex items-center transition-colors hover:bg-primary/10">
@@ -487,18 +563,49 @@ function RedigerMedlemForm({
   medlem,
   grupper,
   onFerdig,
+  onDirtyChange,
 }: {
   orgSlug: string;
   medlem: Medlem;
   grupper: Gruppe[];
   onFerdig: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const [state, formAction] = useActionState(oppdaterMedlem.bind(null, orgSlug, medlem.id), initialState);
   const id = useId();
+  const [navn, setNavn] = useState(medlem.navn);
+  const [epost, setEpost] = useState(medlem.epost ?? "");
+  const [telefon, setTelefon] = useState(medlem.telefon ?? "");
+
+  // Gruppevalg (GruppeVelger) lagres for seg selv med det samme man klikker en chip
+  // (settPersonGrupper), så det regnes ikke med i "ulagret"-sjekken her — kun
+  // navn/e-post/telefon krever et eksplisitt Lagre-trykk.
+  const dirty = navn !== medlem.navn || epost !== (medlem.epost ?? "") || telefon !== (medlem.telefon ?? "");
+
+  // Meldes til MedlemsListe (via ref, ikke setState) hver render — trygt siden en
+  // ref-mutasjon ikke selv trigger et nytt render og dermed ikke kan loope.
+  onDirtyChange(dirty);
 
   useEffect(() => {
     if (state !== initialState && !state.error) onFerdig();
   }, [state, onFerdig]);
+
+  // Fanger faktisk sidenavigasjon/lukking av fane med ulagrede endringer — dekker
+  // ikke Next.js sin client-side Link-navigasjon (ingen ekte unload skjer da), men
+  // det er en kjent begrensning ved denne typen varsel.
+  useEffect(() => {
+    if (!dirty) return;
+    function handler(e: BeforeUnloadEvent) {
+      e.preventDefault();
+    }
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
+  function handleAvbryt() {
+    if (dirty && !window.confirm(`Forkaste ulagrede endringer for ${medlem.navn}?`)) return;
+    onFerdig();
+  }
 
   return (
     <li className="px-5 py-4">
@@ -511,7 +618,9 @@ function RedigerMedlemForm({
             <input
               id={`${id}-navn`}
               name="navn"
-              defaultValue={medlem.navn}
+              autoComplete="name"
+              value={navn}
+              onChange={(e) => setNavn(e.target.value)}
               required
               autoFocus
               className={inputKlasser}
@@ -525,7 +634,9 @@ function RedigerMedlemForm({
               id={`${id}-epost`}
               name="epost"
               type="email"
-              defaultValue={medlem.epost ?? ""}
+              autoComplete="email"
+              value={epost}
+              onChange={(e) => setEpost(e.target.value)}
               className={inputKlasser}
             />
           </div>
@@ -537,22 +648,27 @@ function RedigerMedlemForm({
               id={`${id}-telefon`}
               name="telefon"
               type="tel"
-              defaultValue={medlem.telefon ?? ""}
+              autoComplete="tel"
+              value={telefon}
+              onChange={(e) => setTelefon(e.target.value)}
               className={inputKlasser}
             />
           </div>
         </div>
         <GruppeVelger orgSlug={orgSlug} medlem={medlem} grupper={grupper} />
         <FeilMelding error={state.error} />
-        <div className="flex gap-2">
-          <SubmitButton pendingText="Lagrer…">Lagre</SubmitButton>
+        {dirty && (
+          <p className="text-sm font-medium text-amber-600 dark:text-amber-400">Du har ulagrede endringer.</p>
+        )}
+        <div className="flex justify-end gap-2">
           <button
             type="button"
-            onClick={onFerdig}
+            onClick={handleAvbryt}
             className="h-12 flex-1 rounded-full bg-background px-6 text-sm font-medium outline-none transition-colors hover:bg-primary-hover/10 active:bg-primary-hover/20 focus-visible:outline-2 focus-visible:outline-primary sm:flex-none"
           >
             Avbryt
           </button>
+          <SubmitButton pendingText="Lagrer…">Lagre</SubmitButton>
         </div>
       </form>
     </li>

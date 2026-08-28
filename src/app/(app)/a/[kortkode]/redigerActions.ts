@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, svar } from "@/db/schema";
+import { arrangementer, arrangementGrupper, arrangementSvar, delarrangementer, organisasjoner, svar } from "@/db/schema";
 import { nyId } from "@/lib/id";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { tilSetningsformat } from "@/lib/tekstFormat";
@@ -131,4 +131,50 @@ export async function oppdaterArrangement(
   // redirect() kaster internt (NEXT_REDIRECT) — må stå utenfor try/catch,
   // ellers fanges den som en feil og redirecten skjer aldri.
   redirect(`/a/${kortkode}`);
+}
+
+export type SlettArrangementState = { error?: string };
+
+export async function slettArrangement(
+  arrangementId: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- påkrevd av useActionState sin (state, payload)-signatur
+  _prevState: SlettArrangementState,
+): Promise<SlettArrangementState> {
+  const eksisterendeRader = await db
+    .select({ organisasjonId: arrangementer.organisasjonId, orgSlug: organisasjoner.slug })
+    .from(arrangementer)
+    .innerJoin(organisasjoner, eq(arrangementer.organisasjonId, organisasjoner.id))
+    .where(eq(arrangementer.id, arrangementId))
+    .limit(1);
+  const eksisterende = eksisterendeRader[0];
+  if (!eksisterende) {
+    return { error: "Fant ikke arrangementet." };
+  }
+  if (!(await harOrgSesjon(eksisterende.organisasjonId))) {
+    return { error: "Ikke tilgang." };
+  }
+
+  try {
+    // Ingen ekte FK-cascade tilgjengelig (samme begrunnelse som i oppdaterArrangement
+    // over) — sletter derfor barnerader eksplisitt, barn-til-forelder-rekkefølge.
+    const deler = await db
+      .select({ id: delarrangementer.id })
+      .from(delarrangementer)
+      .where(eq(delarrangementer.arrangementId, arrangementId));
+    for (const del of deler) {
+      await db.delete(svar).where(eq(svar.delarrangementId, del.id));
+    }
+    await db.delete(delarrangementer).where(eq(delarrangementer.arrangementId, arrangementId));
+    await db.delete(arrangementSvar).where(eq(arrangementSvar.arrangementId, arrangementId));
+    await db.delete(arrangementGrupper).where(eq(arrangementGrupper.arrangementId, arrangementId));
+    await db.delete(arrangementer).where(eq(arrangementer.id, arrangementId));
+  } catch (err) {
+    console.error("slettArrangement failed", err);
+    return { error: "Klarte ikke å slette arrangementet akkurat nå. Prøv igjen om litt." };
+  }
+
+  revalidatePath(`/${eksisterende.orgSlug}`);
+
+  // redirect() kaster internt (NEXT_REDIRECT) — må stå utenfor try/catch.
+  redirect(`/${eksisterende.orgSlug}`);
 }

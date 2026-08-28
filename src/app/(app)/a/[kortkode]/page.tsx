@@ -13,6 +13,7 @@ import { RedigerModal } from "@/components/RedigerModal";
 import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
 import { PurrKnapp } from "@/components/PurrKnapp";
 import { VaerBadge } from "@/components/VaerBadge";
+import { normaliserAllergi } from "@/lib/allergi";
 import { geokodeAdresse } from "@/lib/geokoding";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
@@ -128,11 +129,11 @@ export default async function ArrangorSide({ params }: Props) {
   const allergiOversikt = new Map<string, string[]>();
   for (const g of godkjenteGjester) {
     for (const a of g.allergier) {
-      const trimmet = a.trim();
-      if (!trimmet) continue;
-      const navnListe = allergiOversikt.get(trimmet) ?? [];
+      const normalisert = normaliserAllergi(a);
+      if (!normalisert) continue;
+      const navnListe = allergiOversikt.get(normalisert) ?? [];
       navnListe.push(g.navn);
-      allergiOversikt.set(trimmet, navnListe);
+      allergiOversikt.set(normalisert, navnListe);
     }
   }
   const allergiRader = [...allergiOversikt.entries()].sort((a, b) => a[0].localeCompare(b[0], "nb"));
@@ -155,7 +156,7 @@ export default async function ArrangorSide({ params }: Props) {
 
   function gjesteRad(gjest: (typeof godkjenteGjester)[number]) {
     const kjoring = kjoringPerPerson.get(gjest.id);
-    const allergier = gjest.allergier.filter((a) => a.trim());
+    const allergier = gjest.allergier.map(normaliserAllergi).filter(Boolean);
     const status = overordnetStatusPerPerson.get(gjest.id);
     const dotClass = status === "ja" ? "bg-primary" : status === "nei" ? "bg-negativ" : "bg-foreground/30";
     const statusLabel = status ? STATUS_LABEL[status] : "Har ikke svart";
@@ -233,9 +234,12 @@ export default async function ArrangorSide({ params }: Props) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section aria-labelledby="gjeste-heading" className={cardClass}>
-            <h2 id="gjeste-heading" className="text-base font-semibold">
-              Gjesteliste ({godkjenteGjester.length})
-            </h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="gjeste-heading" className="text-base font-semibold">
+                Gjesteliste ({godkjenteGjester.length})
+              </h2>
+              {purrMottakerIds.length > 0 && <PurrKnapp kortkode={kortkode} personIds={purrMottakerIds} />}
+            </div>
             {godkjenteGjester.length === 0 ? (
               <p className="mt-3 text-sm text-foreground/50">Ingen gjester lagt til ennå.</p>
             ) : (
@@ -264,7 +268,6 @@ export default async function ArrangorSide({ params }: Props) {
                     antall: harIkkeSvart.length,
                     innhold: (
                       <div className="flex flex-col gap-3">
-                        {purrMottakerIds.length > 0 && <PurrKnapp kortkode={kortkode} personIds={purrMottakerIds} />}
                         {harIkkeSvart.length === 0 ? (
                           <p className="text-sm text-foreground/40">Ingen ennå.</p>
                         ) : (
@@ -470,8 +473,10 @@ export default async function ArrangorSide({ params }: Props) {
               <ul className="mt-3 flex flex-col gap-2">
                 {allergiRader.map(([allergi, navn]) => (
                   <li key={allergi} className="rounded-xl bg-background p-3">
-                    <p className="text-sm font-medium text-primary">{allergi}</p>
-                    <p className="mt-0.5 text-sm text-foreground/60">{navn.join(", ")}</p>
+                    <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                      {allergi}
+                    </span>
+                    <p className="mt-1.5 text-sm text-foreground/70">{navn.join(", ")}</p>
                   </li>
                 ))}
               </ul>

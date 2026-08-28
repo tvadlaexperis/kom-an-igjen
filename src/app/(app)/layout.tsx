@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <Logo innloggetSomArrangor={innloggetOrgId !== null} />
           <div className="flex items-center justify-end gap-1">
-            <OrgVarselBjelle glass />
+            {innloggetOrgId && <OrgVarselBjelle glass />}
             <NavMenu innloggetSomArrangor={innloggetOrgId !== null} glass />
           </div>
         </div>
@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mx-auto hidden w-full max-w-5xl items-center justify-between gap-4 bg-background px-4 py-2.5 md:flex">
           <Logo innloggetSomArrangor={innloggetOrgId !== null} />
           <div className="flex items-center gap-2">
-            <OrgVarselBjelle />
+            {innloggetOrgId && <OrgVarselBjelle />}
             <NavMenu innloggetSomArrangor={innloggetOrgId !== null} />
           </div>
         </div>
