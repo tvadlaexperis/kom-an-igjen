@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Koman",
-  description: "Lag og del invitasjoner til arrangementer på sekunder.",
+  description: "Lag og del invitasjoner på under to minutter.",
   appleWebApp: {
     title: "Koman",
     statusBarStyle: "black-translucent",

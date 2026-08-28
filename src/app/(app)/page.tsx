@@ -24,7 +24,7 @@ export default function Home() {
 
       <div className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-balance">
-          Lag og del invitasjonen på under to minutter
+          Lag og del invitasjoner på under to minutter
         </h1>
         <p className="text-sm text-foreground/60 text-balance">
           Ett arrangement, én lenke. Gjestene svarer per programpost, melder

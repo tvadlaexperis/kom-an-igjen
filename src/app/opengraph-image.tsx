@@ -70,7 +70,7 @@ export default async function OpengraphImage() {
             marginTop: 20,
           }}
         >
-          Lag og del invitasjoner til arrangementer på sekunder.
+          Lag og del invitasjoner på under to minutter.
         </div>
       </div>
     ),

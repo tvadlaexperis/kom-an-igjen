@@ -16,11 +16,11 @@ export function Footer() {
             an
           </span>
           <p className="text-sm text-foreground/60">
-            Lag og del invitasjoner til arrangementer på sekunder.
+            Lag og del invitasjoner på under to minutter.
           </p>
         </div>
 
-        <nav aria-label="Om Koman" className="flex flex-col gap-2">
+        <nav aria-label="Om Koman" className="flex flex-col items-center gap-2">
           <Link
             href="/om-oss"
             className="w-fit text-sm text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
@@ -29,7 +29,7 @@ export function Footer() {
           </Link>
         </nav>
 
-        <nav aria-label="Tilbakemelding" className="flex flex-col gap-2">
+        <nav aria-label="Tilbakemelding" className="flex flex-col items-end gap-2">
           <Link
             href="/tilbakemelding"
             className="w-fit text-sm text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
