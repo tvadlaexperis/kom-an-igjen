@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { lagrePresseInnhold, type PresseState } from "@/app/internal/presse/actions";
+import { lagrePresseInnhold, type PresseState } from "@/app/internal/om-oss/actions";
 import { SubmitButton } from "@/components/SubmitButton";
 
 const initialState: PresseState = {};
@@ -12,7 +12,7 @@ export function PresseEditor({ innhold }: { innhold: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <label htmlFor="tekst" className="text-sm font-medium text-foreground/80">
-        Innhold på /presse
+        Innhold på /om-oss
       </label>
       <textarea
         id="tekst"

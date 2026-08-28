@@ -196,10 +196,13 @@ export const internNyheter = sqliteTable("intern_nyheter", {
     .default(sql`(unixepoch())`),
 });
 
-// Singleton-rad (id er alltid "hoved") med hele /presse-sidens innhold som ett
-// fritekstfelt, redigerbart fra /internal/presse. src/lib/presseInnhold.ts har
-// en hardkodet fallback-tekst for tilfellet raden ikke finnes ennå eller DB
-// feiler, jf. global regel om try/catch + brukersynlig fallback for eksterne data.
+// Singleton-rad (id er alltid "hoved") med hele /om-oss-sidens innhold som ett
+// fritekstfelt, redigerbart fra /internal/om-oss. Fysisk tabellnavn "presse_innhold"
+// er bevisst uendret (opprinnelig navn før /presse og /om-oss ble slått sammen) for
+// å slippe en rename-migrasjon på en tabell som allerede har live redigert innhold.
+// src/lib/presseInnhold.ts har en hardkodet fallback-tekst for tilfellet raden ikke
+// finnes ennå eller DB feiler, jf. global regel om try/catch + brukersynlig fallback
+// for eksterne data.
 export const presseInnhold = sqliteTable("presse_innhold", {
   id: text("id").primaryKey(),
   tekst: text("tekst").notNull(),

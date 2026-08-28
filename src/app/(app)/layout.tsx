@@ -31,14 +31,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
 
-        {/* Desktop: logo helt til venstre, varselbjelle + hamburger gruppert til høyre.
-            max-w-5xl matcher innholdsbredden på app-sidene (org-oversikt, arrangørside, medlemmer,
-            forslag-oversikt, opprett) slik at hamburger/logo/bjelle alignes med kortene under. */}
-        <div className="mx-auto hidden w-full max-w-5xl items-center justify-between gap-4 bg-background px-4 py-2.5 md:flex">
-          <Logo innloggetSomArrangor={innloggetOrgId !== null} />
-          <div className="flex items-center gap-2">
-            {innloggetOrgId && <OrgVarselBjelle />}
-            <NavMenu innloggetSomArrangor={innloggetOrgId !== null} />
+        {/* Desktop: bg-primary på en full-bredde ytre rad (samme mønster som StatusBanner
+            under — ingen max-w på selve fargeflaten) slik at fargen går helt til kanten på
+            brede skjermer, ikke bare innenfor den sentrerte max-w-5xl-kolonnen. Logo/bjelle/
+            hamburger holdes på nøyaktig samme posisjon som før via den indre mx-auto max-w-5xl-
+            raden. invers kun her (desktop) — mobil beholder det grå glass-headeret uendret,
+            jf. brukerønske 2026-08-28 om å ikke røre mobil. */}
+        <div className="hidden bg-primary md:block">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-2.5">
+            <Logo innloggetSomArrangor={innloggetOrgId !== null} invers />
+            <div className="flex items-center gap-2">
+              {innloggetOrgId && <OrgVarselBjelle invers />}
+              <NavMenu innloggetSomArrangor={innloggetOrgId !== null} invers />
+            </div>
           </div>
         </div>
         <StatusBanner />

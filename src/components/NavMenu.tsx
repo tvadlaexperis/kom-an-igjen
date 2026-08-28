@@ -26,9 +26,11 @@ const arrangorLenker = [
 export function NavMenu({
   innloggetSomArrangor = false,
   glass = false,
+  invers = false,
 }: {
   innloggetSomArrangor?: boolean;
   glass?: boolean;
+  invers?: boolean;
 }) {
   // Innlogget arrangør vil se innkomne forslag (oversikt/tavle), ikke skjemaet
   // for å melde inn et nytt forslag — gjester (uinnlogget) får skjemaet.
@@ -68,7 +70,11 @@ export function NavMenu({
         aria-expanded={apen}
         aria-controls="hovednavigasjon"
         aria-label={apen ? "Lukk meny" : "Åpne meny"}
-        className={`flex items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary ${glass ? "glass-30 h-12 w-12" : "h-11 w-11"}`}
+        className={`flex items-center justify-center rounded-full outline-none transition-colors focus-visible:outline-2 ${
+          invers
+            ? "text-primary-foreground hover:bg-primary-foreground/15 active:bg-primary-foreground/25 focus-visible:outline-primary-foreground"
+            : "text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-primary"
+        } ${glass ? "glass-30 h-12 w-12" : "h-11 w-11"}`}
       >
         {apen ? (
           <IconClose className={glass ? "h-6 w-6" : "h-5 w-5"} />

@@ -13,30 +13,42 @@ const FANER = [
   { href: "/internal/logger", navn: "Logger" },
   { href: "/internal/organisasjoner", navn: "Organisasjoner" },
   { href: "/internal/forbedringsforslag", navn: "Forbedringsforslag" },
-  { href: "/internal/presse", navn: "Presse" },
+  { href: "/internal/om-oss", navn: "Om oss" },
   { href: "/", navn: "Tilbake til Koman" },
 ] as const;
 
-function InternalWordmerke() {
+function InternalWordmerke({ invers = false }: { invers?: boolean }) {
   return (
     <Link
       href="/internal"
-      className="flex items-baseline gap-1.5 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-primary"
+      className={`flex items-baseline gap-1.5 rounded-md outline-none focus-visible:outline-2 ${invers ? "focus-visible:outline-primary-foreground" : "focus-visible:outline-primary"}`}
     >
-      <span className="font-wordmark inline-flex items-baseline text-xl font-bold tracking-tight text-primary">
+      <span
+        className={`font-wordmark inline-flex items-baseline text-xl font-bold tracking-tight ${invers ? "text-primary-foreground" : "text-primary"}`}
+      >
         Kom
         <span
           aria-hidden="true"
-          className="mx-[0.05em] inline-block h-[0.4em] w-[0.12em] translate-x-[0.11em] translate-y-[-0.44em] rotate-45 rounded-full bg-primary"
+          className={`mx-[0.05em] inline-block h-[0.4em] w-[0.12em] translate-x-[0.11em] translate-y-[-0.44em] rotate-45 rounded-full ${invers ? "bg-primary-foreground" : "bg-primary"}`}
         />
         an
       </span>
-      <span className="text-sm font-medium text-foreground/50">Internal</span>
+      <span className={`text-sm font-medium ${invers ? "text-primary-foreground/70" : "text-foreground/50"}`}>
+        Internal
+      </span>
     </Link>
   );
 }
 
-function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: number; plassering: "left" | "right" }) {
+function InternalMeny({
+  antallApneForslag,
+  plassering,
+  invers = false,
+}: {
+  antallApneForslag: number;
+  plassering: "left" | "right";
+  invers?: boolean;
+}) {
   const pathname = usePathname();
   const [apen, setApen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -73,7 +85,11 @@ function InternalMeny({ antallApneForslag, plassering }: { antallApneForslag: nu
         aria-expanded={apen}
         aria-controls="internal-navigasjon"
         aria-label={apen ? "Lukk meny" : "Åpne meny"}
-        className="glass-30 flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
+        className={`flex h-11 w-11 items-center justify-center rounded-full outline-none transition-colors focus-visible:outline-2 ${
+          invers
+            ? "text-primary-foreground hover:bg-primary-foreground/15 active:bg-primary-foreground/25 focus-visible:outline-primary-foreground"
+            : "glass-30 text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-primary"
+        }`}
       >
         {apen ? <IconClose /> : <IconMenu />}
       </button>
@@ -136,10 +152,14 @@ export function InternalHeader({ antallApneForslag = 0 }: { antallApneForslag?: 
         <div />
       </div>
 
-      {/* Desktop: logo venstre, hamburger høyre */}
-      <div className="mx-auto hidden w-full max-w-6xl items-center justify-between gap-4 px-6 py-2.5 md:flex">
-        <InternalWordmerke />
-        <InternalMeny antallApneForslag={antallApneForslag} plassering="right" />
+      {/* Desktop: logo venstre, hamburger høyre. bg-primary på en full-bredde ytre rad
+          (samme mønster som (app)/layout.tsx sin desktop-header) slik at fargen går helt
+          til kanten på brede skjermer — mobil uendret. */}
+      <div className="hidden bg-primary md:block">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-2.5">
+          <InternalWordmerke invers />
+          <InternalMeny antallApneForslag={antallApneForslag} plassering="right" invers />
+        </div>
       </div>
     </header>
   );

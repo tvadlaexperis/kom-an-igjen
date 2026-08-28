@@ -22,7 +22,7 @@ export async function lagrePresseInnhold(
     .values({ id: PRESSE_ID, tekst, oppdatert: new Date() })
     .onConflictDoUpdate({ target: presseInnhold.id, set: { tekst, oppdatert: new Date() } });
 
-  revalidatePath("/presse");
-  revalidatePath("/internal/presse");
-  return { melding: "Presseinnhold lagret." };
+  revalidatePath("/om-oss");
+  revalidatePath("/internal/om-oss");
+  return { melding: "Innhold lagret." };
 }
