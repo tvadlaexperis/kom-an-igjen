@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: Props) {
   const arrangement = await hentArrangement(kortkode);
   if (!arrangement) return { title: "Koman" };
   return {
-    title: `${arrangement.tittel} · Koman`,
+    title: arrangement.tittel,
     description: `Du er invitert til ${arrangement.tittel}. Svar på invitasjonen her.`,
     openGraph: {
       title: arrangement.tittel,
