@@ -98,12 +98,13 @@ export async function oppdaterArrangement(
       stedLng: parseKoordinat(delarrangementStedLng[i] ?? ""),
       matservering: formData.get(`delarrangementMatservering-${i}`) === "on",
       matType: String(formData.get(`delarrangementMatType-${i}`) ?? "").trim() || null,
+      domIndex: i,
     }))
     .filter((rad) => rad.navn);
 
   const tidsfeil = validerArrangementTider(tidspunkt, sluttTidspunkt, innsendteRader);
   if (tidsfeil) {
-    return { error: tidsfeil };
+    return { error: tidsfeil.melding };
   }
 
   try {

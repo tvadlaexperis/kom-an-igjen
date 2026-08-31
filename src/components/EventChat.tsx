@@ -9,7 +9,7 @@ import {
 import { IconSend } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 
-const BOT_NAVN = "Evy";
+const BOT_NAVN = "Gjertrud";
 const GREETING = `Hei, jeg heter ${BOT_NAVN}. Fortell meg om arrangementet, så fyller jeg inn skjemaet for deg.`;
 
 export function EventChat({

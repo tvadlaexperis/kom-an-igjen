@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
 import { IconCalendar, IconCheck, IconChevronLeft, IconMapPin, IconPencil } from "@/components/icons";
 import { Loader } from "@/components/Loader";
@@ -97,6 +97,8 @@ export function RsvpSkjema({
 
   const redusertBevegelse = useReducedMotion();
   const formId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const pendingAllergiSubmitRef = useRef(false);
   const overskriftRef = useRef<HTMLHeadingElement>(null);
 
   // Når personen allerede er kjent (forhåndsvalgt via lenke) hopper vi over
@@ -225,6 +227,24 @@ export function RsvpSkjema({
     setAllergiListe((liste) => liste.filter((a) => a !== verdi));
   }
 
+  // Sender inn skjemaet på nytt så snart en allergi commitet av handleSubmit under
+  // (fordi feltet ikke var tomt ved "Send svar") har rukket å bli med i allergiListe
+  // sitt render — de skjulte inputene for allergiListe finnes først i DOM-en da.
+  useEffect(() => {
+    if (pendingAllergiSubmitRef.current) {
+      pendingAllergiSubmitRef.current = false;
+      formRef.current?.requestSubmit();
+    }
+  }, [allergiListe]);
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    if (allergiFelt.trim()) {
+      e.preventDefault();
+      pendingAllergiSubmitRef.current = true;
+      leggTilAllergi();
+    }
+  }
+
   const sokTrimmet = sokTekst.trim();
   const visForslag = sokTrimmet.length >= 2;
   const filtrertePersoner = visForslag
@@ -289,7 +309,7 @@ export function RsvpSkjema({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className={`${cardClass} relative overflow-hidden`}>
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">

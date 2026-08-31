@@ -10,9 +10,9 @@ import { nyId, nyKortkode } from "@/lib/id";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { sendInvitasjonTilPerson } from "@/lib/invitasjonsEpost";
 import { loggHendelse } from "@/lib/helsesjekk";
-import { tilSetningsformat } from "@/lib/tekstFormat";
+import { tilSetningsformat, tilSetningsformatListe } from "@/lib/tekstFormat";
 
-export type OpprettArrangementState = { error?: string };
+export type OpprettArrangementState = { error?: string; felt?: string };
 
 function parseDato(raw: string): Date | null {
   if (!raw) return null;
@@ -39,20 +39,26 @@ export async function opprettArrangement(
   const stedLat = parseKoordinat(String(formData.get("stedLat") ?? ""));
   const stedLng = parseKoordinat(String(formData.get("stedLng") ?? ""));
   const infotekst = tilSetningsformat(String(formData.get("infotekst") ?? "").trim()) || null;
-  const allergenerListe = String(formData.get("allergener") ?? "")
+  const allergenerListe = tilSetningsformatListe(String(formData.get("allergener") ?? ""))
     .split(",")
     .map((a) => a.trim())
     .filter(Boolean);
   const allergener = allergenerListe.length > 0 ? allergenerListe : null;
   const sporOmKjoring = formData.get("sporOmKjoring") === "on";
 
-  if (!tittel || !tidspunktRaw || !stedNavn) {
-    return { error: "Fyll ut tittel, tidspunkt og sted." };
+  if (!tittel) {
+    return { error: "Fyll ut tittel.", felt: "tittel" };
+  }
+  if (!tidspunktRaw) {
+    return { error: "Fyll ut tidspunkt.", felt: "tidspunkt" };
+  }
+  if (!stedNavn) {
+    return { error: "Fyll ut sted.", felt: "sted" };
   }
 
   const tidspunkt = parseDato(tidspunktRaw);
   if (!tidspunkt) {
-    return { error: "Ugyldig tidspunkt." };
+    return { error: "Ugyldig tidspunkt.", felt: "tidspunkt" };
   }
   const sluttTidspunkt = parseDato(String(formData.get("sluttTidspunkt") ?? ""));
 
@@ -81,6 +87,7 @@ export async function opprettArrangement(
       stedLng: parseKoordinat(delarrangementStedLng[i]),
       matservering: formData.get(`delarrangementMatservering-${i}`) === "on",
       matType: String(formData.get(`delarrangementMatType-${i}`) ?? "").trim() || null,
+      domIndex: i,
     }))
     .filter((rad) => rad.navn);
 
@@ -88,7 +95,10 @@ export async function opprettArrangement(
   // arrangement-raden bli opprettet (uten programposter) selv om vi returnerer en feil.
   const tidsfeil = validerArrangementTider(tidspunkt, sluttTidspunkt, delarrangementRader);
   if (tidsfeil) {
-    return { error: tidsfeil };
+    return {
+      error: tidsfeil.melding,
+      felt: tidsfeil.delIndex !== undefined ? `del-${tidsfeil.delIndex}-tidspunkt` : "sluttTidspunkt",
+    };
   }
 
   const arrangementId = nyId();

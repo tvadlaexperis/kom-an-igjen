@@ -10,27 +10,33 @@ describe("validerArrangementTider", () => {
   });
 
   it("godtar et arrangement uten sluttidspunkt", () => {
-    const del = { navn: "Middag", tidspunkt: new Date("2026-12-01T00:00:00Z"), sluttTidspunkt: null };
+    const del = { navn: "Middag", tidspunkt: new Date("2026-12-01T00:00:00Z"), sluttTidspunkt: null, domIndex: 0 };
     expect(validerArrangementTider(start, null, [del])).toBeNull();
   });
 
   it("avviser sluttidspunkt før starttidspunkt", () => {
     const ugyldigSlutt = new Date("2026-08-01T10:00:00Z");
-    expect(validerArrangementTider(start, ugyldigSlutt, [])).toMatch(/etter starttidspunktet/);
+    const feil = validerArrangementTider(start, ugyldigSlutt, []);
+    expect(feil?.melding).toMatch(/etter starttidspunktet/);
+    expect(feil?.delIndex).toBeUndefined();
   });
 
   it("avviser sluttidspunkt lik starttidspunkt", () => {
-    expect(validerArrangementTider(start, start, [])).toMatch(/etter starttidspunktet/);
+    expect(validerArrangementTider(start, start, [])?.melding).toMatch(/etter starttidspunktet/);
   });
 
   it("avviser en programpost som starter før arrangementet", () => {
-    const del = { navn: "Innsjekk", tidspunkt: new Date("2026-09-01T17:00:00Z"), sluttTidspunkt: null };
-    expect(validerArrangementTider(start, slutt, [del])).toMatch(/Innsjekk.*innenfor arrangementets tidsrom/);
+    const del = { navn: "Innsjekk", tidspunkt: new Date("2026-09-01T17:00:00Z"), sluttTidspunkt: null, domIndex: 2 };
+    const feil = validerArrangementTider(start, slutt, [del]);
+    expect(feil?.melding).toMatch(/Innsjekk.*innenfor arrangementets tidsrom/);
+    expect(feil?.delIndex).toBe(2);
   });
 
   it("avviser en programpost som starter etter arrangementets slutt", () => {
-    const del = { navn: "Nachspiel", tidspunkt: new Date("2026-09-01T23:00:00Z"), sluttTidspunkt: null };
-    expect(validerArrangementTider(start, slutt, [del])).toMatch(/Nachspiel.*innenfor arrangementets tidsrom/);
+    const del = { navn: "Nachspiel", tidspunkt: new Date("2026-09-01T23:00:00Z"), sluttTidspunkt: null, domIndex: 1 };
+    const feil = validerArrangementTider(start, slutt, [del]);
+    expect(feil?.melding).toMatch(/Nachspiel.*innenfor arrangementets tidsrom/);
+    expect(feil?.delIndex).toBe(1);
   });
 
   it("avviser en programpost hvis eget sluttidspunkt er før dens egen start", () => {
@@ -38,8 +44,11 @@ describe("validerArrangementTider", () => {
       navn: "Minigolf",
       tidspunkt: new Date("2026-09-01T19:00:00Z"),
       sluttTidspunkt: new Date("2026-09-01T18:30:00Z"),
+      domIndex: 0,
     };
-    expect(validerArrangementTider(start, slutt, [del])).toMatch(/Minigolf.*etter starttidspunktet/);
+    const feil = validerArrangementTider(start, slutt, [del]);
+    expect(feil?.melding).toMatch(/Minigolf.*etter starttidspunktet/);
+    expect(feil?.delIndex).toBe(0);
   });
 
   it("avviser en programpost som slutter etter arrangementets slutt", () => {
@@ -47,8 +56,11 @@ describe("validerArrangementTider", () => {
       navn: "Fest",
       tidspunkt: new Date("2026-09-01T20:00:00Z"),
       sluttTidspunkt: new Date("2026-09-01T23:30:00Z"),
+      domIndex: 3,
     };
-    expect(validerArrangementTider(start, slutt, [del])).toMatch(/Fest.*innenfor arrangementets tidsrom/);
+    const feil = validerArrangementTider(start, slutt, [del]);
+    expect(feil?.melding).toMatch(/Fest.*innenfor arrangementets tidsrom/);
+    expect(feil?.delIndex).toBe(3);
   });
 
   it("godtar en programpost som ligger nøyaktig innenfor tidsrommet", () => {
@@ -56,6 +68,7 @@ describe("validerArrangementTider", () => {
       navn: "Middag",
       tidspunkt: start,
       sluttTidspunkt: slutt,
+      domIndex: 0,
     };
     expect(validerArrangementTider(start, slutt, [del])).toBeNull();
   });

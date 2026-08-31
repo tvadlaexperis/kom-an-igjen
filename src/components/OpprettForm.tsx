@@ -6,7 +6,7 @@ import {
   today,
   type CalendarDateTime,
 } from "@internationalized/date";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 import {
   opprettArrangement,
   type OpprettArrangementState,
@@ -17,7 +17,8 @@ import { IconAlertTriangle, IconChevronDown } from "@/components/icons";
 import { InfoTooltip } from "@/components/InfoTooltip";
 import { StedAutocomplete } from "@/components/StedAutocomplete";
 import { SubmitButton } from "@/components/SubmitButton";
-import { tilSetningsformat } from "@/lib/tekstFormat";
+import { tilSetningsformat, tilSetningsformatListe } from "@/lib/tekstFormat";
+import { validerOpprettFormData, type OpprettFeil } from "@/lib/opprettSkjemaValidering";
 
 function tilNorskListe(deler: string[]): string {
   if (deler.length <= 1) return deler.join("");
@@ -29,6 +30,30 @@ function normaliserOnBlur(
 ) {
   const normalisert = tilSetningsformat(e.target.value);
   if (normalisert !== e.target.value) e.target.value = normalisert;
+}
+
+function normaliserListeOnBlur(e: React.FocusEvent<HTMLInputElement>) {
+  const normalisert = tilSetningsformatListe(e.target.value);
+  if (normalisert !== e.target.value) e.target.value = normalisert;
+}
+
+// Scroller og fokuserer det feltet en valideringsfeil peker på — samme funksjon
+// brukes både for umiddelbar klientvalidering og for feil som kommer tilbake
+// fra selve serverhandlingen (f.eks. hvis JS er av under selve innsendingen).
+function fokuserFelt(felt: string) {
+  const wrapper = document.querySelector(`[data-field="${felt}"]`);
+  if (!wrapper) return;
+  wrapper.scrollIntoView({ behavior: "smooth", block: "center" });
+  wrapper.querySelector<HTMLElement>("input, button, [tabindex]")?.focus();
+}
+
+function feltRingClass(visningsFeil: OpprettFeil | null, felt: string): string {
+  return visningsFeil?.felt === felt ? "ring-2 ring-red-500/70 rounded-xl" : "";
+}
+
+function FeltFeil({ visningsFeil, felt }: { visningsFeil: OpprettFeil | null; felt: string }) {
+  if (visningsFeil?.felt !== felt) return null;
+  return <p className="text-sm font-medium text-red-600 dark:text-red-400">{visningsFeil.melding}</p>;
 }
 
 const inputClass =
@@ -49,6 +74,7 @@ function ProgramPostRad({
   defaultValues,
   minValue,
   maxValue,
+  visningsFeil,
 }: {
   formId: string;
   index: number;
@@ -56,7 +82,9 @@ function ProgramPostRad({
   defaultValues?: ProgramUtkast;
   minValue?: CalendarDateTime | null;
   maxValue?: CalendarDateTime | null;
+  visningsFeil: OpprettFeil | null;
 }) {
+  const feltNokkel = `del-${index}-tidspunkt`;
   const [matservering, setMatservering] = useState(
     defaultValues?.matservering ?? false,
   );
@@ -108,16 +136,19 @@ function ProgramPostRad({
         </div>
 
         <div className="flex flex-col gap-3">
-          <DateTimeField
-            name="delarrangementTidspunkt"
-            label="Starter"
-            required
-            bg="bg-surface"
-            value={start}
-            onChange={handleStartChange}
-            minValue={minValue ?? undefined}
-            maxValue={maxValue ?? undefined}
-          />
+          <div data-field={feltNokkel} className={feltRingClass(visningsFeil, feltNokkel)}>
+            <DateTimeField
+              name="delarrangementTidspunkt"
+              label="Starter"
+              required
+              bg="bg-surface"
+              value={start}
+              onChange={handleStartChange}
+              minValue={minValue ?? undefined}
+              maxValue={maxValue ?? undefined}
+            />
+            <FeltFeil visningsFeil={visningsFeil} felt={feltNokkel} />
+          </div>
           <DateTimeField
             name="delarrangementSluttTidspunkt"
             label="Slutter (valgfritt)"
@@ -166,6 +197,7 @@ function ProgramPostRad({
               name={`delarrangementMatType-${index}`}
               type="text"
               defaultValue={defaultValues?.matType}
+              onBlur={normaliserOnBlur}
               placeholder="Type mat (valgfritt), f.eks. Pizza"
               className={`${inputClass} bg-surface`}
             />
@@ -195,6 +227,31 @@ export function OpprettForm({
     opprettArrangement.bind(null, organisasjonId),
     initialState,
   );
+  // Klientfeil (fra umiddelbar validering før innsending) og serverfeil (fra selve
+  // serverhandlingens returverdi, dekker JS-av-tilfellet) — klientfeilen nullstilles
+  // i onSubmit så snart et forsøk faktisk sendes til serveren, så serverFeil tar
+  // automatisk over visningen uten at vi trenger å speile state inn i en egen effect.
+  const [clientFeil, setClientFeil] = useState<OpprettFeil | null>(null);
+  const serverFeil: OpprettFeil | null = state.error ? { felt: state.felt ?? "", melding: state.error } : null;
+  const visningsFeil = clientFeil ?? serverFeil;
+
+  // Ren DOM-fokusering som reaksjon på en ny serverfeil — ingen setState her,
+  // kun å flytte brukerens fokus, jf. effect-reglenes "synk mot eksternt system".
+  useEffect(() => {
+    if (state.error && state.felt) fokuserFelt(state.felt);
+  }, [state]);
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    const feil = validerOpprettFormData(new FormData(e.currentTarget));
+    if (feil) {
+      e.preventDefault();
+      setClientFeil(feil);
+      fokuserFelt(feil.felt);
+      return;
+    }
+    setClientFeil(null);
+  }
+
   const [valgteGrupper, setValgteGrupper] = useState<Set<string>>(
     () => new Set((grupper ?? []).filter((g) => /konsulent|administrasjon/i.test(g.navn)).map((g) => g.id)),
   );
@@ -261,12 +318,13 @@ export function OpprettForm({
   return (
     <form
       action={formAction}
+      onSubmit={onSubmit}
       className={`flex flex-col gap-6 ${className ?? ""}`}
     >
       {forslagId && <input type="hidden" name="forslagId" value={forslagId} />}
       <div className={cardClass}>
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div data-field="tittel" className={`flex flex-col gap-1.5 ${feltRingClass(visningsFeil, "tittel")}`}>
             <label htmlFor={`${formId}-tittel`} className={labelClass}>
               Tittel
             </label>
@@ -280,27 +338,34 @@ export function OpprettForm({
               placeholder="F.eks. Innedag + minigolf"
               className={inputClass}
             />
+            <FeltFeil visningsFeil={visningsFeil} felt="tittel" />
           </div>
 
           <div className="flex flex-col gap-4">
-            <DateTimeField
-              name="tidspunkt"
-              label="Starter"
-              required
-              value={start}
-              onChange={handleStartChange}
-              minValue={today(getLocalTimeZone())}
-            />
-            <DateTimeField
-              name="sluttTidspunkt"
-              label="Slutter (valgfritt)"
-              value={slutt}
-              onChange={setSlutt}
-              minValue={start ?? today(getLocalTimeZone())}
-            />
+            <div data-field="tidspunkt" className={feltRingClass(visningsFeil, "tidspunkt")}>
+              <DateTimeField
+                name="tidspunkt"
+                label="Starter"
+                required
+                value={start}
+                onChange={handleStartChange}
+                minValue={today(getLocalTimeZone())}
+              />
+              <FeltFeil visningsFeil={visningsFeil} felt="tidspunkt" />
+            </div>
+            <div data-field="sluttTidspunkt" className={feltRingClass(visningsFeil, "sluttTidspunkt")}>
+              <DateTimeField
+                name="sluttTidspunkt"
+                label="Slutter (valgfritt)"
+                value={slutt}
+                onChange={setSlutt}
+                minValue={start ?? today(getLocalTimeZone())}
+              />
+              <FeltFeil visningsFeil={visningsFeil} felt="sluttTidspunkt" />
+            </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div data-field="sted" className={`flex flex-col gap-1.5 ${feltRingClass(visningsFeil, "sted")}`}>
             <label htmlFor={`${formId}-sted`} className={labelClass}>
               Sted
             </label>
@@ -314,6 +379,7 @@ export function OpprettForm({
               placeholder="Adresse eller stedsnavn"
               className={inputClass}
             />
+            <FeltFeil visningsFeil={visningsFeil} felt="sted" />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -340,6 +406,7 @@ export function OpprettForm({
               name="allergener"
               type="text"
               defaultValue={defaultVerdier?.allergener?.join(", ")}
+              onBlur={normaliserListeOnBlur}
               placeholder="Kommaseparert, f.eks. Skalldyr, Peanøtter"
               className={inputClass}
             />
@@ -389,6 +456,7 @@ export function OpprettForm({
                 defaultValues={defaultVerdier?.program?.[i]}
                 minValue={start ?? toCalendarDateTime(today(getLocalTimeZone()))}
                 maxValue={slutt}
+                visningsFeil={visningsFeil}
               />
             ))}
           </ul>
@@ -419,28 +487,32 @@ export function OpprettForm({
             sitte på med felles taxi?&quot;
           </p>
         ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {sporsmalRader.map((rad, i) => (
-              <li key={rad.key} className="flex items-center gap-2">
-                <input
-                  name="sporsmalTekst"
-                  type="text"
-                  defaultValue={rad.tekst}
-                  placeholder="F.eks. Vil du sitte på med felles taxi?"
-                  className={`${inputClass} flex-1`}
-                />
-                <button
-                  type="button"
-                  onClick={() => fjernSporsmal(rad.key)}
-                  aria-label={`Fjern spørsmål ${i + 1}`}
-                  title="Fjern spørsmål"
-                  className="shrink-0 rounded-md text-sm font-medium text-foreground/40 transition-colors active:text-foreground/70"
-                >
-                  Fjern
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="mt-4 flex flex-col gap-3">
+              {sporsmalRader.map((rad, i) => (
+                <li key={rad.key} className="flex items-center gap-2">
+                  <input
+                    name="sporsmalTekst"
+                    type="text"
+                    defaultValue={rad.tekst}
+                    onBlur={normaliserOnBlur}
+                    placeholder="F.eks. Vil du sitte på med felles taxi?"
+                    className={`${inputClass} flex-1`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fjernSporsmal(rad.key)}
+                    aria-label={`Fjern spørsmål ${i + 1}`}
+                    title="Fjern spørsmål"
+                    className="shrink-0 rounded-md text-sm font-medium text-foreground/40 transition-colors active:text-foreground/70"
+                  >
+                    Fjern
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-foreground/50">Lagres når du oppretter arrangementet.</p>
+          </>
         )}
       </div>
 
@@ -473,13 +545,19 @@ export function OpprettForm({
           <ul className="mt-3 flex flex-wrap gap-2">
             {grupper.map((g) => (
               <li key={g.id}>
-                <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70 has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground">
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70 has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:outline-offset-2">
                   <input
                     type="checkbox"
                     name="gruppeId"
                     value={g.id}
                     checked={valgteGrupper.has(g.id)}
                     onChange={() => toggleGruppe(g.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        toggleGruppe(g.id);
+                      }
+                    }}
                     className="sr-only"
                   />
                   {g.navn}

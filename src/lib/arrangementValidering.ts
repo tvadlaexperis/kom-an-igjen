@@ -1,4 +1,10 @@
-export type ProgramPostTid = { navn: string; tidspunkt: Date; sluttTidspunkt: Date | null };
+// domIndex = posisjonen i det ufiltrerte skjema-arrayet (før ".filter((rad) => rad.navn)"
+// i actions.ts/redigerActions.ts), altså samme indeks som ProgramPostRad sine
+// `${formId}-del-${index}-navn`-id-er allerede bruker — nødvendig for at delIndex under
+// skal kunne peke tilbake til riktig DOM-rad selv når en tom rad er filtrert bort.
+export type ProgramPostTid = { navn: string; tidspunkt: Date; sluttTidspunkt: Date | null; domIndex: number };
+
+export type ArrangementTidsfeil = { melding: string; delIndex?: number };
 
 // Delt av opprett- og redigerActions — sluttidspunkt må komme etter start, og hver
 // programpost må ligge innenfor hovedarrangementets tidsrom (ikke bare et hint i
@@ -8,21 +14,30 @@ export function validerArrangementTider(
   tidspunkt: Date,
   sluttTidspunkt: Date | null,
   deler: ProgramPostTid[],
-): string | null {
+): ArrangementTidsfeil | null {
   if (sluttTidspunkt && sluttTidspunkt <= tidspunkt) {
-    return "Sluttidspunktet må være etter starttidspunktet.";
+    return { melding: "Sluttidspunktet må være etter starttidspunktet." };
   }
 
   for (const del of deler) {
     if (del.tidspunkt < tidspunkt || (sluttTidspunkt && del.tidspunkt > sluttTidspunkt)) {
-      return `Programposten «${del.navn}» må ligge innenfor arrangementets tidsrom.`;
+      return {
+        melding: `Programposten «${del.navn}» må ligge innenfor arrangementets tidsrom.`,
+        delIndex: del.domIndex,
+      };
     }
     if (del.sluttTidspunkt) {
       if (del.sluttTidspunkt <= del.tidspunkt) {
-        return `Programposten «${del.navn}» sitt sluttidspunkt må være etter starttidspunktet.`;
+        return {
+          melding: `Programposten «${del.navn}» sitt sluttidspunkt må være etter starttidspunktet.`,
+          delIndex: del.domIndex,
+        };
       }
       if (sluttTidspunkt && del.sluttTidspunkt > sluttTidspunkt) {
-        return `Programposten «${del.navn}» må ligge innenfor arrangementets tidsrom.`;
+        return {
+          melding: `Programposten «${del.navn}» må ligge innenfor arrangementets tidsrom.`,
+          delIndex: del.domIndex,
+        };
       }
     }
   }

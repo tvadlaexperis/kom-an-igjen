@@ -5,7 +5,7 @@ import { sendSupportChatMelding, type ChatMelding } from "@/components/supportCh
 import { IconChat, IconClose, IconSend } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 
-const BOT_NAVN = "Evy";
+const BOT_NAVN = "Konrad";
 const HILSEN = `Hei, jeg heter ${BOT_NAVN}. Jeg er her hvis du trenger hjelp til Koman.`;
 
 export function SupportChat({ personToken }: { personToken?: string }) {

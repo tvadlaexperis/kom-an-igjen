@@ -122,7 +122,6 @@ export default async function ArrangorSide({ params }: Props) {
   const sporsmal = [...sporsmalRader].sort((a, b) => a.rekkefolge - b.rekkefolge);
   const alleSporsmalSvar = alleSporsmalSvarRader.filter((s) => invitertIds.has(s.personId));
   const navnPerPersonId = new Map(gjester.map((g) => [g.id, g.navn]));
-  const sporsmalTekstPerId = new Map(sporsmal.map((sp) => [sp.id, sp.tekst]));
 
   const overordnetStatusPerPerson = new Map(alleOverordnetSvar.map((s) => [s.personId, s.status]));
   const gjesteGrupper = [
@@ -192,13 +191,6 @@ export default async function ArrangorSide({ params }: Props) {
     const status = overordnetStatusPerPerson.get(gjest.id);
     const dotClass = status === "ja" ? "bg-primary" : status === "nei" ? "bg-negativ" : "bg-foreground/30";
     const statusLabel = status ? STATUS_LABEL[status] : "Har ikke svart";
-    // Kun ja-svar vises som badge her — speiler kjøring-badgene under, som
-    // også kun vises for de "positive"/relevante svarene (trenger skyss,
-    // kjører), ikke for det nøytrale "kjører ikke".
-    const jaSporsmal = alleSporsmalSvar
-      .filter((s) => s.personId === gjest.id && s.svar)
-      .map((s) => sporsmalTekstPerId.get(s.sporsmalId))
-      .filter((tekst): tekst is string => Boolean(tekst));
     return (
       <li key={gjest.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-background px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -212,14 +204,6 @@ export default async function ArrangorSide({ params }: Props) {
               className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
             >
               {a}
-            </span>
-          ))}
-          {jaSporsmal.map((tekst) => (
-            <span
-              key={tekst}
-              className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-            >
-              {tekst}
             </span>
           ))}
         </div>
@@ -403,28 +387,20 @@ export default async function ArrangorSide({ params }: Props) {
             )}
           </section>
 
-          {sporsmal.length > 0 && (
-            <section aria-labelledby="sporsmal-heading" className={cardClass}>
-              <h2 id="sporsmal-heading" className="text-base font-semibold">
-                Generelle spørsmål
+          {allergiRader.length > 0 && (
+            <section aria-labelledby="allergi-heading" className={cardClass}>
+              <h2 id="allergi-heading" className="text-base font-semibold">
+                Allergioversikt
               </h2>
               <ul className="mt-3 flex flex-col gap-2">
-                {sporsmal.map((sp) => {
-                  const jaNavn = alleSporsmalSvar
-                    .filter((s) => s.sporsmalId === sp.id && s.svar)
-                    .map((s) => navnPerPersonId.get(s.personId))
-                    .filter((n): n is string => Boolean(n));
-                  return (
-                    <li key={sp.id} className="rounded-xl bg-background p-3">
-                      <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                        {sp.tekst}
-                      </span>
-                      <p className="mt-1.5 text-sm text-foreground/70">
-                        {jaNavn.length > 0 ? jaNavn.join(", ") : "Ingen har svart ja ennå"}
-                      </p>
-                    </li>
-                  );
-                })}
+                {allergiRader.map(([allergi, navn]) => (
+                  <li key={allergi} className="rounded-xl bg-background p-3">
+                    <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                      {allergi}
+                    </span>
+                    <p className="mt-1.5 text-sm text-foreground/70">{navn.join(", ")}</p>
+                  </li>
+                ))}
               </ul>
             </section>
           )}
@@ -548,21 +524,67 @@ export default async function ArrangorSide({ params }: Props) {
             </section>
           )}
 
-          {allergiRader.length > 0 && (
-            <section aria-labelledby="allergi-heading" className={cardClass}>
-              <h2 id="allergi-heading" className="text-base font-semibold">
-                Allergioversikt
-              </h2>
-              <ul className="mt-3 flex flex-col gap-2">
-                {allergiRader.map(([allergi, navn]) => (
-                  <li key={allergi} className="rounded-xl bg-background p-3">
-                    <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                      {allergi}
-                    </span>
-                    <p className="mt-1.5 text-sm text-foreground/70">{navn.join(", ")}</p>
-                  </li>
-                ))}
-              </ul>
+          {sporsmal.length > 0 && (
+            <section aria-label="Spørsmål" className={cardClass}>
+              <div className="flex flex-col gap-3">
+                {sporsmal.map((sp) => {
+                  const spSvar = alleSporsmalSvar.filter((s) => s.sporsmalId === sp.id);
+                  const svartIds = new Set(spSvar.map((s) => s.personId));
+                  const jaNavn = spSvar
+                    .filter((s) => s.svar)
+                    .map((s) => navnPerPersonId.get(s.personId))
+                    .filter((n): n is string => Boolean(n));
+                  const neiNavn = spSvar
+                    .filter((s) => !s.svar)
+                    .map((s) => navnPerPersonId.get(s.personId))
+                    .filter((n): n is string => Boolean(n));
+                  const ikkeSvartNavn = godkjenteGjester.filter((g) => !svartIds.has(g.id)).map((g) => g.navn);
+                  const total = godkjenteGjester.length || 1;
+                  const jaPct = (jaNavn.length / total) * 100;
+                  const neiPct = (neiNavn.length / total) * 100;
+                  const ikkePct = (ikkeSvartNavn.length / total) * 100;
+                  return (
+                    <div key={sp.id} className="rounded-xl bg-background p-3">
+                      <p className="text-sm font-medium">{sp.tekst}</p>
+                      <div
+                        className="mt-2 flex h-2 overflow-hidden rounded-full bg-foreground/10"
+                        role="img"
+                        aria-label={`Ja ${jaNavn.length}, nei ${neiNavn.length}, ikke svart ${ikkeSvartNavn.length}`}
+                      >
+                        {jaPct > 0 && <span className="h-full bg-primary" style={{ width: `${jaPct}%` }} />}
+                        {neiPct > 0 && <span className="h-full bg-negativ" style={{ width: `${neiPct}%` }} />}
+                        {ikkePct > 0 && <span className="h-full bg-foreground/25" style={{ width: `${ikkePct}%` }} />}
+                      </div>
+                      <p className="mt-1.5 text-xs text-foreground/60">
+                        Ja {jaNavn.length} · Nei {neiNavn.length} · Ikke svart {ikkeSvartNavn.length}
+                      </p>
+                      {spSvar.length > 0 && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-xs font-medium text-primary">Vis detaljer</summary>
+                          <div className="mt-2 flex flex-col gap-1.5 text-xs text-foreground/70">
+                            {jaNavn.length > 0 && (
+                              <p>
+                                <span className="font-medium text-foreground">Ja:</span> {jaNavn.join(", ")}
+                              </p>
+                            )}
+                            {neiNavn.length > 0 && (
+                              <p>
+                                <span className="font-medium text-foreground">Nei:</span> {neiNavn.join(", ")}
+                              </p>
+                            )}
+                            {ikkeSvartNavn.length > 0 && (
+                              <p>
+                                <span className="font-medium text-foreground">Ikke svart:</span>{" "}
+                                {ikkeSvartNavn.join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        </details>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           )}
 
