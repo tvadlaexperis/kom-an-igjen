@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, arrangementer, arrangementGrupper, arrangementSporsmal, delarrangementer, grupper } from "@/db/schema";
+import { validerArrangementTider } from "@/lib/arrangementValidering";
 import { nyId, nyKortkode } from "@/lib/id";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { sendInvitasjonTilPerson } from "@/lib/invitasjonsEpost";
@@ -67,6 +68,29 @@ export async function opprettArrangement(
     .map((t) => t.trim())
     .filter(Boolean);
 
+  // Avkrysningsbokser sender ingen verdi når de er uhuket, så matservering kan ikke
+  // leses via getAll() som en parallell array slik de andre feltene gjør — hvert
+  // felt navngis med radens indeks (delarrangementMatservering-0, -1, …) i stedet.
+  const delarrangementRader = delarrangementNavn
+    .map((navn, i) => ({
+      navn: tilSetningsformat(navn.trim()),
+      tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
+      sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
+      stedNavn: delarrangementSted[i]?.trim() || null,
+      stedLat: parseKoordinat(delarrangementStedLat[i]),
+      stedLng: parseKoordinat(delarrangementStedLng[i]),
+      matservering: formData.get(`delarrangementMatservering-${i}`) === "on",
+      matType: String(formData.get(`delarrangementMatType-${i}`) ?? "").trim() || null,
+    }))
+    .filter((rad) => rad.navn);
+
+  // Må skje FØR noe skrives til databasen — ellers ville en ugyldig innsending latt
+  // arrangement-raden bli opprettet (uten programposter) selv om vi returnerer en feil.
+  const tidsfeil = validerArrangementTider(tidspunkt, sluttTidspunkt, delarrangementRader);
+  if (tidsfeil) {
+    return { error: tidsfeil };
+  }
+
   const arrangementId = nyId();
   const kortkode = nyKortkode();
 
@@ -85,22 +109,6 @@ export async function opprettArrangement(
       allergener,
       sporOmKjoring,
     });
-
-    // Avkrysningsbokser sender ingen verdi når de er uhuket, så matservering kan ikke
-    // leses via getAll() som en parallell array slik de andre feltene gjør — hvert
-    // felt navngis med radens indeks (delarrangementMatservering-0, -1, …) i stedet.
-    const delarrangementRader = delarrangementNavn
-      .map((navn, i) => ({
-        navn: tilSetningsformat(navn.trim()),
-        tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
-        sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
-        stedNavn: delarrangementSted[i]?.trim() || null,
-        stedLat: parseKoordinat(delarrangementStedLat[i]),
-        stedLng: parseKoordinat(delarrangementStedLng[i]),
-        matservering: formData.get(`delarrangementMatservering-${i}`) === "on",
-        matType: String(formData.get(`delarrangementMatType-${i}`) ?? "").trim() || null,
-      }))
-      .filter((rad) => rad.navn);
 
     if (delarrangementRader.length > 0) {
       await db.insert(delarrangementer).values(

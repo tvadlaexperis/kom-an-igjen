@@ -51,6 +51,20 @@ async function hentArrangement(kortkode: string) {
   }
 }
 
+export async function generateMetadata({ params }: Props) {
+  const { kortkode } = await params;
+  const arrangement = await hentArrangement(kortkode);
+  if (!arrangement) return { title: "Koman" };
+  return {
+    title: `${arrangement.tittel} · Koman`,
+    description: `Du er invitert til ${arrangement.tittel}. Svar på invitasjonen her.`,
+    openGraph: {
+      title: arrangement.tittel,
+      description: `Du er invitert til ${arrangement.tittel}. Svar på invitasjonen her.`,
+    },
+  };
+}
+
 export default async function InvitasjonPage({ params, searchParams }: Props) {
   const { kortkode } = await params;
   const { ny, p, epostSendt, epostMangler } = await searchParams;

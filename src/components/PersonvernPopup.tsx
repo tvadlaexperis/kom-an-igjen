@@ -36,8 +36,9 @@ export function PersonvernPopup() {
                     kommentar du fyller inn her, slik at arrangøren kan planlegge arrangementet.
                   </p>
                   <p>
-                    Opplysningene er delt for hele teamet ditt, ikke bare dette arrangementet — så
-                    du slipper å registrere deg på nytt neste gang teamet arrangerer noe.
+                    Opplysningene er ikke bare knyttet til dette arrangementet — de er lagret for
+                    fremtidige arrangementer også, så du slipper å registrere deg på nytt neste
+                    gang det arrangeres noe.
                   </p>
                   <p>
                     Vil du at opplysningene dine skal slettes, ta kontakt med arrangøren av dette

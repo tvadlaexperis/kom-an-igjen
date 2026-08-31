@@ -65,6 +65,7 @@ export function DateTimeField({
       granularity="minute"
       hourCycle={24}
       isRequired={required}
+      validationBehavior="native"
       value={value}
       minValue={minValue}
       maxValue={maxValue}

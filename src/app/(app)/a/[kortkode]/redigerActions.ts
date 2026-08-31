@@ -14,6 +14,7 @@ import {
   sporsmalSvar,
   svar,
 } from "@/db/schema";
+import { validerArrangementTider } from "@/lib/arrangementValidering";
 import { nyId } from "@/lib/id";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { tilSetningsformat } from "@/lib/tekstFormat";
@@ -99,6 +100,11 @@ export async function oppdaterArrangement(
       matType: String(formData.get(`delarrangementMatType-${i}`) ?? "").trim() || null,
     }))
     .filter((rad) => rad.navn);
+
+  const tidsfeil = validerArrangementTider(tidspunkt, sluttTidspunkt, innsendteRader);
+  if (tidsfeil) {
+    return { error: tidsfeil };
+  }
 
   try {
     await db

@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
-import { IconCalendar, IconCheck, IconChevronLeft, IconMapPin } from "@/components/icons";
+import { IconCalendar, IconCheck, IconChevronLeft, IconMapPin, IconPencil } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 import { PersonvernPopup } from "@/components/PersonvernPopup";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -147,6 +147,11 @@ export function RsvpSkjema({
   function gaTilbake() {
     setRetning(-1);
     setStegIndeks((i) => Math.max(i - 1, 0));
+  }
+  function gaTilSteg(indeks: number) {
+    if (indeks < 0) return;
+    setRetning(-1);
+    setStegIndeks(indeks);
   }
 
   function velgEksisterendePerson(p: Person, gaTilNeste = true) {
@@ -552,63 +557,93 @@ export function RsvpSkjema({
                 <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
                   Stemmer dette?
                 </h2>
-                <dl className="flex flex-col gap-3 text-sm">
+                <div className="flex flex-col gap-3 text-sm">
                   <div className="flex flex-col gap-0.5 rounded-xl bg-background p-3">
-                    <dt className="text-foreground/50">Navn</dt>
-                    <dd className="font-medium">{personValg?.navn}</dd>
+                    <span className="text-foreground/50">Navn</span>
+                    <span className="font-medium">{personValg?.navn}</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl bg-background p-3">
-                    <dt>Kommer du?</dt>
-                    <dd className="font-medium">{overordnetValg ? svarEtikett[overordnetValg] : "Ikke svart"}</dd>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => gaTilSteg(overordnetStegIndeks)}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-background p-3 text-left transition-colors hover:bg-primary/5"
+                  >
+                    <span>Kommer du?</span>
+                    <span className="flex items-center gap-2 font-medium">
+                      {overordnetValg ? svarEtikett[overordnetValg] : "Ikke svart"}
+                      <IconPencil className="h-3.5 w-3.5 shrink-0 text-foreground/30" />
+                    </span>
+                  </button>
                   {sporOmKjoring && overordnetValg !== "nei" && (
-                    <div className="flex items-center justify-between rounded-xl bg-background p-3">
-                      <dt>Kjøring</dt>
-                      <dd className="font-medium">
+                    <button
+                      type="button"
+                      onClick={() => gaTilSteg(steg.findIndex((s) => s.type === "kjoring"))}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-background p-3 text-left transition-colors hover:bg-primary/5"
+                    >
+                      <span>Kjøring</span>
+                      <span className="flex items-center gap-2 font-medium">
                         {kjoringValg
                           ? kjoringValg === "kjorer_med_plass"
                             ? `${kjoringEtikett[kjoringValg]} (${kjoringPlasser ?? "?"})`
                             : kjoringEtikett[kjoringValg]
                           : "Ikke svart"}
-                      </dd>
-                    </div>
+                        <IconPencil className="h-3.5 w-3.5 shrink-0 text-foreground/30" />
+                      </span>
+                    </button>
                   )}
                   {overordnetValg !== "nei" &&
                     deler.map((del) => (
-                    <div key={del.id} className="flex items-center justify-between rounded-xl bg-background p-3">
-                      <dt>{del.navn}</dt>
-                      <dd className="font-medium">
-                        {svarValg[del.id] ? svarEtikett[svarValg[del.id]] : "Ikke svart"}
-                      </dd>
-                    </div>
-                  ))}
+                      <button
+                        key={del.id}
+                        type="button"
+                        onClick={() =>
+                          gaTilSteg(steg.findIndex((s) => s.type === "delarrangement" && s.del.id === del.id))
+                        }
+                        className="flex items-center justify-between gap-3 rounded-xl bg-background p-3 text-left transition-colors hover:bg-primary/5"
+                      >
+                        <span>{del.navn}</span>
+                        <span className="flex items-center gap-2 font-medium">
+                          {svarValg[del.id] ? svarEtikett[svarValg[del.id]] : "Ikke svart"}
+                          <IconPencil className="h-3.5 w-3.5 shrink-0 text-foreground/30" />
+                        </span>
+                      </button>
+                    ))}
                   {overordnetValg !== "nei" &&
                     sporsmal.map((sp) => (
-                      <div key={sp.id} className="flex items-center justify-between rounded-xl bg-background p-3">
-                        <dt>{sp.tekst}</dt>
-                        <dd className="font-medium">
+                      <button
+                        key={sp.id}
+                        type="button"
+                        onClick={() =>
+                          gaTilSteg(steg.findIndex((s) => s.type === "sporsmal" && s.sporsmal.id === sp.id))
+                        }
+                        className="flex items-center justify-between gap-3 rounded-xl bg-background p-3 text-left transition-colors hover:bg-primary/5"
+                      >
+                        <span>{sp.tekst}</span>
+                        <span className="flex items-center gap-2 font-medium">
                           {sp.id in sporsmalSvar ? (sporsmalSvar[sp.id] ? "Ja" : "Nei") : "Ikke svart"}
-                        </dd>
-                      </div>
+                          <IconPencil className="h-3.5 w-3.5 shrink-0 text-foreground/30" />
+                        </span>
+                      </button>
                     ))}
-                </dl>
+                </div>
 
                 <div className="flex flex-col gap-2">
-                  <h3 className="text-sm font-medium text-foreground/80">Kontaktinfo</h3>
-                  {epost && !endreKontakt ? (
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-background p-3">
-                      <div className="flex flex-col gap-0.5 text-sm">
-                        <span className="text-foreground/50">E-post</span>
-                        <span className="font-medium">{epost}</span>
-                        {telefon && <span className="text-foreground/70">{telefon}</span>}
-                      </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-medium text-foreground/80">Kontaktinfo</h3>
+                    {epost && !endreKontakt && (
                       <button
                         type="button"
                         onClick={() => setEndreKontakt(true)}
-                        className="shrink-0 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors active:bg-primary/20"
+                        className="shrink-0 text-sm font-medium text-primary"
                       >
                         Endre
                       </button>
+                    )}
+                  </div>
+                  {epost && !endreKontakt ? (
+                    <div className="flex flex-col gap-0.5 rounded-xl bg-background p-3 text-sm">
+                      <span className="text-foreground/50">E-post</span>
+                      <span className="font-medium">{epost}</span>
+                      {telefon && <span className="text-foreground/70">{telefon}</span>}
                     </div>
                   ) : (
                     <div className="flex flex-col gap-3">

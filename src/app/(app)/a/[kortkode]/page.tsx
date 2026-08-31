@@ -122,6 +122,7 @@ export default async function ArrangorSide({ params }: Props) {
   const sporsmal = [...sporsmalRader].sort((a, b) => a.rekkefolge - b.rekkefolge);
   const alleSporsmalSvar = alleSporsmalSvarRader.filter((s) => invitertIds.has(s.personId));
   const navnPerPersonId = new Map(gjester.map((g) => [g.id, g.navn]));
+  const sporsmalTekstPerId = new Map(sporsmal.map((sp) => [sp.id, sp.tekst]));
 
   const overordnetStatusPerPerson = new Map(alleOverordnetSvar.map((s) => [s.personId, s.status]));
   const gjesteGrupper = [
@@ -191,6 +192,13 @@ export default async function ArrangorSide({ params }: Props) {
     const status = overordnetStatusPerPerson.get(gjest.id);
     const dotClass = status === "ja" ? "bg-primary" : status === "nei" ? "bg-negativ" : "bg-foreground/30";
     const statusLabel = status ? STATUS_LABEL[status] : "Har ikke svart";
+    // Kun ja-svar vises som badge her — speiler kjøring-badgene under, som
+    // også kun vises for de "positive"/relevante svarene (trenger skyss,
+    // kjører), ikke for det nøytrale "kjører ikke".
+    const jaSporsmal = alleSporsmalSvar
+      .filter((s) => s.personId === gjest.id && s.svar)
+      .map((s) => sporsmalTekstPerId.get(s.sporsmalId))
+      .filter((tekst): tekst is string => Boolean(tekst));
     return (
       <li key={gjest.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-background px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -204,6 +212,14 @@ export default async function ArrangorSide({ params }: Props) {
               className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
             >
               {a}
+            </span>
+          ))}
+          {jaSporsmal.map((tekst) => (
+            <span
+              key={tekst}
+              className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+            >
+              {tekst}
             </span>
           ))}
         </div>
@@ -392,51 +408,20 @@ export default async function ArrangorSide({ params }: Props) {
               <h2 id="sporsmal-heading" className="text-base font-semibold">
                 Generelle spørsmål
               </h2>
-              <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <ul className="mt-3 flex flex-col gap-2">
                 {sporsmal.map((sp) => {
-                  const spSvar = alleSporsmalSvar.filter((s) => s.sporsmalId === sp.id);
-                  const jaNavn = spSvar
-                    .filter((s) => s.svar)
-                    .map((s) => navnPerPersonId.get(s.personId))
-                    .filter((n): n is string => Boolean(n));
-                  const neiNavn = spSvar
-                    .filter((s) => !s.svar)
+                  const jaNavn = alleSporsmalSvar
+                    .filter((s) => s.sporsmalId === sp.id && s.svar)
                     .map((s) => navnPerPersonId.get(s.personId))
                     .filter((n): n is string => Boolean(n));
                   return (
-                    <li key={sp.id} className="rounded-xl bg-background p-4">
-                      <p className="font-medium">{sp.tekst}</p>
-                      <p className="mt-3 text-2xl font-bold text-primary">{jaNavn.length} ja</p>
-                      <p className="mt-0.5 text-sm text-foreground/50">{neiNavn.length} nei</p>
-                      {spSvar.length > 0 && (
-                        <details className="mt-3">
-                          <summary className="cursor-pointer text-xs font-medium text-primary">Se navn</summary>
-                          <div className="mt-2 flex flex-col gap-2">
-                            {[
-                              { label: "Ja", navn: jaNavn },
-                              { label: "Nei", navn: neiNavn },
-                            ].map((gruppe) =>
-                              gruppe.navn.length === 0 ? null : (
-                                <div key={gruppe.label}>
-                                  <p className="text-xs font-medium text-foreground/60">
-                                    {gruppe.label} ({gruppe.navn.length})
-                                  </p>
-                                  <ul className="mt-1 flex flex-wrap gap-1.5">
-                                    {gruppe.navn.map((navn) => (
-                                      <li
-                                        key={navn}
-                                        className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-                                      >
-                                        {navn}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              ),
-                            )}
-                          </div>
-                        </details>
-                      )}
+                    <li key={sp.id} className="rounded-xl bg-background p-3">
+                      <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                        {sp.tekst}
+                      </span>
+                      <p className="mt-1.5 text-sm text-foreground/70">
+                        {jaNavn.length > 0 ? jaNavn.join(", ") : "Ingen har svart ja ennå"}
+                      </p>
                     </li>
                   );
                 })}
