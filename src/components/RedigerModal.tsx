@@ -11,6 +11,8 @@ type DelVerdier = {
   tidspunkt: Date;
   sluttTidspunkt: Date | null;
   stedNavn: string | null;
+  stedLat: number | null;
+  stedLng: number | null;
   matservering: boolean;
   matType: string | null;
 };
@@ -22,10 +24,13 @@ export function RedigerModal(props: {
   tidspunkt: Date;
   sluttTidspunkt: Date | null;
   stedNavn: string;
+  stedLat: number | null;
+  stedLng: number | null;
   infotekst: string | null;
   allergener: string[] | null;
   sporOmKjoring: boolean;
   deler: DelVerdier[];
+  sporsmal: { id: string; tekst: string }[];
 }) {
   return (
     <DialogTrigger>

@@ -1,14 +1,14 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, delarrangementer } from "@/db/schema";
+import { arrangementer, arrangementSporsmal, delarrangementer } from "@/db/schema";
 import { RsvpSkjema } from "@/components/RsvpSkjema";
 import { Kart } from "@/components/Kart";
 import { SupportChat } from "@/components/SupportChat";
 import { VaerBadge } from "@/components/VaerBadge";
 import { IconCalendar } from "@/components/icons";
-import { geokodeAdresse } from "@/lib/geokoding";
+import { forkortAdresse, hentKoordinat, mapsLenke } from "@/lib/geokoding";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { lesPersonToken } from "@/lib/personToken";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
@@ -68,10 +68,15 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
 
   if (!arrangement) notFound();
 
-  const [deler, invitertRoster, koordinat] = await Promise.all([
+  const [deler, invitertRoster, koordinat, sporsmal] = await Promise.all([
     db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
     hentInvitertRoster(arrangement.id, arrangement.organisasjonId),
-    geokodeAdresse(arrangement.stedNavn),
+    hentKoordinat(arrangement),
+    db
+      .select({ id: arrangementSporsmal.id, tekst: arrangementSporsmal.tekst })
+      .from(arrangementSporsmal)
+      .where(eq(arrangementSporsmal.arrangementId, arrangement.id))
+      .orderBy(asc(arrangementSporsmal.rekkefolge)),
   ]);
   const personerRoster = invitertRoster.map((p) => ({ id: p.id, navn: p.navn }));
   const vaer = koordinat ? await hentVaermelding(koordinat, arrangement.tidspunkt) : null;
@@ -111,7 +116,14 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           {formaterPeriode(arrangement.tidspunkt, arrangement.sluttTidspunkt)}
         </p>
         <p className="flex items-center gap-3 text-sm text-foreground/60">
-          <span>{arrangement.stedNavn}</span>
+          <a
+            href={mapsLenke(arrangement.stedNavn, koordinat)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
+          >
+            {forkortAdresse(arrangement.stedNavn)}
+          </a>
           {vaer && <VaerBadge vaer={vaer} />}
         </p>
         <a
@@ -169,7 +181,23 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
                 <p className="text-sm text-foreground/60">
                   {formaterPeriode(del.tidspunkt, del.sluttTidspunkt)}
                 </p>
-                {del.stedNavn && <p className="text-sm text-foreground/60">{del.stedNavn}</p>}
+                {del.stedNavn && (
+                  <p className="text-sm text-foreground/60">
+                    <a
+                      href={mapsLenke(
+                        del.stedNavn,
+                        del.stedLat !== null && del.stedLng !== null
+                          ? { lat: del.stedLat, lon: del.stedLng }
+                          : null,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
+                    >
+                      {forkortAdresse(del.stedNavn)}
+                    </a>
+                  </p>
+                )}
                 {del.matservering && (
                   <p className="text-sm text-foreground/60">
                     Matservering{del.matType ? `: ${del.matType}` : ""}
@@ -193,6 +221,7 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         arrangementTittel={arrangement.tittel}
         personer={personerRoster}
         deler={deler}
+        sporsmal={sporsmal}
         sporOmKjoring={arrangement.sporOmKjoring}
         forhandsvalgtPerson={forhandsvalgtPerson}
         harKart={koordinat !== null}

@@ -4,7 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { aktivitetsforslag, arrangementer, arrangementGrupper, delarrangementer, grupper } from "@/db/schema";
+import { aktivitetsforslag, arrangementer, arrangementGrupper, arrangementSporsmal, delarrangementer, grupper } from "@/db/schema";
 import { nyId, nyKortkode } from "@/lib/id";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { sendInvitasjonTilPerson } from "@/lib/invitasjonsEpost";
@@ -19,6 +19,14 @@ function parseDato(raw: string): Date | null {
   return Number.isNaN(dato.getTime()) ? null : dato;
 }
 
+// Skjulte stedLat/stedLng-felt (StedAutocomplete.tsx) sender alltid en tom streng
+// når arrangøren ikke har valgt et Nominatim-treff — skiller det fra en ekte 0-verdi.
+function parseKoordinat(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const tall = Number.parseFloat(raw);
+  return Number.isNaN(tall) ? null : tall;
+}
+
 export async function opprettArrangement(
   organisasjonId: string,
   _prevState: OpprettArrangementState,
@@ -27,6 +35,8 @@ export async function opprettArrangement(
   const tittel = tilSetningsformat(String(formData.get("tittel") ?? "").trim());
   const tidspunktRaw = String(formData.get("tidspunkt") ?? "");
   const stedNavn = String(formData.get("stedNavn") ?? "").trim();
+  const stedLat = parseKoordinat(String(formData.get("stedLat") ?? ""));
+  const stedLng = parseKoordinat(String(formData.get("stedLng") ?? ""));
   const infotekst = tilSetningsformat(String(formData.get("infotekst") ?? "").trim()) || null;
   const allergenerListe = String(formData.get("allergener") ?? "")
     .split(",")
@@ -49,6 +59,13 @@ export async function opprettArrangement(
   const delarrangementTidspunkt = formData.getAll("delarrangementTidspunkt").map(String);
   const delarrangementSluttTidspunkt = formData.getAll("delarrangementSluttTidspunkt").map(String);
   const delarrangementSted = formData.getAll("delarrangementSted").map(String);
+  const delarrangementStedLat = formData.getAll("delarrangementStedLat").map(String);
+  const delarrangementStedLng = formData.getAll("delarrangementStedLng").map(String);
+  const sporsmalTekst = formData
+    .getAll("sporsmalTekst")
+    .map(String)
+    .map((t) => t.trim())
+    .filter(Boolean);
 
   const arrangementId = nyId();
   const kortkode = nyKortkode();
@@ -62,6 +79,8 @@ export async function opprettArrangement(
       tidspunkt,
       sluttTidspunkt,
       stedNavn,
+      stedLat,
+      stedLng,
       infotekst,
       allergener,
       sporOmKjoring,
@@ -76,6 +95,8 @@ export async function opprettArrangement(
         tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
         sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
         stedNavn: delarrangementSted[i]?.trim() || null,
+        stedLat: parseKoordinat(delarrangementStedLat[i]),
+        stedLng: parseKoordinat(delarrangementStedLng[i]),
         matservering: formData.get(`delarrangementMatservering-${i}`) === "on",
         matType: String(formData.get(`delarrangementMatType-${i}`) ?? "").trim() || null,
       }))
@@ -90,8 +111,21 @@ export async function opprettArrangement(
           tidspunkt: rad.tidspunkt,
           sluttTidspunkt: rad.sluttTidspunkt,
           stedNavn: rad.stedNavn,
+          stedLat: rad.stedLat,
+          stedLng: rad.stedLng,
           matservering: rad.matservering,
           matType: rad.matservering ? rad.matType : null,
+        })),
+      );
+    }
+
+    if (sporsmalTekst.length > 0) {
+      await db.insert(arrangementSporsmal).values(
+        sporsmalTekst.map((tekst, i) => ({
+          id: nyId(),
+          arrangementId,
+          tekst: tilSetningsformat(tekst),
+          rekkefolge: i,
         })),
       );
     }

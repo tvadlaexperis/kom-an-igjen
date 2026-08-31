@@ -248,3 +248,30 @@ export const arrangementGrupper = sqliteTable(
   },
   (table) => [uniqueIndex("arrangement_grupper_idx").on(table.arrangementId, table.gruppeId)],
 );
+
+// Arrangørens egendefinerte ja/nei-spørsmål til gjestene (f.eks. "Vil du delta i
+// aktivitetskonkurransen?"), uavhengig av programposter. Flere spørsmål per
+// arrangement støttes, i motsetning til arrangementSvar/svar som har faste felt.
+export const arrangementSporsmal = sqliteTable("arrangement_sporsmal", {
+  id: text("id").primaryKey(),
+  arrangementId: text("arrangement_id")
+    .notNull()
+    .references(() => arrangementer.id, { onDelete: "cascade" }),
+  tekst: text("tekst").notNull(),
+  rekkefolge: integer("rekkefolge").notNull().default(0),
+});
+
+export const sporsmalSvar = sqliteTable(
+  "sporsmal_svar",
+  {
+    id: text("id").primaryKey(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => personer.id, { onDelete: "cascade" }),
+    sporsmalId: text("sporsmal_id")
+      .notNull()
+      .references(() => arrangementSporsmal.id, { onDelete: "cascade" }),
+    svar: integer("svar", { mode: "boolean" }).notNull(),
+  },
+  (table) => [uniqueIndex("sporsmal_svar_person_sporsmal_idx").on(table.personId, table.sporsmalId)],
+);

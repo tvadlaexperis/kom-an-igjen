@@ -8,6 +8,7 @@ import { Loader } from "@/components/Loader";
 import { PersonvernPopup } from "@/components/PersonvernPopup";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { KjoringStatus, SvarStatus } from "@/db/schema";
+import { forkortAdresse } from "@/lib/adresseFormat";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 type Person = { id: string; navn: string };
@@ -20,12 +21,14 @@ type Delarrangement = {
   matservering: boolean;
   matType: string | null;
 };
+type Sporsmal = { id: string; tekst: string };
 
 type Steg =
   | { type: "person" }
   | { type: "overordnet" }
   | { type: "kjoring" }
   | { type: "delarrangement"; del: Delarrangement }
+  | { type: "sporsmal"; sporsmal: Sporsmal }
   | { type: "oppsummering" };
 
 type PersonValg = { type: "eksisterende"; id: string; navn: string } | { type: "ny"; navn: string };
@@ -55,6 +58,7 @@ export function RsvpSkjema({
   arrangementTittel,
   personer,
   deler,
+  sporsmal,
   sporOmKjoring,
   forhandsvalgtPerson = null,
   harKart,
@@ -64,6 +68,7 @@ export function RsvpSkjema({
   arrangementTittel: string;
   personer: Person[];
   deler: Delarrangement[];
+  sporsmal: Sporsmal[];
   sporOmKjoring: boolean;
   forhandsvalgtPerson?: Person | null;
   harKart: boolean;
@@ -81,6 +86,7 @@ export function RsvpSkjema({
   const [kjoringValg, setKjoringValg] = useState<KjoringStatus | null>(null);
   const [kjoringPlasser, setKjoringPlasser] = useState<number | null>(null);
   const [svarValg, setSvarValg] = useState<Record<string, SvarStatus>>({});
+  const [sporsmalSvar, setSporsmalSvar] = useState<Record<string, boolean>>({});
   const [allergiListe, setAllergiListe] = useState<string[]>([]);
   const [allergiFelt, setAllergiFelt] = useState("");
   const [allergiSamtykke, setAllergiSamtykke] = useState(false);
@@ -102,9 +108,10 @@ export function RsvpSkjema({
       { type: "overordnet" },
       ...(sporOmKjoring && overordnetValg !== "nei" ? [{ type: "kjoring" as const }] : []),
       ...(overordnetValg === "nei" ? [] : deler.map((del) => ({ type: "delarrangement" as const, del }))),
+      ...(overordnetValg === "nei" ? [] : sporsmal.map((sp) => ({ type: "sporsmal" as const, sporsmal: sp }))),
       { type: "oppsummering" },
     ],
-    [deler, overordnetValg, sporOmKjoring, forhandsvalgtPerson],
+    [deler, sporsmal, overordnetValg, sporOmKjoring, forhandsvalgtPerson],
   );
   const overordnetStegIndeks = forhandsvalgtPerson ? 0 : 1;
 
@@ -158,6 +165,9 @@ export function RsvpSkjema({
         const forrigeSvar: Record<string, SvarStatus> = {};
         for (const s of info.svar) forrigeSvar[s.delarrangementId] = s.status;
         setSvarValg(forrigeSvar);
+        const forrigeSporsmalSvar: Record<string, boolean> = {};
+        for (const s of info.sporsmalSvar) forrigeSporsmalSvar[s.sporsmalId] = s.svar;
+        setSporsmalSvar(forrigeSporsmalSvar);
       }
       // Ved forhåndsvalgt person finnes det ikke noe "person"-steg å gå videre
       // FRA (se steg-listen over) — brukeren skal starte rett på steg 0.
@@ -173,6 +183,11 @@ export function RsvpSkjema({
 
   function svarPaDelarrangement(delId: string, status: SvarStatus) {
     setSvarValg((v) => ({ ...v, [delId]: status }));
+    gaVidere();
+  }
+
+  function svarPaSporsmal(sporsmalId: string, svar: boolean) {
+    setSporsmalSvar((v) => ({ ...v, [sporsmalId]: svar }));
     gaVidere();
   }
 
@@ -473,7 +488,7 @@ export function RsvpSkjema({
                   </h2>
                   <p className="mt-1 text-sm text-foreground/60">
                     {tidFormat.format(aktivtSteg.del.tidspunkt)}
-                    {aktivtSteg.del.stedNavn ? ` · ${aktivtSteg.del.stedNavn}` : ""}
+                    {aktivtSteg.del.stedNavn ? ` · ${forkortAdresse(aktivtSteg.del.stedNavn)}` : ""}
                   </p>
                   {aktivtSteg.del.matservering && (
                     <p className="mt-1 text-sm text-foreground/60">
@@ -497,6 +512,34 @@ export function RsvpSkjema({
                         }`}
                       >
                         {svarEtikett[status]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {aktivtSteg.type === "sporsmal" && (
+              <div className="flex flex-col gap-4">
+                <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+                  {aktivtSteg.sporsmal.tekst}
+                </h2>
+                <div className="flex flex-col gap-2">
+                  {([true, false] as const).map((svarVerdi) => {
+                    const valgt = sporsmalSvar[aktivtSteg.sporsmal.id] === svarVerdi;
+                    return (
+                      <button
+                        key={String(svarVerdi)}
+                        type="button"
+                        onClick={() => svarPaSporsmal(aktivtSteg.sporsmal.id, svarVerdi)}
+                        aria-pressed={valgt}
+                        className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
+                          valgt
+                            ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                            : "glass-30 bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                        }`}
+                      >
+                        {svarVerdi ? "Ja" : "Nei"}
                       </button>
                     );
                   })}
@@ -539,6 +582,15 @@ export function RsvpSkjema({
                       </dd>
                     </div>
                   ))}
+                  {overordnetValg !== "nei" &&
+                    sporsmal.map((sp) => (
+                      <div key={sp.id} className="flex items-center justify-between rounded-xl bg-background p-3">
+                        <dt>{sp.tekst}</dt>
+                        <dd className="font-medium">
+                          {sp.id in sporsmalSvar ? (sporsmalSvar[sp.id] ? "Ja" : "Nei") : "Ikke svart"}
+                        </dd>
+                      </div>
+                    ))}
                 </dl>
 
                 <div className="flex flex-col gap-2">
@@ -685,6 +737,14 @@ export function RsvpSkjema({
                     <span key={del.id}>
                       <input type="hidden" name="delarrangementId" value={del.id} />
                       <input type="hidden" name="delarrangementStatus" value={svarValg[del.id]} />
+                    </span>
+                  ) : null,
+                )}
+                {sporsmal.map((sp) =>
+                  sp.id in sporsmalSvar ? (
+                    <span key={sp.id}>
+                      <input type="hidden" name="sporsmalId" value={sp.id} />
+                      <input type="hidden" name="sporsmalSvar" value={sporsmalSvar[sp.id] ? "ja" : "nei"} />
                     </span>
                   ) : null,
                 )}

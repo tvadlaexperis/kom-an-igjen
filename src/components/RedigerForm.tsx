@@ -4,6 +4,8 @@ import { getLocalTimeZone, toCalendarDateTime, today, type CalendarDateTime } fr
 import { useActionState, useId, useState } from "react";
 import { oppdaterArrangement, type OppdaterArrangementState } from "@/app/(app)/a/[kortkode]/redigerActions";
 import { DateTimeField, tilDatoVerdi } from "@/components/DateTimeField";
+import { InfoTooltip } from "@/components/InfoTooltip";
+import { StedAutocomplete } from "@/components/StedAutocomplete";
 import { SubmitButton } from "@/components/SubmitButton";
 import { tilSetningsformat } from "@/lib/tekstFormat";
 
@@ -22,11 +24,15 @@ type DelVerdier = {
   tidspunkt: Date;
   sluttTidspunkt: Date | null;
   stedNavn: string | null;
+  stedLat: number | null;
+  stedLng: number | null;
   matservering: boolean;
   matType: string | null;
 };
 
 type DelRad = { key: string; eksisterendeId?: string };
+type SporsmalVerdier = { id: string; tekst: string };
+type SporsmalRad = { key: string; eksisterendeId?: string };
 
 function ProgramPostRad({
   formId,
@@ -117,11 +123,14 @@ function ProgramPostRad({
         <label htmlFor={`${formId}-del-${index}-sted`} className="sr-only">
           Sted for programpost {index + 1}
         </label>
-        <input
+        <StedAutocomplete
           id={`${formId}-del-${index}-sted`}
           name="delarrangementSted"
-          type="text"
+          latName="delarrangementStedLat"
+          lngName="delarrangementStedLng"
           defaultValue={defaultValues?.stedNavn ?? undefined}
+          defaultLat={defaultValues?.stedLat ?? null}
+          defaultLng={defaultValues?.stedLng ?? null}
           placeholder="Sted (valgfritt — arver hovedarrangementets hvis tomt)"
           className={`${inputClass} bg-surface`}
         />
@@ -167,10 +176,13 @@ export function RedigerForm({
   tidspunkt,
   sluttTidspunkt,
   stedNavn,
+  stedLat,
+  stedLng,
   infotekst,
   allergener,
   sporOmKjoring,
   deler,
+  sporsmal,
 }: {
   arrangementId: string;
   kortkode: string;
@@ -178,10 +190,13 @@ export function RedigerForm({
   tidspunkt: Date;
   sluttTidspunkt: Date | null;
   stedNavn: string;
+  stedLat: number | null;
+  stedLng: number | null;
   infotekst: string | null;
   allergener: string[] | null;
   sporOmKjoring: boolean;
   deler: DelVerdier[];
+  sporsmal: SporsmalVerdier[];
 }) {
   const initialState: OppdaterArrangementState = {};
   const [state, formAction] = useActionState(
@@ -190,6 +205,9 @@ export function RedigerForm({
   );
   const [delrader, setDelrader] = useState<DelRad[]>(() =>
     deler.map((d) => ({ key: d.id, eksisterendeId: d.id })),
+  );
+  const [sporsmalRader, setSporsmalRader] = useState<SporsmalRad[]>(() =>
+    sporsmal.map((s) => ({ key: s.id, eksisterendeId: s.id })),
   );
   const formId = useId();
 
@@ -214,6 +232,14 @@ export function RedigerForm({
 
   function fjernDelarrangement(key: string) {
     setDelrader((rader) => rader.filter((r) => r.key !== key));
+  }
+
+  function leggTilSporsmal() {
+    setSporsmalRader((rader) => [...rader, { key: `ny-${Date.now()}-${rader.length}` }]);
+  }
+
+  function fjernSporsmal(key: string) {
+    setSporsmalRader((rader) => rader.filter((r) => r.key !== key));
   }
 
   return (
@@ -258,12 +284,15 @@ export function RedigerForm({
             <label htmlFor={`${formId}-sted`} className={labelClass}>
               Sted
             </label>
-            <input
+            <StedAutocomplete
               id={`${formId}-sted`}
               name="stedNavn"
-              type="text"
+              latName="stedLat"
+              lngName="stedLng"
               required
               defaultValue={stedNavn}
+              defaultLat={stedLat}
+              defaultLng={stedLng}
               placeholder="Adresse eller stedsnavn"
               className={inputClass}
             />
@@ -341,6 +370,58 @@ export function RedigerForm({
                 minValue={start ?? toCalendarDateTime(today(getLocalTimeZone()))}
                 maxValue={slutt}
               />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className={cardClass}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-base font-semibold">Generelle spørsmål</h2>
+            <InfoTooltip
+              label="Om generelle spørsmål"
+              tekst="Gjestene svarer ja eller nei på hvert spørsmål når de melder seg på. Du kan også be chatboten på Opprett-siden om å legge til slike spørsmål for deg."
+            />
+          </div>
+          <button
+            type="button"
+            onClick={leggTilSporsmal}
+            className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors active:bg-primary/20"
+          >
+            + Legg til
+          </button>
+        </div>
+
+        {sporsmalRader.length === 0 ? (
+          <p className="mt-3 text-sm text-foreground/50">
+            Ingen spørsmål. Legg til egne ja/nei-spørsmål til gjestene, f.eks. &quot;Vil du sitte på med felles
+            taxi?&quot;
+          </p>
+        ) : (
+          <ul className="mt-4 flex flex-col gap-3">
+            {sporsmalRader.map((rad, i) => (
+              <li key={rad.key} className="flex items-center gap-2">
+                {rad.eksisterendeId && <input type="hidden" name="sporsmalId" value={rad.eksisterendeId} />}
+                {!rad.eksisterendeId && <input type="hidden" name="sporsmalId" value="" />}
+                <input
+                  name="sporsmalTekst"
+                  type="text"
+                  defaultValue={sporsmal.find((s) => s.id === rad.eksisterendeId)?.tekst}
+                  onBlur={normaliserOnBlur}
+                  placeholder="F.eks. Vil du sitte på med felles taxi?"
+                  className={`${inputClass} flex-1`}
+                />
+                <button
+                  type="button"
+                  onClick={() => fjernSporsmal(rad.key)}
+                  aria-label={`Fjern spørsmål ${i + 1}`}
+                  title="Fjern spørsmål"
+                  className="shrink-0 rounded-md text-sm font-medium text-foreground/40 transition-colors active:text-foreground/70"
+                >
+                  Fjern
+                </button>
+              </li>
             ))}
           </ul>
         )}

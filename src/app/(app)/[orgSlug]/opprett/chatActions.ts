@@ -187,6 +187,12 @@ Instrukser:
 - Hvis arrangøren sier noe som "trenger å vite om noen kan kjøre", "samkjøring",
   "kan noen ta med bil/skyss", eller lignende, sett "sporOmKjoring" til true med det samme —
   ikke spør om det på nytt, det er allerede besvart.
+- Hvis arrangøren vil spørre gjestene om noe konkret med et ja/nei-svar (typen "kan vi spørre
+  om de vil sitte på med felles taxi", "vil folk ha alkoholfritt", "kommer de med partner"),
+  legg det til som et eget objekt i "sporsmal" med et kort, direkte formulert ja/nei-spørsmål
+  — ikke lag et eget delarrangement eller programpost av dette. Foreslå gjerne selv et par
+  passende ja/nei-spørsmål ut fra typen arrangement (transport, kostbehov, partner/pluss én)
+  hvis det virker relevant, men ikke dikt opp mange — 1-3 er nok.
 - "utkast" krever minst tittel, tidspunkt og stedNavn for å bli et fullstendig objekt — hvis
   alt annet er kjent (varighet, program, kjøring) men stedNavn mangler, ikke spør om noe du
   allerede vet svaret på; spør konkret og kun om stedet (typen "hvor blir go-kartingen, og er

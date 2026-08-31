@@ -2,7 +2,18 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, arrangementSvar, delarrangementer, grupper, organisasjoner, personer, svar, svarStatus } from "@/db/schema";
+import {
+  arrangementer,
+  arrangementSporsmal,
+  arrangementSvar,
+  delarrangementer,
+  grupper,
+  organisasjoner,
+  personer,
+  sporsmalSvar,
+  svar,
+  svarStatus,
+} from "@/db/schema";
 import { IconCar, IconHitchhike } from "@/components/icons";
 import { AvvisGjestKnapp } from "@/components/AvvisGjestKnapp";
 import { ForhandsvisningModal } from "@/components/ForhandsvisningModal";
@@ -14,7 +25,7 @@ import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
 import { PurrKnapp } from "@/components/PurrKnapp";
 import { VaerBadge } from "@/components/VaerBadge";
 import { normaliserAllergi } from "@/lib/allergi";
-import { geokodeAdresse } from "@/lib/geokoding";
+import { forkortAdresse, hentKoordinat, mapsLenke } from "@/lib/geokoding";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
@@ -52,34 +63,51 @@ export default async function ArrangorSide({ params }: Props) {
     return <OrgLoggInnForm orgSlug={organisasjon.slug} orgNavn={organisasjon.navn} neste={`/a/${kortkode}`} />;
   }
 
-  const [deler, gjester, orgGrupper, invitertRoster, alleSvarRader, alleOverordnetSvarRader] = await Promise.all([
-    db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
-    db.select().from(personer).where(eq(personer.organisasjonId, arrangement.organisasjonId)),
-    db.select({ id: grupper.id, navn: grupper.navn }).from(grupper).where(eq(grupper.organisasjonId, arrangement.organisasjonId)),
-    hentInvitertRoster(arrangement.id, arrangement.organisasjonId),
-    db
-      .select({ personId: svar.personId, delarrangementId: svar.delarrangementId, status: svar.status })
-      .from(svar)
-      .innerJoin(personer, eq(svar.personId, personer.id))
-      .where(and(eq(personer.organisasjonId, arrangement.organisasjonId), eq(personer.verified, true))),
-    db
-      .select({
-        personId: arrangementSvar.personId,
-        status: arrangementSvar.status,
-        kjoring: arrangementSvar.kjoring,
-        kjoringPlasser: arrangementSvar.kjoringPlasser,
-        kommentar: arrangementSvar.kommentar,
-      })
-      .from(arrangementSvar)
-      .innerJoin(personer, eq(arrangementSvar.personId, personer.id))
-      .where(
-        and(
-          eq(arrangementSvar.arrangementId, arrangement.id),
-          eq(personer.organisasjonId, arrangement.organisasjonId),
-          eq(personer.verified, true),
+  const [deler, gjester, orgGrupper, invitertRoster, alleSvarRader, alleOverordnetSvarRader, sporsmalRader, alleSporsmalSvarRader] =
+    await Promise.all([
+      db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
+      db.select().from(personer).where(eq(personer.organisasjonId, arrangement.organisasjonId)),
+      db.select({ id: grupper.id, navn: grupper.navn }).from(grupper).where(eq(grupper.organisasjonId, arrangement.organisasjonId)),
+      hentInvitertRoster(arrangement.id, arrangement.organisasjonId),
+      db
+        .select({ personId: svar.personId, delarrangementId: svar.delarrangementId, status: svar.status })
+        .from(svar)
+        .innerJoin(personer, eq(svar.personId, personer.id))
+        .where(and(eq(personer.organisasjonId, arrangement.organisasjonId), eq(personer.verified, true))),
+      db
+        .select({
+          personId: arrangementSvar.personId,
+          status: arrangementSvar.status,
+          kjoring: arrangementSvar.kjoring,
+          kjoringPlasser: arrangementSvar.kjoringPlasser,
+          kommentar: arrangementSvar.kommentar,
+        })
+        .from(arrangementSvar)
+        .innerJoin(personer, eq(arrangementSvar.personId, personer.id))
+        .where(
+          and(
+            eq(arrangementSvar.arrangementId, arrangement.id),
+            eq(personer.organisasjonId, arrangement.organisasjonId),
+            eq(personer.verified, true),
+          ),
         ),
-      ),
-  ]);
+      db
+        .select({ id: arrangementSporsmal.id, tekst: arrangementSporsmal.tekst, rekkefolge: arrangementSporsmal.rekkefolge })
+        .from(arrangementSporsmal)
+        .where(eq(arrangementSporsmal.arrangementId, arrangement.id)),
+      db
+        .select({ personId: sporsmalSvar.personId, sporsmalId: sporsmalSvar.sporsmalId, svar: sporsmalSvar.svar })
+        .from(sporsmalSvar)
+        .innerJoin(personer, eq(sporsmalSvar.personId, personer.id))
+        .innerJoin(arrangementSporsmal, eq(sporsmalSvar.sporsmalId, arrangementSporsmal.id))
+        .where(
+          and(
+            eq(arrangementSporsmal.arrangementId, arrangement.id),
+            eq(personer.organisasjonId, arrangement.organisasjonId),
+            eq(personer.verified, true),
+          ),
+        ),
+    ]);
 
   // Godkjenningskøen forblir org-bred (uverifiserte gjester er ikke koblet til noen
   // gruppe-invitasjon ennå), mens gjesteliste/opptelling avgrenses til den inviterte
@@ -90,6 +118,8 @@ export default async function ArrangorSide({ params }: Props) {
   const ventendeGjester = gjester.filter((g) => !g.verified);
   const alleSvar = alleSvarRader.filter((s) => invitertIds.has(s.personId));
   const alleOverordnetSvar = alleOverordnetSvarRader.filter((s) => invitertIds.has(s.personId));
+  const sporsmal = [...sporsmalRader].sort((a, b) => a.rekkefolge - b.rekkefolge);
+  const alleSporsmalSvar = alleSporsmalSvarRader.filter((s) => invitertIds.has(s.personId));
   const navnPerPersonId = new Map(gjester.map((g) => [g.id, g.navn]));
 
   const overordnetStatusPerPerson = new Map(alleOverordnetSvar.map((s) => [s.personId, s.status]));
@@ -138,7 +168,7 @@ export default async function ArrangorSide({ params }: Props) {
   }
   const allergiRader = [...allergiOversikt.entries()].sort((a, b) => a[0].localeCompare(b[0], "nb"));
 
-  const koordinat = await geokodeAdresse(arrangement.stedNavn);
+  const koordinat = await hentKoordinat(arrangement);
   const vaer = koordinat ? await hentVaermelding(koordinat, arrangement.tidspunkt) : null;
 
   const host = (await headers()).get("host");
@@ -211,7 +241,14 @@ export default async function ArrangorSide({ params }: Props) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-3 text-sm text-foreground/60">
-          <span>{arrangement.stedNavn}</span>
+          <a
+            href={mapsLenke(arrangement.stedNavn, koordinat)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
+          >
+            {forkortAdresse(arrangement.stedNavn)}
+          </a>
           {vaer && <VaerBadge vaer={vaer} />}
         </p>
         <div className="flex items-center gap-2">
@@ -223,10 +260,13 @@ export default async function ArrangorSide({ params }: Props) {
             tidspunkt={arrangement.tidspunkt}
             sluttTidspunkt={arrangement.sluttTidspunkt}
             stedNavn={arrangement.stedNavn}
+            stedLat={arrangement.stedLat}
+            stedLng={arrangement.stedLng}
             infotekst={arrangement.infotekst}
             allergener={arrangement.allergener}
             sporOmKjoring={arrangement.sporOmKjoring}
             deler={deler}
+            sporsmal={sporsmal}
           />
         </div>
       </div>
@@ -345,6 +385,63 @@ export default async function ArrangorSide({ params }: Props) {
               </ul>
             )}
           </section>
+
+          {sporsmal.length > 0 && (
+            <section aria-labelledby="sporsmal-heading" className={cardClass}>
+              <h2 id="sporsmal-heading" className="text-base font-semibold">
+                Generelle spørsmål
+              </h2>
+              <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {sporsmal.map((sp) => {
+                  const spSvar = alleSporsmalSvar.filter((s) => s.sporsmalId === sp.id);
+                  const jaNavn = spSvar
+                    .filter((s) => s.svar)
+                    .map((s) => navnPerPersonId.get(s.personId))
+                    .filter((n): n is string => Boolean(n));
+                  const neiNavn = spSvar
+                    .filter((s) => !s.svar)
+                    .map((s) => navnPerPersonId.get(s.personId))
+                    .filter((n): n is string => Boolean(n));
+                  return (
+                    <li key={sp.id} className="rounded-xl bg-background p-4">
+                      <p className="font-medium">{sp.tekst}</p>
+                      <p className="mt-3 text-2xl font-bold text-primary">{jaNavn.length} ja</p>
+                      <p className="mt-0.5 text-sm text-foreground/50">{neiNavn.length} nei</p>
+                      {spSvar.length > 0 && (
+                        <details className="mt-3">
+                          <summary className="cursor-pointer text-xs font-medium text-primary">Se navn</summary>
+                          <div className="mt-2 flex flex-col gap-2">
+                            {[
+                              { label: "Ja", navn: jaNavn },
+                              { label: "Nei", navn: neiNavn },
+                            ].map((gruppe) =>
+                              gruppe.navn.length === 0 ? null : (
+                                <div key={gruppe.label}>
+                                  <p className="text-xs font-medium text-foreground/60">
+                                    {gruppe.label} ({gruppe.navn.length})
+                                  </p>
+                                  <ul className="mt-1 flex flex-wrap gap-1.5">
+                                    {gruppe.navn.map((navn) => (
+                                      <li
+                                        key={navn}
+                                        className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                                      >
+                                        {navn}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ),
+                            )}
+                          </div>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
         </div>
 
         <div className="flex flex-col gap-6">

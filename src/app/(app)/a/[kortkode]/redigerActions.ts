@@ -4,7 +4,16 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { arrangementer, arrangementGrupper, arrangementSvar, delarrangementer, organisasjoner, svar } from "@/db/schema";
+import {
+  arrangementer,
+  arrangementGrupper,
+  arrangementSporsmal,
+  arrangementSvar,
+  delarrangementer,
+  organisasjoner,
+  sporsmalSvar,
+  svar,
+} from "@/db/schema";
 import { nyId } from "@/lib/id";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { tilSetningsformat } from "@/lib/tekstFormat";
@@ -15,6 +24,14 @@ function parseDato(raw: string): Date | null {
   if (!raw) return null;
   const dato = new Date(raw);
   return Number.isNaN(dato.getTime()) ? null : dato;
+}
+
+// Skjulte stedLat/stedLng-felt (StedAutocomplete.tsx) sender alltid en tom streng
+// når arrangøren ikke har valgt et Nominatim-treff — skiller det fra en ekte 0-verdi.
+function parseKoordinat(raw: string): number | null {
+  if (!raw) return null;
+  const tall = Number.parseFloat(raw);
+  return Number.isNaN(tall) ? null : tall;
 }
 
 export async function oppdaterArrangement(
@@ -35,6 +52,8 @@ export async function oppdaterArrangement(
   const tittel = tilSetningsformat(String(formData.get("tittel") ?? "").trim());
   const tidspunktRaw = String(formData.get("tidspunkt") ?? "");
   const stedNavn = String(formData.get("stedNavn") ?? "").trim();
+  const stedLat = parseKoordinat(String(formData.get("stedLat") ?? ""));
+  const stedLng = parseKoordinat(String(formData.get("stedLng") ?? ""));
   const infotekst = tilSetningsformat(String(formData.get("infotekst") ?? "").trim()) || null;
   const allergenerListe = String(formData.get("allergener") ?? "")
     .split(",")
@@ -58,6 +77,14 @@ export async function oppdaterArrangement(
   const delarrangementTidspunkt = formData.getAll("delarrangementTidspunkt").map(String);
   const delarrangementSluttTidspunkt = formData.getAll("delarrangementSluttTidspunkt").map(String);
   const delarrangementSted = formData.getAll("delarrangementSted").map(String);
+  const delarrangementStedLat = formData.getAll("delarrangementStedLat").map(String);
+  const delarrangementStedLng = formData.getAll("delarrangementStedLng").map(String);
+  const sporsmalId = formData.getAll("sporsmalId").map(String);
+  const sporsmalTekst = formData.getAll("sporsmalTekst").map(String);
+
+  const innsendteSporsmalRader = sporsmalTekst
+    .map((tekst, i) => ({ id: sporsmalId[i]?.trim() || null, tekst: tilSetningsformat(tekst.trim()) }))
+    .filter((rad) => rad.tekst);
 
   const innsendteRader = delarrangementNavn
     .map((navn, i) => ({
@@ -66,6 +93,8 @@ export async function oppdaterArrangement(
       tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
       sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
       stedNavn: delarrangementSted[i]?.trim() || null,
+      stedLat: parseKoordinat(delarrangementStedLat[i] ?? ""),
+      stedLng: parseKoordinat(delarrangementStedLng[i] ?? ""),
       matservering: formData.get(`delarrangementMatservering-${i}`) === "on",
       matType: String(formData.get(`delarrangementMatType-${i}`) ?? "").trim() || null,
     }))
@@ -74,7 +103,7 @@ export async function oppdaterArrangement(
   try {
     await db
       .update(arrangementer)
-      .set({ tittel, tidspunkt, sluttTidspunkt, stedNavn, infotekst, allergener, sporOmKjoring })
+      .set({ tittel, tidspunkt, sluttTidspunkt, stedNavn, stedLat, stedLng, infotekst, allergener, sporOmKjoring })
       .where(eq(arrangementer.id, arrangementId));
 
     const eksisterendeDeler = await db
@@ -103,6 +132,8 @@ export async function oppdaterArrangement(
             tidspunkt: rad.tidspunkt,
             sluttTidspunkt: rad.sluttTidspunkt,
             stedNavn: rad.stedNavn,
+            stedLat: rad.stedLat,
+            stedLng: rad.stedLng,
             matservering: rad.matservering,
             matType: rad.matservering ? rad.matType : null,
           })
@@ -115,9 +146,35 @@ export async function oppdaterArrangement(
           tidspunkt: rad.tidspunkt,
           sluttTidspunkt: rad.sluttTidspunkt,
           stedNavn: rad.stedNavn,
+          stedLat: rad.stedLat,
+          stedLng: rad.stedLng,
           matservering: rad.matservering,
           matType: rad.matservering ? rad.matType : null,
         });
+      }
+    }
+
+    const eksisterendeSporsmal = await db
+      .select({ id: arrangementSporsmal.id })
+      .from(arrangementSporsmal)
+      .where(eq(arrangementSporsmal.arrangementId, arrangementId));
+    const eksisterendeSporsmalIder = new Set(eksisterendeSporsmal.map((s) => s.id));
+    const innsendteSporsmalIder = new Set(innsendteSporsmalRader.filter((r) => r.id).map((r) => r.id as string));
+
+    // Samme begrunnelse som for delarrangementer over — sletter tilhørende
+    // sporsmal_svar-rader eksplisitt før selve spørsmålet, ingen ekte FK-cascade.
+    const sletteSporsmalIder = [...eksisterendeSporsmalIder].filter((id) => !innsendteSporsmalIder.has(id));
+    for (const id of sletteSporsmalIder) {
+      await db.delete(sporsmalSvar).where(eq(sporsmalSvar.sporsmalId, id));
+      await db.delete(arrangementSporsmal).where(eq(arrangementSporsmal.id, id));
+    }
+
+    for (let i = 0; i < innsendteSporsmalRader.length; i++) {
+      const rad = innsendteSporsmalRader[i];
+      if (rad.id && eksisterendeSporsmalIder.has(rad.id)) {
+        await db.update(arrangementSporsmal).set({ tekst: rad.tekst, rekkefolge: i }).where(eq(arrangementSporsmal.id, rad.id));
+      } else {
+        await db.insert(arrangementSporsmal).values({ id: nyId(), arrangementId, tekst: rad.tekst, rekkefolge: i });
       }
     }
   } catch (err) {
@@ -165,6 +222,14 @@ export async function slettArrangement(
       await db.delete(svar).where(eq(svar.delarrangementId, del.id));
     }
     await db.delete(delarrangementer).where(eq(delarrangementer.arrangementId, arrangementId));
+    const sporsmal = await db
+      .select({ id: arrangementSporsmal.id })
+      .from(arrangementSporsmal)
+      .where(eq(arrangementSporsmal.arrangementId, arrangementId));
+    for (const s of sporsmal) {
+      await db.delete(sporsmalSvar).where(eq(sporsmalSvar.sporsmalId, s.id));
+    }
+    await db.delete(arrangementSporsmal).where(eq(arrangementSporsmal.arrangementId, arrangementId));
     await db.delete(arrangementSvar).where(eq(arrangementSvar.arrangementId, arrangementId));
     await db.delete(arrangementGrupper).where(eq(arrangementGrupper.arrangementId, arrangementId));
     await db.delete(arrangementer).where(eq(arrangementer.id, arrangementId));

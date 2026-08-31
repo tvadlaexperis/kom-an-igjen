@@ -12,6 +12,8 @@ type Del = {
   tidspunkt: Date;
   sluttTidspunkt: Date | null;
   stedNavn: string | null;
+  stedLat: number | null;
+  stedLng: number | null;
   matservering: boolean;
   matType: string | null;
 };

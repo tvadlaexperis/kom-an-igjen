@@ -13,9 +13,16 @@ import {
 } from "@/app/(app)/[orgSlug]/opprett/actions";
 import type { UtkastData } from "@/app/(app)/[orgSlug]/opprett/chatActions";
 import { DateTimeField, tilDatoVerdi } from "@/components/DateTimeField";
-import { IconAlertTriangle } from "@/components/icons";
+import { IconAlertTriangle, IconChevronDown } from "@/components/icons";
+import { InfoTooltip } from "@/components/InfoTooltip";
+import { StedAutocomplete } from "@/components/StedAutocomplete";
 import { SubmitButton } from "@/components/SubmitButton";
 import { tilSetningsformat } from "@/lib/tekstFormat";
+
+function tilNorskListe(deler: string[]): string {
+  if (deler.length <= 1) return deler.join("");
+  return `${deler.slice(0, -1).join(", ")} og ${deler.at(-1)}`;
+}
 
 function normaliserOnBlur(
   e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -30,6 +37,7 @@ const labelClass = "text-sm font-medium text-foreground/80";
 const cardClass = "rounded-2xl bg-surface p-5";
 
 type DelRad = { key: string };
+type SporsmalRad = { key: string; tekst?: string };
 type ProgramUtkast = NonNullable<UtkastData["program"]>[number];
 
 const initialState: OpprettArrangementState = {};
@@ -124,10 +132,11 @@ function ProgramPostRad({
         <label htmlFor={`${formId}-del-${index}-sted`} className="sr-only">
           Sted for programpost {index + 1}
         </label>
-        <input
+        <StedAutocomplete
           id={`${formId}-del-${index}-sted`}
           name="delarrangementSted"
-          type="text"
+          latName="delarrangementStedLat"
+          lngName="delarrangementStedLng"
           defaultValue={defaultValues?.stedNavn}
           placeholder="Sted (valgfritt — arver hovedarrangementets hvis tomt)"
           className={`${inputClass} bg-surface`}
@@ -205,6 +214,9 @@ export function OpprettForm({
   const [delrader, setDelrader] = useState<DelRad[]>(() =>
     (defaultVerdier?.program ?? []).map((_, i) => ({ key: `utkast-${i}` })),
   );
+  const [sporsmalRader, setSporsmalRader] = useState<SporsmalRad[]>(() =>
+    (defaultVerdier?.sporsmal ?? []).map((s, i) => ({ key: `utkast-${i}`, tekst: s.tekst })),
+  );
   const formId = useId();
 
   const [start, setStart] = useState<CalendarDateTime | null>(() =>
@@ -236,6 +248,14 @@ export function OpprettForm({
 
   function fjernDelarrangement(key: string) {
     setDelrader((rader) => rader.filter((r) => r.key !== key));
+  }
+
+  function leggTilSporsmal() {
+    setSporsmalRader((rader) => [...rader, { key: `${Date.now()}-${rader.length}` }]);
+  }
+
+  function fjernSporsmal(key: string) {
+    setSporsmalRader((rader) => rader.filter((r) => r.key !== key));
   }
 
   return (
@@ -284,10 +304,11 @@ export function OpprettForm({
             <label htmlFor={`${formId}-sted`} className={labelClass}>
               Sted
             </label>
-            <input
+            <StedAutocomplete
               id={`${formId}-sted`}
               name="stedNavn"
-              type="text"
+              latName="stedLat"
+              lngName="stedLng"
               required
               defaultValue={defaultVerdier?.stedNavn}
               placeholder="Adresse eller stedsnavn"
@@ -374,13 +395,81 @@ export function OpprettForm({
         )}
       </div>
 
+      <div className={cardClass}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-base font-semibold">Generelle spørsmål</h2>
+            <InfoTooltip
+              label="Om generelle spørsmål"
+              tekst="Gjestene svarer ja eller nei på hvert spørsmål når de melder seg på. Du kan også be chatboten over om å legge til slike spørsmål for deg."
+            />
+          </div>
+          <button
+            type="button"
+            onClick={leggTilSporsmal}
+            className="rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors active:bg-primary/20"
+          >
+            + Legg til
+          </button>
+        </div>
+
+        {sporsmalRader.length === 0 ? (
+          <p className="mt-3 text-sm text-foreground/50">
+            Valgfritt — still egne ja/nei-spørsmål til gjestene, f.eks. &quot;Vil du
+            sitte på med felles taxi?&quot;
+          </p>
+        ) : (
+          <ul className="mt-4 flex flex-col gap-3">
+            {sporsmalRader.map((rad, i) => (
+              <li key={rad.key} className="flex items-center gap-2">
+                <input
+                  name="sporsmalTekst"
+                  type="text"
+                  defaultValue={rad.tekst}
+                  placeholder="F.eks. Vil du sitte på med felles taxi?"
+                  className={`${inputClass} flex-1`}
+                />
+                <button
+                  type="button"
+                  onClick={() => fjernSporsmal(rad.key)}
+                  aria-label={`Fjern spørsmål ${i + 1}`}
+                  title="Fjern spørsmål"
+                  className="shrink-0 rounded-md text-sm font-medium text-foreground/40 transition-colors active:text-foreground/70"
+                >
+                  Fjern
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {grupper && grupper.length > 0 && (
         <div className={cardClass}>
           <h2 className="text-base font-semibold">Hvem er invitert</h2>
-          <p className="mt-1 text-sm text-foreground/60">
-            Ingen valgt = hele teamet er invitert. E-post sendes automatisk til de inviterte med registrert
-            e-post når du trykker «Opprett arrangement» nederst.
+          <p className="mt-1 text-xs text-foreground/60">
+            {valgteGrupper.size > 0
+              ? `E-post sendes automatisk til ${tilNorskListe(
+                  grupper.filter((g) => valgteGrupper.has(g.id)).map((g) => g.navn),
+                )}.`
+              : "Ingen valgt = hele teamet inviteres automatisk på e-post."}
           </p>
+          <details className="group mt-1">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-primary outline-none [&::-webkit-details-marker]:hidden">
+              Vis hvem ({inviterte.length})
+              <IconChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            </summary>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {inviterte.map((m) => (
+                <li
+                  key={m.id}
+                  className="rounded-full bg-background px-2.5 py-1 text-xs text-foreground/70"
+                >
+                  {m.navn}
+                </li>
+              ))}
+            </ul>
+          </details>
           <ul className="mt-3 flex flex-wrap gap-2">
             {grupper.map((g) => (
               <li key={g.id}>

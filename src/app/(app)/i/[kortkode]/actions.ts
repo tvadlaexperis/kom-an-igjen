@@ -6,12 +6,14 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
   arrangementer,
+  arrangementSporsmal,
   arrangementSvar,
   delarrangementer,
   grupper,
   kjoringStatus,
   personer,
   personGrupper,
+  sporsmalSvar,
   svar,
   svarStatus,
   type KjoringStatus,
@@ -47,6 +49,8 @@ export async function sendSvar(
     .filter(Boolean);
   const delarrangementIder = formData.getAll("delarrangementId").map(String);
   const delarrangementStatuser = formData.getAll("delarrangementStatus").map(String);
+  const sporsmalIder = formData.getAll("sporsmalId").map(String);
+  const sporsmalSvarVerdier = formData.getAll("sporsmalSvar").map(String);
   const overordnetStatus = String(formData.get("overordnetStatus") ?? "");
   const kjoringRaw = String(formData.get("kjoring") ?? "");
   const kjoringPlasserRaw = String(formData.get("kjoringPlasser") ?? "");
@@ -71,6 +75,12 @@ export async function sendSvar(
       .from(delarrangementer)
       .where(eq(delarrangementer.arrangementId, arrangement.id));
     const gyldigeDelIder = new Set(deler.map((d) => d.id));
+
+    const sporsmalRader = await db
+      .select({ id: arrangementSporsmal.id })
+      .from(arrangementSporsmal)
+      .where(eq(arrangementSporsmal.arrangementId, arrangement.id));
+    const gyldigeSporsmalIder = new Set(sporsmalRader.map((s) => s.id));
 
     let aktivPersonId: string;
     let verified: boolean;
@@ -131,6 +141,17 @@ export async function sendSvar(
         .onConflictDoUpdate({ target: [svar.personId, svar.delarrangementId], set: { status } });
     }
 
+    for (let i = 0; i < sporsmalIder.length; i++) {
+      const spId = sporsmalIder[i];
+      const svarVerdi = sporsmalSvarVerdier[i];
+      if (!gyldigeSporsmalIder.has(spId) || (svarVerdi !== "ja" && svarVerdi !== "nei")) continue;
+      const svarBool = svarVerdi === "ja";
+      await db
+        .insert(sporsmalSvar)
+        .values({ id: nyId(), personId: aktivPersonId, sporsmalId: spId, svar: svarBool })
+        .onConflictDoUpdate({ target: [sporsmalSvar.personId, sporsmalSvar.sporsmalId], set: { svar: svarBool } });
+    }
+
     if (erGyldigStatus(overordnetStatus)) {
       await db
         .insert(arrangementSvar)
@@ -166,6 +187,7 @@ export type GjesteInfo = {
   overordnetStatus: SvarStatus | null;
   kjoring: KjoringStatus | null;
   kjoringPlasser: number | null;
+  sporsmalSvar: { sporsmalId: string; svar: boolean }[];
 };
 
 // personId hentes fra en offentlig, uinnlogget roster-liste ({id, navn} for hele org-et,
@@ -199,7 +221,7 @@ export async function hentGjesteInfo(kortkode: string, personId: string): Promis
   const person = personRader[0];
   if (!person) return null;
 
-  const [eksisterendeSvar, eksisterendeOverordnet] = await Promise.all([
+  const [eksisterendeSvar, eksisterendeOverordnet, eksisterendeSporsmalSvar] = await Promise.all([
     db
       .select({ delarrangementId: svar.delarrangementId, status: svar.status })
       .from(svar)
@@ -214,6 +236,11 @@ export async function hentGjesteInfo(kortkode: string, personId: string): Promis
       .from(arrangementSvar)
       .where(and(eq(arrangementSvar.personId, personId), eq(arrangementSvar.arrangementId, arrangement.id)))
       .limit(1),
+    db
+      .select({ sporsmalId: sporsmalSvar.sporsmalId, svar: sporsmalSvar.svar })
+      .from(sporsmalSvar)
+      .innerJoin(arrangementSporsmal, eq(sporsmalSvar.sporsmalId, arrangementSporsmal.id))
+      .where(and(eq(sporsmalSvar.personId, personId), eq(arrangementSporsmal.arrangementId, arrangement.id))),
   ]);
 
   return {
@@ -223,5 +250,6 @@ export async function hentGjesteInfo(kortkode: string, personId: string): Promis
     overordnetStatus: eksisterendeOverordnet[0]?.status ?? null,
     kjoring: eksisterendeOverordnet[0]?.kjoring ?? null,
     kjoringPlasser: eksisterendeOverordnet[0]?.kjoringPlasser ?? null,
+    sporsmalSvar: eksisterendeSporsmalSvar,
   };
 }

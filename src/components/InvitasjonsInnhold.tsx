@@ -1,7 +1,7 @@
 import { Kart } from "@/components/Kart";
 import { VaerBadge } from "@/components/VaerBadge";
 import { IconCalendar } from "@/components/icons";
-import type { Koordinat } from "@/lib/geokoding";
+import { forkortAdresse, mapsLenke, type Koordinat } from "@/lib/geokoding";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
 import type { Vaermelding } from "@/lib/vaermelding";
 
@@ -28,6 +28,8 @@ type Del = {
   tidspunkt: Date;
   sluttTidspunkt: Date | null;
   stedNavn: string | null;
+  stedLat: number | null;
+  stedLng: number | null;
   matservering: boolean;
   matType: string | null;
 };
@@ -65,7 +67,14 @@ export function InvitasjonsInnhold({
           {formaterPeriode(arrangement.tidspunkt, arrangement.sluttTidspunkt)}
         </p>
         <p className="flex items-center gap-3 text-sm text-foreground/60">
-          <span>{arrangement.stedNavn}</span>
+          <a
+            href={mapsLenke(arrangement.stedNavn, koordinat)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
+          >
+            {forkortAdresse(arrangement.stedNavn)}
+          </a>
           {vaer && <VaerBadge vaer={vaer} />}
         </p>
         <a
@@ -116,7 +125,23 @@ export function InvitasjonsInnhold({
               <li key={del.id} className="rounded-xl bg-background p-3">
                 <p className="font-medium">{del.navn}</p>
                 <p className="text-sm text-foreground/60">{formaterPeriode(del.tidspunkt, del.sluttTidspunkt)}</p>
-                {del.stedNavn && <p className="text-sm text-foreground/60">{del.stedNavn}</p>}
+                {del.stedNavn && (
+                  <p className="text-sm text-foreground/60">
+                    <a
+                      href={mapsLenke(
+                        del.stedNavn,
+                        del.stedLat !== null && del.stedLng !== null
+                          ? { lat: del.stedLat, lon: del.stedLng }
+                          : null,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
+                    >
+                      {forkortAdresse(del.stedNavn)}
+                    </a>
+                  </p>
+                )}
                 {del.matservering && (
                   <p className="text-sm text-foreground/60">
                     Matservering{del.matType ? `: ${del.matType}` : ""}
