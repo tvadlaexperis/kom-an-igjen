@@ -81,6 +81,9 @@ export function MedlemsListe({
     const matcherGruppe = filterGruppe === "alle" || m.gruppeIder.includes(filterGruppe);
     return matcherSok && matcherGruppe;
   });
+  const antallPerGruppe = new Map(
+    grupper.map((g) => [g.id, medlemmer.filter((m) => m.gruppeIder.includes(g.id)).length]),
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,11 +116,17 @@ export function MedlemsListe({
             />
             {grupper.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                <FilterChip navn="Alle" aktiv={filterGruppe === "alle"} onClick={() => setFilterGruppe("alle")} />
+                <FilterChip
+                  navn="Alle"
+                  antall={medlemmer.length}
+                  aktiv={filterGruppe === "alle"}
+                  onClick={() => setFilterGruppe("alle")}
+                />
                 {grupper.map((g) => (
                   <FilterChip
                     key={g.id}
                     navn={g.navn}
+                    antall={antallPerGruppe.get(g.id) ?? 0}
                     aktiv={filterGruppe === g.id}
                     onClick={() => setFilterGruppe(g.id)}
                   />
@@ -153,7 +162,17 @@ export function MedlemsListe({
   );
 }
 
-function FilterChip({ navn, aktiv, onClick }: { navn: string; aktiv: boolean; onClick: () => void }) {
+function FilterChip({
+  navn,
+  antall,
+  aktiv,
+  onClick,
+}: {
+  navn: string;
+  antall?: number;
+  aktiv: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
@@ -164,6 +183,7 @@ function FilterChip({ navn, aktiv, onClick }: { navn: string; aktiv: boolean; on
       }`}
     >
       {navn}
+      {antall !== undefined && ` (${antall})`}
     </button>
   );
 }

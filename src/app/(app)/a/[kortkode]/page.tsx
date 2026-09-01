@@ -220,6 +220,12 @@ export default async function ArrangorSide({ params }: Props) {
     const allergier = gjest.allergier.map(normaliserAllergi).filter(Boolean);
     const status = overordnetStatusPerPerson.get(gjest.id);
     const harSvartPaSporsmal = sporsmalSvartPersonIder.has(gjest.id);
+    const gjestSporsmalSvar = sporsmal
+      .map((sp) => {
+        const svarRad = alleSporsmalSvar.find((s) => s.personId === gjest.id && s.sporsmalId === sp.id);
+        return svarRad ? `${sp.tekst}: ${svarRad.svar ? "Ja" : "Nei"}` : null;
+      })
+      .filter((tekst): tekst is string => Boolean(tekst));
     // Hele raden tintes i status-fargen (bruker: "kunne ikke hele den boksen
     // være grønn?"). Den tidligere separate statusprikken er fjernet igjen —
     // den var aria-hidden (ga null skjermleser-verdi utover sr-only-labelen
@@ -285,10 +291,10 @@ export default async function ArrangorSide({ params }: Props) {
               </HoverLabel>
             )}
           {sporsmal.length > 0 && harSvartPaSporsmal && (
-            <HoverLabel tekst="Har svart på generelle spørsmål">
+            <HoverLabel tekst={gjestSporsmalSvar.join(" · ")}>
               <span className={farge}>
                 <IconQuestion className="h-4 w-4" />
-                <span className="sr-only">Har svart på generelle spørsmål</span>
+                <span className="sr-only">{gjestSporsmalSvar.join(". ")}</span>
               </span>
             </HoverLabel>
           )}
