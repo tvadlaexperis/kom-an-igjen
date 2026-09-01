@@ -16,6 +16,12 @@
      --primary) — brukes f.eks. på "Kommer ikke"-tallet i statkortene på
      arrangørsiden, se claude.md-beslutning 2026-08-26. */
   --negativ: #6b0000;
+  /* Status-fargekoding på gjestelistens filterfaner/rad-indikatorer (Kommer/
+     Kommer kanskje/Ikke svart) — samme "mørk i lys modus, lys i mørk modus"-
+     kontrastprinsipp som --primary/--negativ. Se claude.md-beslutning
+     2026-09-01. */
+  --positiv: #166534;
+  --advarsel: #92400e;
   --border: rgba(0, 0, 0, 0.08);
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
@@ -33,6 +39,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-negativ: var(--negativ);
+  --color-positiv: var(--positiv);
+  --color-advarsel: var(--advarsel);
   --color-border: var(--border);
   --font-sans: var(--font-sans);
   --font-wordmark: var(--font-wordmark);
@@ -57,6 +65,8 @@
        (~6,9:1 mot #121214). */
     --primary: #6fa3c9;
     --negativ: #e05252;
+    --positiv: #4ade80;
+    --advarsel: #fbbf24;
     --border: rgba(255, 255, 255, 0.12);
   }
 }
@@ -67,6 +77,8 @@
   --surface: #1c1c1e;
   --primary: #6fa3c9;
   --negativ: #e05252;
+  --positiv: #4ade80;
+  --advarsel: #fbbf24;
   --border: rgba(255, 255, 255, 0.12);
 }
 

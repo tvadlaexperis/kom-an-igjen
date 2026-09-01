@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
@@ -10,6 +10,7 @@ import {
   arrangementSporsmal,
   arrangementSvar,
   delarrangementer,
+  grupper,
   organisasjoner,
   sporsmalSvar,
   svar,
@@ -82,6 +83,7 @@ export async function oppdaterArrangement(
   const delarrangementStedLng = formData.getAll("delarrangementStedLng").map(String);
   const sporsmalId = formData.getAll("sporsmalId").map(String);
   const sporsmalTekst = formData.getAll("sporsmalTekst").map(String);
+  const valgteGruppeIder = formData.getAll("gruppeId").map(String);
 
   const innsendteSporsmalRader = sporsmalTekst
     .map((tekst, i) => ({ id: sporsmalId[i]?.trim() || null, tekst: tilSetningsformat(tekst.trim()) }))
@@ -182,6 +184,22 @@ export async function oppdaterArrangement(
         await db.update(arrangementSporsmal).set({ tekst: rad.tekst, rekkefolge: i }).where(eq(arrangementSporsmal.id, rad.id));
       } else {
         await db.insert(arrangementSporsmal).values({ id: nyId(), arrangementId, tekst: rad.tekst, rekkefolge: i });
+      }
+    }
+
+    // Erstatt hele gruppe-scopingen med det som ble sendt inn — samme
+    // "slett alt, sett inn nytt"-mønster som resten av funksjonen. Tom liste
+    // betyr "hele organisasjonen er invitert" (se hentInvitertRoster).
+    await db.delete(arrangementGrupper).where(eq(arrangementGrupper.arrangementId, arrangementId));
+    if (valgteGruppeIder.length > 0) {
+      const gyldigeGrupper = await db
+        .select({ id: grupper.id })
+        .from(grupper)
+        .where(and(eq(grupper.organisasjonId, eksisterende.organisasjonId), inArray(grupper.id, valgteGruppeIder)));
+      if (gyldigeGrupper.length > 0) {
+        await db.insert(arrangementGrupper).values(
+          gyldigeGrupper.map((g) => ({ id: nyId(), arrangementId, gruppeId: g.id })),
+        );
       }
     }
   } catch (err) {

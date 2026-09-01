@@ -31,6 +31,8 @@ export function RedigerModal(props: {
   sporOmKjoring: boolean;
   deler: DelVerdier[];
   sporsmal: { id: string; tekst: string }[];
+  grupper: { id: string; navn: string }[];
+  valgteGruppeIder: string[];
 }) {
   return (
     <DialogTrigger>

@@ -14,6 +14,7 @@ import {
   type MedlemState,
 } from "@/app/(app)/[orgSlug]/medlemmer/actions";
 import { IconClose, IconPlus, IconTrash, IconUsers } from "@/components/icons";
+import { HoverLabel } from "@/components/HoverLabel";
 import { SubmitButton } from "@/components/SubmitButton";
 import { normaliserAllergi } from "@/lib/allergi";
 
@@ -411,29 +412,30 @@ function GruppeChip({ orgSlug, gruppe }: { orgSlug: string; gruppe: Gruppe }) {
         >
           {gruppe.navn}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (
-              !window.confirm(
-                `Slette gruppen "${gruppe.navn}"? Den fjernes fra alle medlemmer og eventuelle arrangementer som er avgrenset til den.`,
+        <HoverLabel tekst={`Slett gruppen ${gruppe.navn}`}>
+          <button
+            type="button"
+            onClick={() => {
+              if (
+                !window.confirm(
+                  `Slette gruppen "${gruppe.navn}"? Den fjernes fra alle medlemmer og eventuelle arrangementer som er avgrenset til den.`,
+                )
               )
-            )
-              return;
-            setSlettFeil(undefined);
-            startTransition(() => {
-              slettGruppe(orgSlug, gruppe.id).then((resultat) => {
-                if (resultat.error) setSlettFeil(resultat.error);
+                return;
+              setSlettFeil(undefined);
+              startTransition(() => {
+                slettGruppe(orgSlug, gruppe.id).then((resultat) => {
+                  if (resultat.error) setSlettFeil(resultat.error);
+                });
               });
-            });
-          }}
-          disabled={isPending}
-          aria-label={`Slett gruppen ${gruppe.navn}`}
-          title={`Slett gruppen ${gruppe.navn}`}
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 active:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:hover:text-red-400"
-        >
-          <IconTrash className="h-3.5 w-3.5" />
-        </button>
+            }}
+            disabled={isPending}
+            aria-label={`Slett gruppen ${gruppe.navn}`}
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 active:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:hover:text-red-400"
+          >
+            <IconTrash className="h-3.5 w-3.5" />
+          </button>
+        </HoverLabel>
       </div>
       <FeilMelding error={slettFeil} />
     </li>
@@ -679,18 +681,19 @@ function SlettMedlemKnapp({ orgSlug, medlem }: { orgSlug: string; medlem: Medlem
   const [isPending, startTransition] = useTransition();
 
   return (
-    <button
-      type="button"
-      onClick={() => {
-        if (!window.confirm(`Slette ${medlem.navn} fra teamet? Dette kan ikke angres.`)) return;
-        startTransition(() => slettMedlem(orgSlug, medlem.id));
-      }}
-      disabled={isPending}
-      aria-label={`Slett ${medlem.navn}`}
-      title={`Slett ${medlem.navn}`}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 active:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:hover:text-red-400"
-    >
-      <IconTrash className="h-4 w-4" />
-    </button>
+    <HoverLabel tekst={`Slett ${medlem.navn}`}>
+      <button
+        type="button"
+        onClick={() => {
+          if (!window.confirm(`Slette ${medlem.navn} fra teamet? Dette kan ikke angres.`)) return;
+          startTransition(() => slettMedlem(orgSlug, medlem.id));
+        }}
+        disabled={isPending}
+        aria-label={`Slett ${medlem.navn}`}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground/40 outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 active:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 dark:hover:text-red-400"
+      >
+        <IconTrash className="h-4 w-4" />
+      </button>
+    </HoverLabel>
   );
 }

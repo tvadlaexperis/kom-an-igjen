@@ -13,6 +13,7 @@ import {
   personer,
   svar,
 } from "@/db/schema";
+import { HoverLabel } from "@/components/HoverLabel";
 import { ManedensAnsattKort } from "@/components/ManedensAnsattKort";
 import { NyheterKort } from "@/components/NyheterKort";
 import { hentChatbotStatus, sjekkDatabaseLive, type TjenesteStatus } from "@/lib/helsesjekk";
@@ -53,14 +54,16 @@ function StatusKort({ navn, status }: { navn: string; status: TjenesteStatus }) 
     .join(" · ");
 
   return (
-    <div title={hoverTekst} className="flex items-center justify-between gap-2 rounded-xl bg-surface p-3">
-      <p className="truncate text-xs text-foreground/60">{navn}</p>
-      <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
-        <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${prikk}`} />
-        <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${prikk}`} />
-      </span>
-      <span className="sr-only">{tekst}</span>
-    </div>
+    <HoverLabel tekst={hoverTekst} className="flex w-full">
+      <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-surface p-3">
+        <p className="truncate text-xs text-foreground/60">{navn}</p>
+        <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+          <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${prikk}`} />
+          <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${prikk}`} />
+        </span>
+        <span className="sr-only">{tekst}</span>
+      </div>
+    </HoverLabel>
   );
 }
 

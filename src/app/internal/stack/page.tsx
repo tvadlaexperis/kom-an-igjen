@@ -1,3 +1,4 @@
+import { HoverLabel } from "@/components/HoverLabel";
 import { hentChatbotStatus, sjekkDatabaseLive, type TjenesteStatus } from "@/lib/helsesjekk";
 
 const CF_MODEL = process.env.CF_MODEL || "@cf/meta/llama-3.1-8b-instruct";
@@ -20,14 +21,15 @@ function statusUtseende(status?: TjenesteStatus) {
 function EnvBadge({ navn }: { navn: string }) {
   const satt = Boolean(process.env[navn]);
   return (
-    <span
-      title={satt ? `${navn} er satt` : `${navn} mangler i miljøet`}
-      className={`rounded-full px-2 py-0.5 font-mono text-xs ${
-        satt ? "bg-primary/10 text-primary" : "bg-red-500/10 text-red-600 dark:text-red-400"
-      }`}
-    >
-      {navn}
-    </span>
+    <HoverLabel tekst={satt ? `${navn} er satt` : `${navn} mangler i miljøet`}>
+      <span
+        className={`rounded-full px-2 py-0.5 font-mono text-xs ${
+          satt ? "bg-primary/10 text-primary" : "bg-red-500/10 text-red-600 dark:text-red-400"
+        }`}
+      >
+        {navn}
+      </span>
+    </HoverLabel>
   );
 }
 
@@ -92,13 +94,19 @@ export default async function StackSide() {
                   <p className="text-xs font-medium tracking-wide text-foreground/40 uppercase">{t.kategori}</p>
                   <p className="mt-0.5 font-semibold">{t.navn}</p>
                 </div>
-                <span
-                  title={t.status?.detaljer}
-                  className="flex shrink-0 items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-xs font-medium"
-                >
-                  <span className={`h-2 w-2 rounded-full ${prikk}`} aria-hidden="true" />
-                  {tekst}
-                </span>
+                {(() => {
+                  const statusPill = (
+                    <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-xs font-medium">
+                      <span className={`h-2 w-2 rounded-full ${prikk}`} aria-hidden="true" />
+                      {tekst}
+                    </span>
+                  );
+                  return t.status?.detaljer ? (
+                    <HoverLabel tekst={t.status.detaljer}>{statusPill}</HoverLabel>
+                  ) : (
+                    statusPill
+                  );
+                })()}
               </div>
               <p className="mt-2 text-sm text-foreground/60">{t.beskrivelse}</p>
               {t.envVars && (

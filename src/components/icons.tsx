@@ -132,6 +132,15 @@ export function IconSend({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconMail({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="3" y="5.5" width="18" height="13" rx="2" />
+      <path d="M3.5 6.5l8.5 7 8.5-7" />
+    </svg>
+  );
+}
+
 export function IconDownload({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>
@@ -277,6 +286,26 @@ export function IconInfo({ className = "h-5 w-5" }: IconProps) {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v5.5" />
       <path d="M12 7.75h.01" />
+    </svg>
+  );
+}
+
+export function IconAllergi({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v6" />
+      <path d="M12 16.75h.01" />
+    </svg>
+  );
+}
+
+export function IconQuestion({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.25a2.5 2.5 0 1 1 3.5 2.29c-.77.35-1 .77-1 1.46v.5" />
+      <path d="M12 16.75h.01" />
     </svg>
   );
 }

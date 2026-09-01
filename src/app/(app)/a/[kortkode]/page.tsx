@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import {
   arrangementer,
+  arrangementGrupper,
   arrangementSporsmal,
   arrangementSvar,
   delarrangementer,
@@ -14,11 +15,13 @@ import {
   svar,
   svarStatus,
 } from "@/db/schema";
-import { IconCar, IconHitchhike } from "@/components/icons";
+import { IconAllergi, IconCar, IconHitchhike, IconQuestion } from "@/components/icons";
 import { AvvisGjestKnapp } from "@/components/AvvisGjestKnapp";
 import { ForhandsvisningModal } from "@/components/ForhandsvisningModal";
 import { GjesteFilterListe } from "@/components/GjesteFilterListe";
+import { HoverLabel } from "@/components/HoverLabel";
 import { InfoKnapp } from "@/components/InfoKnapp";
+import { InfoTooltip } from "@/components/InfoTooltip";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
 import { RedigerModal } from "@/components/RedigerModal";
 import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
@@ -64,11 +67,24 @@ export default async function ArrangorSide({ params }: Props) {
     return <OrgLoggInnForm orgSlug={organisasjon.slug} orgNavn={organisasjon.navn} neste={`/a/${kortkode}`} />;
   }
 
-  const [deler, gjester, orgGrupper, invitertRoster, alleSvarRader, alleOverordnetSvarRader, sporsmalRader, alleSporsmalSvarRader] =
-    await Promise.all([
+  const [
+    deler,
+    gjester,
+    orgGrupper,
+    inviterteGruppeIder,
+    invitertRoster,
+    alleSvarRader,
+    alleOverordnetSvarRader,
+    sporsmalRader,
+    alleSporsmalSvarRader,
+  ] = await Promise.all([
       db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
       db.select().from(personer).where(eq(personer.organisasjonId, arrangement.organisasjonId)),
       db.select({ id: grupper.id, navn: grupper.navn }).from(grupper).where(eq(grupper.organisasjonId, arrangement.organisasjonId)),
+      db
+        .select({ gruppeId: arrangementGrupper.gruppeId })
+        .from(arrangementGrupper)
+        .where(eq(arrangementGrupper.arrangementId, arrangement.id)),
       hentInvitertRoster(arrangement.id, arrangement.organisasjonId),
       db
         .select({ personId: svar.personId, delarrangementId: svar.delarrangementId, status: svar.status })
@@ -114,6 +130,11 @@ export default async function ArrangorSide({ params }: Props) {
   // gruppe-invitasjon ennå), mens gjesteliste/opptelling avgrenses til den inviterte
   // gruppen (hele org hvis arrangementet ikke er gruppeavgrenset).
   const grupperForGodkjenning = [...orgGrupper].sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
+  const orgGruppeNavnPerId = new Map(orgGrupper.map((g) => [g.id, g.navn]));
+  const inviterteGruppeNavn = inviterteGruppeIder
+    .map((g) => orgGruppeNavnPerId.get(g.gruppeId))
+    .filter((navn): navn is string => Boolean(navn))
+    .sort((a, b) => a.localeCompare(b, "nb"));
   const invitertIds = new Set(invitertRoster.map((p) => p.id));
   const godkjenteGjester = gjester.filter((g) => g.verified && invitertIds.has(g.id));
   const ventendeGjester = gjester.filter((g) => !g.verified);
@@ -125,9 +146,9 @@ export default async function ArrangorSide({ params }: Props) {
 
   const overordnetStatusPerPerson = new Map(alleOverordnetSvar.map((s) => [s.personId, s.status]));
   const gjesteGrupper = [
-    { status: "ja" as const, tittel: "Kommer" },
-    { status: "kanskje" as const, tittel: "Kommer kanskje" },
-    { status: "nei" as const, tittel: "Kommer ikke" },
+    { status: "ja" as const, tittel: "Kommer", farge: "positiv" as const },
+    { status: "kanskje" as const, tittel: "Kommer kanskje", farge: "advarsel" as const },
+    { status: "nei" as const, tittel: "Kommer ikke", farge: "negativ" as const },
   ].map((gruppe) => ({
     ...gruppe,
     gjester: godkjenteGjester.filter((g) => overordnetStatusPerPerson.get(g.id) === gruppe.status),
@@ -184,53 +205,99 @@ export default async function ArrangorSide({ params }: Props) {
   });
 
   const purrMottakerIds = harIkkeSvart.filter((g) => g.epost).map((g) => g.id);
+  const sporsmalSvartPersonIder = new Set(alleSporsmalSvar.map((s) => s.personId));
+
+  // Radens svar-status styrer navn og alle ikoner sin farge (positiv/advarsel/
+  // negativ, samme mørk-i-lys/lys-i-mørk-par som selve radtinten) — "kjør
+  // skikkelig tema" (bruker, 2026-09-01), i stedet for at bare bakgrunnen
+  // fargelegges mens ikonene forble primærfarget.
+  function statusFarge(status: (typeof svarStatus)[number] | undefined) {
+    return status === "ja" ? "text-positiv" : status === "kanskje" ? "text-advarsel" : status === "nei" ? "text-negativ" : "text-primary";
+  }
 
   function gjesteRad(gjest: (typeof godkjenteGjester)[number]) {
     const kjoring = kjoringPerPerson.get(gjest.id);
     const allergier = gjest.allergier.map(normaliserAllergi).filter(Boolean);
     const status = overordnetStatusPerPerson.get(gjest.id);
-    const dotClass = status === "ja" ? "bg-primary" : status === "nei" ? "bg-negativ" : "bg-foreground/30";
-    const statusLabel = status ? STATUS_LABEL[status] : "Har ikke svart";
+    const harSvartPaSporsmal = sporsmalSvartPersonIder.has(gjest.id);
+    // Hele raden tintes i status-fargen (bruker: "kunne ikke hele den boksen
+    // være grønn?"). Den tidligere separate statusprikken er fjernet igjen —
+    // den var aria-hidden (ga null skjermleser-verdi utover sr-only-labelen
+    // rett under) og alltid nøyaktig samme farge som radens egen tint, så den
+    // var ren visuell duplisering uten noen selvstendig a11y-gevinst. Se
+    // claude.md-beslutning 2026-09-01.
+    const radTintClass =
+      status === "ja"
+        ? "bg-positiv/10"
+        : status === "kanskje"
+          ? "bg-advarsel/10"
+          : status === "nei"
+            ? "bg-negativ/10"
+            : "bg-background";
+    const farge = statusFarge(status);
+    const statusLabel = status ? STATUS_LABEL[status] : "Ikke svart";
     return (
-      <li key={gjest.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-background px-3 py-2">
+      <li
+        key={gjest.id}
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl ${radTintClass} px-3 py-2`}
+      >
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span aria-hidden="true" className={`h-2 w-2 shrink-0 self-center rounded-full ${dotClass}`} />
           <span className="sr-only">{statusLabel}</span>
-          <p className="shrink-0 font-medium">{gjest.navn}</p>
+          <p className={`shrink-0 font-medium ${farge}`}>{gjest.navn}</p>
           <p className="truncate text-sm text-foreground/60">{gjest.epost ?? "Ingen e-post registrert ennå"}</p>
-          {allergier.map((a) => (
-            <span
-              key={a}
-              className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-            >
-              {a}
-            </span>
-          ))}
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {allergier.length > 0 && (
+            <HoverLabel tekst={`Allergi: ${allergier.join(", ")}`}>
+              <span className={farge}>
+                <IconAllergi className="h-4 w-4" />
+                <span className="sr-only">Allergi: {allergier.join(", ")}</span>
+              </span>
+            </HoverLabel>
+          )}
           {arrangement.sporOmKjoring && kjoring?.kjoring === "trenger_skyss" && (
-            <span className="text-primary">
-              <IconHitchhike className="h-4 w-4" />
-              <span className="sr-only">Trenger skyss</span>
-            </span>
+            <HoverLabel tekst="Trenger skyss">
+              <span className={farge}>
+                <IconHitchhike className="h-4 w-4" />
+                <span className="sr-only">Trenger skyss</span>
+              </span>
+            </HoverLabel>
           )}
           {arrangement.sporOmKjoring &&
             (kjoring?.kjoring === "kjorer_med_plass" || kjoring?.kjoring === "kjorer_uten_plass") && (
-              <span className="flex items-center gap-1 text-primary">
-                <IconCar className="h-4 w-4" />
-                {kjoring.kjoringPlasser ? (
-                  <span className="text-xs font-medium">{kjoring.kjoringPlasser}</span>
-                ) : null}
-                <span className="sr-only">
-                  Kjører{kjoring.kjoringPlasser ? `, ${kjoring.kjoringPlasser} ledige plasser` : ", ingen ledig plass"}
+              <HoverLabel
+                tekst={
+                  kjoring.kjoringPlasser
+                    ? `Kjører, ${kjoring.kjoringPlasser} ledige plasser`
+                    : "Kjører, ingen ledig plass"
+                }
+              >
+                <span className={`flex items-center gap-1 ${farge}`}>
+                  <IconCar className="h-4 w-4" />
+                  {kjoring.kjoringPlasser ? (
+                    <span className="text-xs font-medium">{kjoring.kjoringPlasser}</span>
+                  ) : null}
+                  <span className="sr-only">
+                    Kjører
+                    {kjoring.kjoringPlasser ? `, ${kjoring.kjoringPlasser} ledige plasser` : ", ingen ledig plass"}
+                  </span>
                 </span>
-              </span>
+              </HoverLabel>
             )}
+          {sporsmal.length > 0 && harSvartPaSporsmal && (
+            <HoverLabel tekst="Har svart på generelle spørsmål">
+              <span className={farge}>
+                <IconQuestion className="h-4 w-4" />
+                <span className="sr-only">Har svart på generelle spørsmål</span>
+              </span>
+            </HoverLabel>
+          )}
           {gjest.epost && (
             <ResendInvitasjonKnapp
               kortkode={kortkode}
               personId={gjest.id}
               harSvart={overordnetStatusPerPerson.has(gjest.id)}
+              farge={farge}
             />
           )}
         </div>
@@ -268,6 +335,8 @@ export default async function ArrangorSide({ params }: Props) {
             sporOmKjoring={arrangement.sporOmKjoring}
             deler={deler}
             sporsmal={sporsmal}
+            grupper={grupperForGodkjenning}
+            valgteGruppeIder={inviterteGruppeIder.map((g) => g.gruppeId)}
           />
         </div>
       </div>
@@ -276,9 +345,19 @@ export default async function ArrangorSide({ params }: Props) {
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section aria-labelledby="gjeste-heading" className={cardClass}>
             <div className="flex items-center justify-between gap-3">
-              <h2 id="gjeste-heading" className="text-base font-semibold">
-                Gjesteliste ({godkjenteGjester.length})
-              </h2>
+              <div className="flex items-center gap-1">
+                <h2 id="gjeste-heading" className="text-base font-semibold">
+                  Gjesteliste ({godkjenteGjester.length})
+                </h2>
+                <InfoTooltip
+                  label="Hvem er invitert"
+                  tekst={
+                    inviterteGruppeNavn.length === 0
+                      ? "Hele organisasjonen er invitert."
+                      : `Kun invitert: ${inviterteGruppeNavn.join(", ")}.`
+                  }
+                />
+              </div>
               {purrMottakerIds.length > 0 && <PurrKnapp kortkode={kortkode} personIds={purrMottakerIds} />}
             </div>
             {godkjenteGjester.length === 0 ? (
@@ -296,21 +375,23 @@ export default async function ArrangorSide({ params }: Props) {
                     id: gruppe.status,
                     label: gruppe.tittel,
                     antall: gruppe.gjester.length,
+                    farge: gruppe.farge,
                     innhold:
                       gruppe.gjester.length === 0 ? (
-                        <p className="text-sm text-foreground/40">Ingen ennå.</p>
+                        <p className="text-sm text-foreground/40">Her var det tomt...</p>
                       ) : (
                         <ul className="flex flex-col gap-2">{gruppe.gjester.map(gjesteRad)}</ul>
                       ),
                   })),
                   {
                     id: "ikke-svart",
-                    label: "Har ikke svart",
+                    label: "Ikke svart",
                     antall: harIkkeSvart.length,
+                    farge: "noytral" as const,
                     innhold: (
                       <div className="flex flex-col gap-3">
                         {harIkkeSvart.length === 0 ? (
-                          <p className="text-sm text-foreground/40">Ingen ennå.</p>
+                          <p className="text-sm text-foreground/40">Her var det tomt...</p>
                         ) : (
                           <ul className="flex flex-col gap-2">{harIkkeSvart.map(gjesteRad)}</ul>
                         )}
@@ -423,7 +504,7 @@ export default async function ArrangorSide({ params }: Props) {
                     </p>
                     <p className="mt-2">
                       E-post sendes automatisk til alle inviterte med registrert e-post idet arrangementet
-                      opprettes — bruk <span className="font-medium">Purr</span>-knappen i «Har ikke svart»-fanen
+                      opprettes — bruk <span className="font-medium">Purr</span>-knappen i «Ikke svart»-fanen
                       i gjestelisten hvis du vil sende en påminnelse.
                     </p>
                   </InfoKnapp>

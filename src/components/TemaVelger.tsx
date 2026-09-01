@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { HoverLabel } from "@/components/HoverLabel";
 import { IconMoon, IconSun, IconSystem } from "@/components/icons";
 
 type Tema = "system" | "lys" | "mork";
@@ -68,21 +69,21 @@ export function TemaVelger() {
           const Ikon = temaIkon[t];
           const valgt = tema === t;
           return (
-            <button
-              key={t}
-              type="button"
-              role="radio"
-              aria-checked={valgt}
-              onClick={() => velgTema(t)}
-              title={temaEtikett[t]}
-              className={`flex h-10 flex-1 items-center justify-center rounded-xl text-sm font-medium transition-colors ${
-                valgt
-                  ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
-                  : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
-              }`}
-            >
-              <Ikon className="h-4 w-4" />
-            </button>
+            <HoverLabel key={t} tekst={temaEtikett[t]} className="flex-1">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={valgt}
+                onClick={() => velgTema(t)}
+                className={`flex h-10 w-full items-center justify-center rounded-xl text-sm font-medium transition-colors ${
+                  valgt
+                    ? "bg-primary text-primary-foreground hover:bg-primary-hover active:opacity-80"
+                    : "bg-background text-foreground hover:bg-primary-hover/15 active:bg-primary-hover/25"
+                }`}
+              >
+                <Ikon className="h-4 w-4" />
+              </button>
+            </HoverLabel>
           );
         })}
       </div>

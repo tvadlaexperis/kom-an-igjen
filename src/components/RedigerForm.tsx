@@ -185,6 +185,8 @@ export function RedigerForm({
   sporOmKjoring,
   deler,
   sporsmal,
+  grupper,
+  valgteGruppeIder,
 }: {
   arrangementId: string;
   kortkode: string;
@@ -199,12 +201,37 @@ export function RedigerForm({
   sporOmKjoring: boolean;
   deler: DelVerdier[];
   sporsmal: SporsmalVerdier[];
+  grupper: { id: string; navn: string }[];
+  valgteGruppeIder: string[];
 }) {
   const initialState: OppdaterArrangementState = {};
   const [state, formAction] = useActionState(
     oppdaterArrangement.bind(null, arrangementId, kortkode),
     initialState,
   );
+  const [valgteGrupper, setValgteGrupper] = useState<Set<string>>(() => new Set(valgteGruppeIder));
+
+  function toggleGruppe(id: string) {
+    setValgteGrupper((s) => {
+      const neste = new Set(s);
+      if (neste.has(id)) neste.delete(id);
+      else neste.add(id);
+      return neste;
+    });
+  }
+
+  // Roving piltastnavigasjon — samme mønster som OpprettForm.tsx sine gruppepiller.
+  function handleGruppeKeydown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const piller = Array.from(
+      e.currentTarget.closest("[data-btngruppe]")?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? [],
+    );
+    const indeks = piller.indexOf(e.currentTarget);
+    if (indeks === -1) return;
+    const neste = e.key === "ArrowRight" ? (indeks + 1) % piller.length : (indeks - 1 + piller.length) % piller.length;
+    piller[neste]?.focus();
+  }
   const [delrader, setDelrader] = useState<DelRad[]>(() =>
     deler.map((d) => ({ key: d.id, eksisterendeId: d.id })),
   );
@@ -428,6 +455,40 @@ export function RedigerForm({
           </ul>
         )}
       </div>
+
+      {grupper.length > 0 && (
+        <div className={cardClass}>
+          <h2 className="text-base font-semibold">Hvem er invitert</h2>
+          <p className="mt-1 text-xs text-foreground/60">
+            {valgteGrupper.size > 0
+              ? "Grupper du legger til nå får invitasjonen på e-post automatisk når du lagrer."
+              : "Ingen valgt = hele teamet er invitert."}
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-2" data-btngruppe>
+            {grupper.map((g) => {
+              const valgt = valgteGrupper.has(g.id);
+              return (
+                <li key={g.id}>
+                  {/* Ekte checkbox, ikke button/aria-pressed-pille — samme begrunnelse
+                      som OpprettForm.tsx sine gruppepiller (Safaris "kun tekstfelt"-
+                      tastaturnavigering hopper over button/a, men ikke checkbox). */}
+                  <label className="inline-flex cursor-pointer items-center rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70 outline-none transition-colors has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:outline-offset-2">
+                    <input
+                      type="checkbox"
+                      checked={valgt}
+                      onChange={() => toggleGruppe(g.id)}
+                      onKeyDown={handleGruppeKeydown}
+                      className="sr-only"
+                    />
+                    {g.navn}
+                  </label>
+                  {valgt && <input type="hidden" name="gruppeId" value={g.id} />}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       <div aria-live="polite">
         {state.error && (
