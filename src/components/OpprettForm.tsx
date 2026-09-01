@@ -88,8 +88,12 @@ function ProgramPostRad({
   const [matservering, setMatservering] = useState(
     defaultValues?.matservering ?? false,
   );
-  const [start, setStart] = useState<CalendarDateTime | null>(() =>
-    tilDatoVerdi(defaultValues?.tidspunkt),
+  const [start, setStart] = useState<CalendarDateTime | null>(
+    // Autoselect: en ny programpost arver hovedarrangementets dato/klokkeslett
+    // (minValue er alltid satt til nettopp den fra forelderen) i stedet for å
+    // starte tomt — brukeren slipper å klikke seg gjennom kalenderen på nytt
+    // for det vanligste tilfellet (samme dag som hovedarrangementet).
+    () => tilDatoVerdi(defaultValues?.tidspunkt) ?? minValue ?? null,
   );
   const [slutt, setSlutt] = useState<CalendarDateTime | null>(() =>
     tilDatoVerdi(defaultValues?.sluttTidspunkt),
@@ -242,12 +246,32 @@ export function OpprettForm({
   }, [state]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    const feil = validerOpprettFormData(new FormData(e.currentTarget));
+    const data = new FormData(e.currentTarget);
+    const feil = validerOpprettFormData(data);
     if (feil) {
       e.preventDefault();
       setClientFeil(feil);
       fokuserFelt(feil.felt);
       return;
+    }
+    // Innsending sender ekte e-post til hele/deler av teamet med en gang — ingen
+    // egen "send invitasjoner"-bekreftelse et annet sted, så dette er siste
+    // sjanse til å stoppe før mail faktisk går ut. Samme window.confirm-mønster
+    // som SlettArrangementKnapp.tsx.
+    if (inviterte.length > 0) {
+      const tittelverdi = String(data.get("tittel") ?? "").trim() || "arrangementet";
+      const hvem =
+        grupper && grupper.length > 0 && valgteGrupper.size > 0
+          ? tilNorskListe(grupper.filter((g) => valgteGrupper.has(g.id)).map((g) => g.navn))
+          : "hele teamet";
+      const antall = inviterte.length;
+      const bekreftet = window.confirm(
+        `Opprette «${tittelverdi}»? Dette sender e-post-invitasjon til ${hvem} (${antall} ${antall === 1 ? "person" : "personer"}) med en gang.`,
+      );
+      if (!bekreftet) {
+        e.preventDefault();
+        return;
+      }
     }
     setClientFeil(null);
   }
@@ -264,11 +288,11 @@ export function OpprettForm({
     });
   }
   // Roving piltastnavigasjon — samme mønster som RsvpSkjema.tsx sine svar-knappegrupper.
-  function handleGruppeKeydown(e: React.KeyboardEvent<HTMLButtonElement>) {
+  function handleGruppeKeydown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(e.key)) return;
     const gruppe = e.currentTarget.closest<HTMLElement>("[data-btngruppe]");
     if (!gruppe) return;
-    const knapper = Array.from(gruppe.querySelectorAll<HTMLButtonElement>("button"));
+    const knapper = Array.from(gruppe.querySelectorAll<HTMLInputElement>("input"));
     const idx = knapper.indexOf(e.currentTarget);
     if (idx === -1) return;
     e.preventDefault();
@@ -560,15 +584,21 @@ export function OpprettForm({
               const valgt = valgteGrupper.has(g.id);
               return (
                 <li key={g.id}>
-                  <button
-                    type="button"
-                    aria-pressed={valgt}
-                    onClick={() => toggleGruppe(g.id)}
-                    onKeyDown={handleGruppeKeydown}
-                    className="rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70 outline-none transition-colors aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-                  >
+                  {/* Ekte checkbox (ikke button/aria-pressed-pille) — Safaris standard
+                      "kun tekstfelt"-tastaturnavigering hopper over <button>/<a>, men
+                      inkluderer alltid native skjemakontroller som checkbox. Selve
+                      inputen er sr-only for å bevare pille-utseendet; fokusringen
+                      relayes til <label> via has-[:focus-visible]. */}
+                  <label className="inline-flex cursor-pointer items-center rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70 outline-none transition-colors has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:outline-offset-2">
+                    <input
+                      type="checkbox"
+                      checked={valgt}
+                      onChange={() => toggleGruppe(g.id)}
+                      onKeyDown={handleGruppeKeydown}
+                      className="sr-only"
+                    />
                     {g.navn}
-                  </button>
+                  </label>
                   {valgt && <input type="hidden" name="gruppeId" value={g.id} />}
                 </li>
               );

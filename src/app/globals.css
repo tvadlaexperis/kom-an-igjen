@@ -165,20 +165,6 @@ button:not(:disabled) {
   opacity: 0.5;
 }
 
-.leaflet-kartMorkFliser-pane {
-  display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .leaflet-kartMorkFliser-pane {
-    display: block;
-  }
-}
-
-:root[data-theme="dark"] .leaflet-kartMorkFliser-pane {
-  display: block;
-}
-
 /* Proff JSON-visning (hendelseslogg) via react18-json-view — fargene følger
    appens design-tokens i stedet for bibliotekets standardpalett, samme
    :root/data-theme-mønster som resten av designsystemet. */

@@ -36,27 +36,20 @@ export function Kart({ lat, lon, stedNavn }: Props) {
         attributionControl: false,
       });
 
+      // Kun lys OSM-basemap, uansett app-tema. CARTOs gratis dark_all-fliser
+      // (brukt her tidligere for en ekte mørk kartvariant) begynte 2026-08-25/26
+      // å håndheve API-nøkkel og vannmerke ubetalte requests med "API KEY
+      // REQUIRED" rett på flisbildet — se CLAUDE.md-beslutningslogg. Fjernet
+      // fremfor å ta avhengighet av en ny konto/nøkkel.
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
       }).addTo(kart);
 
-      const morkPane = kart.createPane("kartMorkFliser");
-      morkPane.style.zIndex = "350";
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-        pane: "kartMorkFliser",
-        subdomains: "abcd",
-        maxZoom: 19,
-      }).addTo(kart);
-
-      // Manuell, samlet attribusjon i stedet for én per fliselag — Leaflet
-      // dedupliserer ikke på tvers av lag, så to attribution-strenger med
-      // "OpenStreetMap" i seg begge blir stående (det var det som ble for stort).
       L.control
         .attribution({ prefix: false, position: "bottomright" })
         .addAttribution(
           '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bidragsytere',
         )
-        .addAttribution('<a href="https://carto.com/attributions">CARTO</a>')
         .addTo(kart);
 
       L.marker([lat, lon], { icon: ikon, title: stedNavn }).addTo(kart).bindPopup(stedNavn);

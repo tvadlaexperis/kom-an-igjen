@@ -52,8 +52,10 @@ function ProgramPostRad({
   maxValue?: CalendarDateTime | null;
 }) {
   const [matservering, setMatservering] = useState(defaultValues?.matservering ?? false);
-  const [start, setStart] = useState<CalendarDateTime | null>(() =>
-    tilDatoVerdi(defaultValues?.tidspunkt.toISOString()),
+  const [start, setStart] = useState<CalendarDateTime | null>(
+    // Autoselect: en ny programpost arver hovedarrangementets dato/klokkeslett
+    // i stedet for å starte tomt (samme mønster som OpprettForm.tsx).
+    () => tilDatoVerdi(defaultValues?.tidspunkt.toISOString()) ?? minValue ?? null,
   );
   const [slutt, setSlutt] = useState<CalendarDateTime | null>(() =>
     tilDatoVerdi(defaultValues?.sluttTidspunkt?.toISOString() ?? null),

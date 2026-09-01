@@ -178,7 +178,7 @@ export default async function ArrangorSide({ params }: Props) {
 
   const sms = lagInvitasjonsSms({
     tittel: arrangement.tittel,
-    stedNavn: arrangement.stedNavn,
+    stedNavn: forkortAdresse(arrangement.stedNavn),
     lenke,
     periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
   });
@@ -392,13 +392,13 @@ export default async function ArrangorSide({ params }: Props) {
               <h2 id="allergi-heading" className="text-base font-semibold">
                 Allergioversikt
               </h2>
-              <ul className="mt-3 flex flex-col gap-2">
+              <ul className="mt-3 flex flex-col gap-1.5">
                 {allergiRader.map(([allergi, navn]) => (
-                  <li key={allergi} className="rounded-xl bg-background p-3">
-                    <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                  <li key={allergi} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="inline-flex shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
                       {allergi}
                     </span>
-                    <p className="mt-1.5 text-sm text-foreground/70">{navn.join(", ")}</p>
+                    <span className="text-sm text-foreground/70">{navn.join(", ")}</span>
                   </li>
                 ))}
               </ul>
