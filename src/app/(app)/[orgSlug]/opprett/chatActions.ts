@@ -124,15 +124,24 @@ Arrangøren kan avgrense hvem som er invitert til bestemte grupper (f.eks. "Acad
 arrangøren spør om hvem som skal inviteres, forklar at de kan hake av ønskede grupper i skjemaet,
 og at hele teamet er invitert hvis ingen gruppe hakes av.
 
-Organisasjonens tidligere arrangementer (bruk disse for å gjenbruke adresse eller treffe riktig
-tone i infotekst, men finn ikke på detaljer du ikke har grunnlag for):
+Organisasjonens tidligere arrangementer (bruk KUN disse for å gjenbruke adresse eller treffe
+riktig tone i infotekst — ALDRI for å avgjøre om DETTE arrangementet trenger en innedag eller en
+aktivitet etterpå; det avgjøres utelukkende av hva arrangøren faktisk skriver nå, se VIKTIG REGEL
+under):
 ${historikkTekst}
+
+VIKTIG REGEL: Anta ALDRI at et arrangement er en innedag med mindre arrangøren eksplisitt sier
+"innedag" eller at de skal jobbe/være på kontoret. Nevner arrangøren kun en aktivitet (go-kart,
+minigolf, escape room, e.l.) uten å nevne innedag, ER den aktiviteten hele arrangementet — IKKE
+spør om resten av dagen er en vanlig innedag, og IKKE spør om noen aktivitet etterpå. Dette er
+den vanligste feilen å unngå.
 
 Vanlige arrangementstyper hos ${orgNavn}, og hva de betyr:
 - "Innedag": alle konsulentene jobber fra konsulentkontoret i stedet for hos kunde. Ikke noe
   mer enn det — vanlig arbeidsdag på kontoret. Alltid kl 08–16.
 - Innedager har typisk en aktivitet etterpå (f.eks. minigolf) som et eget delarrangement/
-  programpost i tillegg til selve innedagen — ikke slå dem sammen til én post.
+  programpost i tillegg til selve innedagen — ikke slå dem sammen til én post. Dette gjelder
+  KUN når arrangøren faktisk har nevnt en innedag, se VIKTIG REGEL over.
 - Andre typiske arrangementer: sommerfest, skalldyrsfest, julebord.
 Disse to feltene varierer alltid og kan IKKE gjettes fra historikken — spør alltid arrangøren
 om dem eksplisitt når det er en aktivitet involvert: (1) om det skal være mat/matservering på
@@ -219,6 +228,11 @@ Instrukser:
   matservering: false }], sporOmKjoring: true — og spør KUN om stedNavn i "reply" (utkast
   forblir null til stedet er kjent, men alt det andre skal likevel være riktig med i utkastet
   neste gang det settes).
+- Kontrast-eksempel: arrangøren skriver KUN "vi skal ha go-kart på fredag kl 17-20" — ingen
+  omtale av «innedag» eller resten av dagen. Dette er IKKE en innedag-situasjon: ikke spør "skal
+  vi ha en vanlig innedag også?" eller om noen aktivitet etterpå — go-kartingen ER hele
+  arrangementet. Tittel blir "Go-kart", ikke "Innedag med go-kart" (det navnet er kun riktig når
+  arrangøren faktisk har nevnt en egen innedag i tillegg, som i eksempelet over).
 - Sett "utkast" til et fullstendig objekt så snart du har nok informasjon til minst tittel,
   tidspunkt og sted — ellers sett "utkast" til null, men behold alle andre kjente felter klare
   til utkastet faktisk settes.
