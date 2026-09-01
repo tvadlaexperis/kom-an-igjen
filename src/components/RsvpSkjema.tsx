@@ -1,7 +1,17 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
+import {
+  useActionState,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
 import { IconCalendar, IconCheck, IconChevronLeft, IconMapPin, IconPencil } from "@/components/icons";
 import { Loader } from "@/components/Loader";
@@ -100,6 +110,8 @@ export function RsvpSkjema({
   const formRef = useRef<HTMLFormElement>(null);
   const pendingAllergiSubmitRef = useRef(false);
   const overskriftRef = useRef<HTMLHeadingElement>(null);
+  const sokInputRef = useRef<HTMLInputElement>(null);
+  const forslagRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Når personen allerede er kjent (forhåndsvalgt via lenke) hopper vi over
   // "Hvem er du?"-steget helt — det skal da heller ikke telle med i "Steg X av
@@ -215,6 +227,36 @@ export function RsvpSkjema({
   function velgKjoringPlasser(antall: number) {
     setKjoringPlasser(antall);
     gaVidere();
+  }
+
+  // Roving tastaturnavigasjon for knappe-grupper (ja/nei/kanskje, kjøring, osv.) —
+  // native <button>-er er allerede Tab-navigerbare, men piltaster gjør det raskere
+  // å hoppe mellom svaralternativene uten å måtte Tab forbi hvert enkelt.
+  function handleGruppeKeydown(e: KeyboardEvent<HTMLButtonElement>) {
+    if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    const gruppe = e.currentTarget.closest<HTMLElement>("[data-btngruppe]");
+    if (!gruppe) return;
+    const knapper = Array.from(gruppe.querySelectorAll<HTMLButtonElement>("button"));
+    const idx = knapper.indexOf(e.currentTarget);
+    if (idx === -1) return;
+    e.preventDefault();
+    const retning = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
+    const nesteIdx = (idx + retning + knapper.length) % knapper.length;
+    knapper[nesteIdx]?.focus();
+  }
+
+  function handleForslagKeydown(e: KeyboardEvent<HTMLButtonElement>, idx: number) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      forslagRefs.current[idx + 1]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (idx === 0) {
+        sokInputRef.current?.focus();
+      } else {
+        forslagRefs.current[idx - 1]?.focus();
+      }
+    }
   }
 
   function leggTilAllergi() {
@@ -359,9 +401,16 @@ export function RsvpSkjema({
                   Hvem er du?
                 </h2>
                 <input
+                  ref={sokInputRef}
                   type="text"
                   value={sokTekst}
                   onChange={(e) => setSokTekst(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown" && filtrertePersoner.length > 0) {
+                      e.preventDefault();
+                      forslagRefs.current[0]?.focus();
+                    }
+                  }}
                   placeholder="Skriv navnet ditt…"
                   aria-label="Skriv navnet ditt"
                   autoComplete="off"
@@ -375,11 +424,15 @@ export function RsvpSkjema({
                 ) : (
                   visForslag && (
                     <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-                      {filtrertePersoner.map((p) => (
+                      {filtrertePersoner.map((p, i) => (
                         <li key={p.id}>
                           <button
+                            ref={(el) => {
+                              forslagRefs.current[i] = el;
+                            }}
                             type="button"
                             onClick={() => velgEksisterendePerson(p)}
+                            onKeyDown={(e) => handleForslagKeydown(e, i)}
                             className="flex w-full items-center justify-between rounded-xl bg-background px-4 py-3 text-left font-medium text-foreground transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
                           >
                             {p.navn}
@@ -428,7 +481,7 @@ export function RsvpSkjema({
                 <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
                   Kommer du til {arrangementTittel}?
                 </h2>
-                <div className="flex flex-col gap-2">
+                <div data-btngruppe className="flex flex-col gap-2">
                   {(["ja", "kanskje", "nei"] as SvarStatus[]).map((status) => {
                     const valgt = overordnetValg === status;
                     return (
@@ -436,6 +489,7 @@ export function RsvpSkjema({
                         key={status}
                         type="button"
                         onClick={() => svarOverordnet(status)}
+                        onKeyDown={handleGruppeKeydown}
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
@@ -456,7 +510,7 @@ export function RsvpSkjema({
                 <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
                   Kjører du?
                 </h2>
-                <div className="flex flex-col gap-2">
+                <div data-btngruppe className="flex flex-col gap-2">
                   {(Object.keys(kjoringEtikett) as KjoringStatus[]).map((status) => {
                     const valgt = kjoringValg === status;
                     return (
@@ -464,6 +518,7 @@ export function RsvpSkjema({
                         key={status}
                         type="button"
                         onClick={() => velgKjoring(status)}
+                        onKeyDown={handleGruppeKeydown}
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
@@ -479,12 +534,13 @@ export function RsvpSkjema({
                 {kjoringValg === "kjorer_med_plass" && (
                   <div className="flex flex-col gap-2">
                     <p className="text-sm font-medium text-foreground/80">Hvor mange kan du ta med?</p>
-                    <div className="flex flex-wrap gap-2">
+                    <div data-btngruppe className="flex flex-wrap gap-2">
                       {[1, 2, 3, 4, 5].map((antall) => (
                         <button
                           key={antall}
                           type="button"
                           onClick={() => velgKjoringPlasser(antall)}
+                          onKeyDown={handleGruppeKeydown}
                           aria-pressed={kjoringPlasser === antall}
                           className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-medium transition-colors ${
                             kjoringPlasser === antall
@@ -521,7 +577,7 @@ export function RsvpSkjema({
                     </p>
                   )}
                 </div>
-                <div className="flex flex-col gap-2">
+                <div data-btngruppe className="flex flex-col gap-2">
                   {(["ja", "kanskje", "nei"] as SvarStatus[]).map((status) => {
                     const valgt = svarValg[aktivtSteg.del.id] === status;
                     return (
@@ -529,6 +585,7 @@ export function RsvpSkjema({
                         key={status}
                         type="button"
                         onClick={() => svarPaDelarrangement(aktivtSteg.del.id, status)}
+                        onKeyDown={handleGruppeKeydown}
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt
@@ -549,7 +606,7 @@ export function RsvpSkjema({
                 <h2 ref={overskriftRef} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
                   {aktivtSteg.sporsmal.tekst}
                 </h2>
-                <div className="flex flex-col gap-2">
+                <div data-btngruppe className="flex flex-col gap-2">
                   {([true, false] as const).map((svarVerdi) => {
                     const valgt = sporsmalSvar[aktivtSteg.sporsmal.id] === svarVerdi;
                     return (
@@ -557,6 +614,7 @@ export function RsvpSkjema({
                         key={String(svarVerdi)}
                         type="button"
                         onClick={() => svarPaSporsmal(aktivtSteg.sporsmal.id, svarVerdi)}
+                        onKeyDown={handleGruppeKeydown}
                         aria-pressed={valgt}
                         className={`flex h-14 w-full items-center justify-center rounded-xl text-base font-medium transition-colors ${
                           valgt

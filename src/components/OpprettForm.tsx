@@ -263,6 +263,19 @@ export function OpprettForm({
       return neste;
     });
   }
+  // Roving piltastnavigasjon — samme mønster som RsvpSkjema.tsx sine svar-knappegrupper.
+  function handleGruppeKeydown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    const gruppe = e.currentTarget.closest<HTMLElement>("[data-btngruppe]");
+    if (!gruppe) return;
+    const knapper = Array.from(gruppe.querySelectorAll<HTMLButtonElement>("button"));
+    const idx = knapper.indexOf(e.currentTarget);
+    if (idx === -1) return;
+    e.preventDefault();
+    const retning = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
+    const nesteIdx = (idx + retning + knapper.length) % knapper.length;
+    knapper[nesteIdx]?.focus();
+  }
   // Ingen grupper valgt = hele teamet inviteres (samme regel som hentInvitertRoster
   // bruker server-side) — så "mangler e-post"-scopet må følge akkurat den regelen.
   const inviterte =
@@ -542,28 +555,24 @@ export function OpprettForm({
               ))}
             </ul>
           </details>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {grupper.map((g) => (
-              <li key={g.id}>
-                <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70 has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:outline-offset-2">
-                  <input
-                    type="checkbox"
-                    name="gruppeId"
-                    value={g.id}
-                    checked={valgteGrupper.has(g.id)}
-                    onChange={() => toggleGruppe(g.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        toggleGruppe(g.id);
-                      }
-                    }}
-                    className="sr-only"
-                  />
-                  {g.navn}
-                </label>
-              </li>
-            ))}
+          <ul className="mt-3 flex flex-wrap gap-2" data-btngruppe>
+            {grupper.map((g) => {
+              const valgt = valgteGrupper.has(g.id);
+              return (
+                <li key={g.id}>
+                  <button
+                    type="button"
+                    aria-pressed={valgt}
+                    onClick={() => toggleGruppe(g.id)}
+                    onKeyDown={handleGruppeKeydown}
+                    className="rounded-full bg-background px-3 py-1.5 text-sm font-medium text-foreground/70 outline-none transition-colors aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                  >
+                    {g.navn}
+                  </button>
+                  {valgt && <input type="hidden" name="gruppeId" value={g.id} />}
+                </li>
+              );
+            })}
           </ul>
           {manglerEpost.length > 0 && (
             <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-500/10 px-4 py-3">

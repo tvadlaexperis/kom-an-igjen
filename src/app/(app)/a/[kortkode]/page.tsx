@@ -524,69 +524,66 @@ export default async function ArrangorSide({ params }: Props) {
             </section>
           )}
 
-          {sporsmal.length > 0 && (
-            <section aria-label="Spørsmål" className={cardClass}>
-              <div className="flex flex-col gap-3">
-                {sporsmal.map((sp) => {
-                  const spSvar = alleSporsmalSvar.filter((s) => s.sporsmalId === sp.id);
-                  const svartIds = new Set(spSvar.map((s) => s.personId));
-                  const jaNavn = spSvar
-                    .filter((s) => s.svar)
-                    .map((s) => navnPerPersonId.get(s.personId))
-                    .filter((n): n is string => Boolean(n));
-                  const neiNavn = spSvar
-                    .filter((s) => !s.svar)
-                    .map((s) => navnPerPersonId.get(s.personId))
-                    .filter((n): n is string => Boolean(n));
-                  const ikkeSvartNavn = godkjenteGjester.filter((g) => !svartIds.has(g.id)).map((g) => g.navn);
-                  const total = godkjenteGjester.length || 1;
-                  const jaPct = (jaNavn.length / total) * 100;
-                  const neiPct = (neiNavn.length / total) * 100;
-                  const ikkePct = (ikkeSvartNavn.length / total) * 100;
-                  return (
-                    <div key={sp.id} className="rounded-xl bg-background p-3">
-                      <p className="text-sm font-medium">{sp.tekst}</p>
-                      <div
-                        className="mt-2 flex h-2 overflow-hidden rounded-full bg-foreground/10"
-                        role="img"
-                        aria-label={`Ja ${jaNavn.length}, nei ${neiNavn.length}, ikke svart ${ikkeSvartNavn.length}`}
-                      >
-                        {jaPct > 0 && <span className="h-full bg-primary" style={{ width: `${jaPct}%` }} />}
-                        {neiPct > 0 && <span className="h-full bg-negativ" style={{ width: `${neiPct}%` }} />}
-                        {ikkePct > 0 && <span className="h-full bg-foreground/25" style={{ width: `${ikkePct}%` }} />}
+          {sporsmal.length > 0 &&
+            sporsmal.map((sp) => {
+              const spSvar = alleSporsmalSvar.filter((s) => s.sporsmalId === sp.id);
+              const svartIds = new Set(spSvar.map((s) => s.personId));
+              const jaNavn = spSvar
+                .filter((s) => s.svar)
+                .map((s) => navnPerPersonId.get(s.personId))
+                .filter((n): n is string => Boolean(n));
+              const neiNavn = spSvar
+                .filter((s) => !s.svar)
+                .map((s) => navnPerPersonId.get(s.personId))
+                .filter((n): n is string => Boolean(n));
+              const ikkeSvartNavn = godkjenteGjester.filter((g) => !svartIds.has(g.id)).map((g) => g.navn);
+              const total = godkjenteGjester.length || 1;
+              const jaPct = (jaNavn.length / total) * 100;
+              const neiPct = (neiNavn.length / total) * 100;
+              const ikkePct = (ikkeSvartNavn.length / total) * 100;
+              return (
+                <section key={sp.id} aria-labelledby={`sporsmal-${sp.id}-heading`} className={cardClass}>
+                  <h2 id={`sporsmal-${sp.id}-heading`} className="text-base font-semibold">
+                    {sp.tekst}
+                  </h2>
+                  <div
+                    className="mt-3 flex h-2 overflow-hidden rounded-full bg-foreground/10"
+                    role="img"
+                    aria-label={`Ja ${jaNavn.length}, nei ${neiNavn.length}, ikke svart ${ikkeSvartNavn.length}`}
+                  >
+                    {jaPct > 0 && <span className="h-full bg-primary" style={{ width: `${jaPct}%` }} />}
+                    {neiPct > 0 && <span className="h-full bg-negativ" style={{ width: `${neiPct}%` }} />}
+                    {ikkePct > 0 && <span className="h-full bg-foreground/25" style={{ width: `${ikkePct}%` }} />}
+                  </div>
+                  <p className="mt-1.5 text-xs text-foreground/60">
+                    Ja {jaNavn.length} · Nei {neiNavn.length} · Ikke svart {ikkeSvartNavn.length}
+                  </p>
+                  {spSvar.length > 0 && (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-xs font-medium text-primary">Vis detaljer</summary>
+                      <div className="mt-2 flex flex-col gap-1.5 text-xs text-foreground/70">
+                        {jaNavn.length > 0 && (
+                          <p>
+                            <span className="font-medium text-foreground">Ja:</span> {jaNavn.join(", ")}
+                          </p>
+                        )}
+                        {neiNavn.length > 0 && (
+                          <p>
+                            <span className="font-medium text-foreground">Nei:</span> {neiNavn.join(", ")}
+                          </p>
+                        )}
+                        {ikkeSvartNavn.length > 0 && (
+                          <p>
+                            <span className="font-medium text-foreground">Ikke svart:</span>{" "}
+                            {ikkeSvartNavn.join(", ")}
+                          </p>
+                        )}
                       </div>
-                      <p className="mt-1.5 text-xs text-foreground/60">
-                        Ja {jaNavn.length} · Nei {neiNavn.length} · Ikke svart {ikkeSvartNavn.length}
-                      </p>
-                      {spSvar.length > 0 && (
-                        <details className="mt-2">
-                          <summary className="cursor-pointer text-xs font-medium text-primary">Vis detaljer</summary>
-                          <div className="mt-2 flex flex-col gap-1.5 text-xs text-foreground/70">
-                            {jaNavn.length > 0 && (
-                              <p>
-                                <span className="font-medium text-foreground">Ja:</span> {jaNavn.join(", ")}
-                              </p>
-                            )}
-                            {neiNavn.length > 0 && (
-                              <p>
-                                <span className="font-medium text-foreground">Nei:</span> {neiNavn.join(", ")}
-                              </p>
-                            )}
-                            {ikkeSvartNavn.length > 0 && (
-                              <p>
-                                <span className="font-medium text-foreground">Ikke svart:</span>{" "}
-                                {ikkeSvartNavn.join(", ")}
-                              </p>
-                            )}
-                          </div>
-                        </details>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+                    </details>
+                  )}
+                </section>
+              );
+            })}
 
           {kommentarer.length > 0 && (
             <section aria-labelledby="kommentar-heading" className={cardClass}>
