@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from "react-aria-components";
 import {
   leggTilGruppe,
   leggTilMedlem,
+  leggTilMedlemmer,
   oppdaterGruppe,
   oppdaterMedlem,
   settPersonGrupper,
@@ -13,10 +14,17 @@ import {
   type GruppeState,
   type MedlemState,
 } from "@/app/(app)/[orgSlug]/medlemmer/actions";
-import { IconClose, IconPlus, IconTrash, IconUsers } from "@/components/icons";
+import { IconAlertTriangle, IconCheck, IconClose, IconInfo, IconPlus, IconTrash, IconUsers } from "@/components/icons";
 import { HoverLabel } from "@/components/HoverLabel";
+import { InfoTooltip } from "@/components/InfoTooltip";
 import { SubmitButton } from "@/components/SubmitButton";
 import { normaliserAllergi } from "@/lib/allergi";
+import {
+  epostHarUvanligDomene,
+  epostMatcherFornavn,
+  parseMasseinnleggelse,
+  type MasseinnleggelseRad,
+} from "@/lib/masseinnleggelse";
 
 type Medlem = {
   id: string;
@@ -76,20 +84,22 @@ export function MedlemsListe({
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl bg-surface p-5">
-        <h2 className="text-base font-semibold">Legg til medlem</h2>
-        <LeggTilMedlemForm orgSlug={orgSlug} grupper={grupper} />
-      </section>
-
-      <section aria-labelledby="team-heading" className="overflow-hidden rounded-2xl bg-surface">
-        <div className="flex items-center justify-between gap-3 px-5 pt-5">
-          <h2 id="team-heading" className="text-base font-semibold">
-            Team
-          </h2>
-          <GruppeAdminKnapp orgSlug={orgSlug} grupper={grupper} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">Medlemmer</h1>
+          <p className="mt-1 text-sm text-foreground/60">
+            {medlemmer.length} {medlemmer.length === 1 ? "medlem" : "medlemmer"}
+          </p>
         </div>
+        <div className="flex items-center gap-2">
+          <GruppeAdminKnapp orgSlug={orgSlug} grupper={grupper} />
+          <LeggTilMedlemKnapp orgSlug={orgSlug} grupper={grupper} medlemmer={medlemmer} />
+        </div>
+      </div>
+
+      <section aria-label="Medlemsliste" className="overflow-hidden rounded-2xl bg-surface">
         {medlemmer.length > 0 && (
-          <div className="flex flex-col gap-3 px-5 pt-3">
+          <div className="flex flex-col gap-3 px-5 pt-5">
             <label htmlFor="medlem-sok" className="sr-only">
               Søk etter navn
             </label>
@@ -213,7 +223,15 @@ function GruppeChips({
   );
 }
 
-function LeggTilMedlemForm({ orgSlug, grupper }: { orgSlug: string; grupper: Gruppe[] }) {
+function LeggTilMedlemForm({
+  orgSlug,
+  grupper,
+  onSuccess,
+}: {
+  orgSlug: string;
+  grupper: Gruppe[];
+  onSuccess?: () => void;
+}) {
   const [state, formAction] = useActionState(leggTilMedlem.bind(null, orgSlug), initialState);
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -225,23 +243,18 @@ function LeggTilMedlemForm({ orgSlug, grupper }: { orgSlug: string; grupper: Gru
       formRef.current?.reset();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- tilbakestiller til standardgruppen etter vellykket innsending, samme mønster som skjema-reset over
       setValgtGruppe(standardGruppeId ?? "");
+      onSuccess?.();
     }
-  }, [state, standardGruppeId]);
+  }, [state, standardGruppeId, onSuccess]);
 
   return (
-    <form ref={formRef} action={formAction} className="mt-4 flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+    <form ref={formRef} action={formAction} className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-navn`} className="text-sm font-medium text-foreground/80">
             Navn
           </label>
           <input id={`${id}-navn`} name="navn" required autoComplete="name" className={inputKlasser} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-epost`} className="text-sm font-medium text-foreground/80">
-            E-post (valgfritt)
-          </label>
-          <input id={`${id}-epost`} name="epost" type="email" autoComplete="email" className={inputKlasser} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-telefon`} className="text-sm font-medium text-foreground/80">
@@ -250,22 +263,334 @@ function LeggTilMedlemForm({ orgSlug, grupper }: { orgSlug: string; grupper: Gru
           <input id={`${id}-telefon`} name="telefon" type="tel" autoComplete="tel" className={inputKlasser} />
         </div>
       </div>
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        {grupper.length > 0 && (
-          <fieldset className="flex flex-col gap-1.5">
-            <legend className="text-sm font-medium text-foreground/80">Gruppe</legend>
-            <GruppeChips grupper={grupper} valgt={valgtGruppe} onSelect={setValgtGruppe} navn="gruppeId" />
-          </fieldset>
-        )}
-        <SubmitButton pendingText="Legger til…">
-          <span className="inline-flex items-center gap-2">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-1.5">
+          <label htmlFor={`${id}-epost`} className="text-sm font-medium text-foreground/80">
+            E-post (valgfritt)
+          </label>
+          <InfoTooltip
+            label="Hvorfor er e-post valgfritt?"
+            tekst="Du kan sende ut en felles invitasjon, og gjesten kan svare uten å oppgi e-post. Men du får en advarsel når du inviterer noen uten e-post, siden det gjør dem vanskeligere å nå direkte."
+          />
+        </div>
+        <input id={`${id}-epost`} name="epost" type="email" autoComplete="email" className={inputKlasser} />
+      </div>
+      {grupper.length > 0 && (
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="text-sm font-medium text-foreground/80">Gruppe</legend>
+          <GruppeChips grupper={grupper} valgt={valgtGruppe} onSelect={setValgtGruppe} navn="gruppeId" />
+        </fieldset>
+      )}
+      <div className="flex justify-end">
+        <SubmitButton pendingText="Legger til…" compact>
+          <span className="inline-flex items-center gap-1.5">
             <IconPlus className="h-4 w-4" />
-            Legg til medlem
+            Legg til
           </span>
         </SubmitButton>
       </div>
       <FeilMelding error={state.error} />
     </form>
+  );
+}
+
+function LeggTilMedlemKnapp({
+  orgSlug,
+  grupper,
+  medlemmer,
+}: {
+  orgSlug: string;
+  grupper: Gruppe[];
+  medlemmer: Medlem[];
+}) {
+  return (
+    <DialogTrigger>
+      <Button className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary active:opacity-80">
+        <IconPlus className="h-4 w-4 shrink-0" />
+        <span className="sm:hidden">Legg til</span>
+        <span className="hidden sm:inline">Legg til medlem</span>
+      </Button>
+      <ModalOverlay
+        className="entering:animate-in entering:fade-in exiting:animate-out exiting:fade-out fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+        isDismissable
+      >
+        <Modal className="entering:animate-in entering:slide-in-from-bottom-4 sm:entering:zoom-in-95 exiting:animate-out exiting:slide-out-to-bottom-4 sm:exiting:zoom-out-95 w-full max-w-lg rounded-t-2xl bg-surface p-6 sm:rounded-2xl">
+          <Dialog className="outline-none">
+            {({ close }) => (
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <Heading slot="title" className="text-lg font-semibold tracking-tight">
+                    Legg til medlem
+                  </Heading>
+                  <Button
+                    onPress={close}
+                    aria-label="Lukk"
+                    className="glass-30 shrink-0 rounded-full p-1.5 text-foreground/50 transition-colors hover:bg-primary-hover/15 hover:text-foreground"
+                  >
+                    <IconClose className="h-5 w-5" />
+                  </Button>
+                </div>
+                <LeggTilMedlemModalInnhold orgSlug={orgSlug} grupper={grupper} medlemmer={medlemmer} close={close} />
+              </div>
+            )}
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
+    </DialogTrigger>
+  );
+}
+
+function LeggTilMedlemModalInnhold({
+  orgSlug,
+  grupper,
+  medlemmer,
+  close,
+}: {
+  orgSlug: string;
+  grupper: Gruppe[];
+  medlemmer: Medlem[];
+  close: () => void;
+}) {
+  const [modus, setModus] = useState<"enkelt" | "masse">("enkelt");
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex gap-2">
+        <FilterChip navn="Ett og ett" aktiv={modus === "enkelt"} onClick={() => setModus("enkelt")} />
+        <FilterChip navn="Masseinnleggelse" aktiv={modus === "masse"} onClick={() => setModus("masse")} />
+      </div>
+      {modus === "enkelt" ? (
+        <LeggTilMedlemForm orgSlug={orgSlug} grupper={grupper} onSuccess={close} />
+      ) : (
+        <MasseinnleggelseFlow orgSlug={orgSlug} grupper={grupper} medlemmer={medlemmer} onFerdig={close} />
+      )}
+    </div>
+  );
+}
+
+// To-stegs flyt: lim inn rå tekst ("navn e-post" per linje) → verifiser/rediger
+// tolkede rader → legg til alle. Duplikater (e-post finnes allerede) håndteres
+// stille av leggTilMedlemmer selv (oppdateres, ikke rapporteres), se claude.md.
+function MasseinnleggelseFlow({
+  orgSlug,
+  grupper,
+  medlemmer,
+  onFerdig,
+}: {
+  orgSlug: string;
+  grupper: Gruppe[];
+  medlemmer: Medlem[];
+  onFerdig: () => void;
+}) {
+  const id = useId();
+  const [steg, setSteg] = useState<"lim" | "verifiser">("lim");
+  const [tekst, setTekst] = useState("");
+  const standardGruppeId = grupper.find((g) => /konsulent/i.test(g.navn))?.id ?? grupper[0]?.id;
+  const [gruppeId, setGruppeId] = useState(standardGruppeId ?? "");
+  const [rader, setRader] = useState<MasseinnleggelseRad[]>([]);
+  const [isPending, startTransition] = useTransition();
+  const [serverFeil, setServerFeil] = useState<string | undefined>();
+  const [lagtTil, setLagtTil] = useState<number | null>(null);
+
+  const eksisterendeEpostTilNavn = useMemo(() => {
+    const kart = new Map<string, string>();
+    for (const m of medlemmer) {
+      if (m.epost) kart.set(m.epost.trim().toLowerCase(), m.navn);
+    }
+    return kart;
+  }, [medlemmer]);
+
+  const trengerGruppe = grupper.length > 0;
+  const kanGaVidere = tekst.trim() !== "" && (!trengerGruppe || gruppeId !== "");
+  const manglerNavn = rader.some((r) => r.navn.trim() === "");
+
+  function gaTilVerifisering() {
+    setRader(parseMasseinnleggelse(tekst));
+    setSteg("verifiser");
+  }
+
+  function oppdaterRad(indeks: number, felt: "navn" | "epost", verdi: string) {
+    setRader((forrige) =>
+      forrige.map((r, i) => (i === indeks ? { ...r, [felt]: felt === "epost" ? verdi || null : verdi } : r)),
+    );
+  }
+
+  function fjernRad(indeks: number) {
+    setRader((forrige) => forrige.filter((_, i) => i !== indeks));
+  }
+
+  function leggTilAlle() {
+    if (rader.length === 0 || manglerNavn) return;
+    setServerFeil(undefined);
+    startTransition(() => {
+      leggTilMedlemmer(
+        orgSlug,
+        trengerGruppe ? gruppeId : null,
+        rader.map((r) => ({ navn: r.navn.trim(), epost: r.epost?.trim() || null })),
+      ).then((resultat) => {
+        if ("error" in resultat) setServerFeil(resultat.error);
+        else setLagtTil(resultat.lagtTil);
+      });
+    });
+  }
+
+  if (lagtTil !== null) {
+    return (
+      <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 py-4 text-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+          <IconCheck className="h-6 w-6 text-primary" />
+        </span>
+        <p className="text-base font-medium">
+          {lagtTil} {lagtTil === 1 ? "medlem lagt til" : "medlemmer lagt til"}
+        </p>
+        <button
+          type="button"
+          onClick={onFerdig}
+          className="mt-2 h-9 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+        >
+          Ferdig
+        </button>
+      </div>
+    );
+  }
+
+  if (steg === "lim") {
+    return (
+      <div className="flex flex-col gap-3">
+        {trengerGruppe && (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="text-sm font-medium text-foreground/80">Gruppe</legend>
+            <GruppeChips grupper={grupper} valgt={gruppeId} onSelect={setGruppeId} navn="masseGruppeId" />
+          </fieldset>
+        )}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-tekst`} className="text-sm font-medium text-foreground/80">
+            Lim inn ett medlem per linje
+          </label>
+          <textarea
+            id={`${id}-tekst`}
+            value={tekst}
+            onChange={(e) => setTekst(e.target.value)}
+            rows={8}
+            placeholder={"Ola Nordmann ola.nordmann@firma.no\nKari Nordmann kari.nordmann@firma.no"}
+            className={`${inputKlasser} resize-none`}
+          />
+        </div>
+        <StegIndikator aktivIndeks={0} />
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={gaTilVerifisering}
+            disabled={!kanGaVidere}
+            className="h-9 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40"
+          >
+            Neste: Verifiser
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {rader.length === 0 ? (
+        <p className="text-sm text-foreground/50">Fant ingen rader å legge til.</p>
+      ) : (
+        <ul className="tynn-scroll flex max-h-80 flex-col gap-2 overflow-y-auto">
+          {rader.map((rad, i) => {
+            const advarsel = !epostMatcherFornavn(rad.navn, rad.epost);
+            const uvanligDomene = epostHarUvanligDomene(rad.epost);
+            const eksisterendeNavn = rad.epost ? eksisterendeEpostTilNavn.get(rad.epost.trim().toLowerCase()) : undefined;
+            return (
+              <li key={i} className="flex flex-col gap-1.5 rounded-xl bg-background p-3">
+                <div className="flex items-center gap-2">
+                  <input
+                    value={rad.navn}
+                    onChange={(e) => oppdaterRad(i, "navn", e.target.value)}
+                    placeholder="Navn"
+                    aria-label="Navn"
+                    className="min-w-0 flex-1 rounded-lg bg-surface px-3 py-2 text-sm outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                  />
+                  <input
+                    value={rad.epost ?? ""}
+                    onChange={(e) => oppdaterRad(i, "epost", e.target.value)}
+                    placeholder="E-post"
+                    aria-label="E-post"
+                    type="email"
+                    className="min-w-0 flex-1 rounded-lg bg-surface px-3 py-2 text-sm outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fjernRad(i)}
+                    aria-label={`Fjern raden for ${rad.navn || "denne personen"}`}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground/40 transition-colors hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
+                  >
+                    <IconClose className="h-4 w-4" />
+                  </button>
+                </div>
+                {advarsel && (
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                    <IconAlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    Navn og e-post stemmer kanskje ikke overens
+                  </p>
+                )}
+                {uvanligDomene && (
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                    <IconAlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    Uvanlig e-postdomene — sjekk at adressen stemmer
+                  </p>
+                )}
+                {eksisterendeNavn && (
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
+                    <IconInfo className="h-3.5 w-3.5 shrink-0" />
+                    Finnes fra før som {eksisterendeNavn} — oppdaterer denne i stedet for å opprette ny
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <FeilMelding error={manglerNavn ? "Alle rader må ha et navn." : serverFeil} />
+      <StegIndikator aktivIndeks={isPending ? 2 : 1} />
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => setSteg("lim")}
+          className="h-9 rounded-full bg-background px-3 text-sm font-medium transition-colors hover:bg-primary-hover/10 active:bg-primary-hover/20"
+        >
+          Tilbake
+        </button>
+        <button
+          type="button"
+          onClick={leggTilAlle}
+          disabled={rader.length === 0 || manglerNavn || isPending}
+          className="h-9 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-40"
+        >
+          {isPending ? "Legger til…" : `Legg til ${rader.length} ${rader.length === 1 ? "medlem" : "medlemmer"}`}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const MASSEINNLEGGELSE_STEG = ["Lim inn", "Verifiser", "Legg til"];
+
+function StegIndikator({ aktivIndeks }: { aktivIndeks: number }) {
+  return (
+    <ol className="flex items-center justify-center gap-1.5" aria-label="Fremdrift">
+      {MASSEINNLEGGELSE_STEG.map((navn, i) => (
+        <li key={i} className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full transition-colors ${i <= aktivIndeks ? "bg-primary" : "bg-foreground/15"}`}
+          />
+          <span className={`text-xs font-medium ${i === aktivIndeks ? "text-foreground" : "text-foreground/40"}`}>
+            {navn}
+          </span>
+          {i < MASSEINNLEGGELSE_STEG.length - 1 && <span aria-hidden="true" className="h-px w-3 bg-foreground/15" />}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -412,7 +737,7 @@ function GruppeChip({ orgSlug, gruppe }: { orgSlug: string; gruppe: Gruppe }) {
         >
           {gruppe.navn}
         </button>
-        <HoverLabel tekst={`Slett gruppen ${gruppe.navn}`}>
+        <HoverLabel tekst={`Slett gruppen ${gruppe.navn}`} align="end">
           <button
             type="button"
             onClick={() => {
@@ -681,7 +1006,7 @@ function SlettMedlemKnapp({ orgSlug, medlem }: { orgSlug: string; medlem: Medlem
   const [isPending, startTransition] = useTransition();
 
   return (
-    <HoverLabel tekst={`Slett ${medlem.navn}`}>
+    <HoverLabel tekst={`Slett ${medlem.navn}`} align="end">
       <button
         type="button"
         onClick={() => {

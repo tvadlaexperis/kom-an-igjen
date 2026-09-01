@@ -84,6 +84,87 @@ export async function leggTilMedlem(
   return {};
 }
 
+export type MasseState = { lagtTil: number } | { error: string };
+
+const MAKS_MASSEINNLEGGELSE_RADER = 300;
+
+// Duplikater (e-post finnes allerede i orgen, enten fra før i databasen eller
+// tidligere i samme innlimte batch) blokkerer IKKE innsendingen og rapporteres
+// ikke tilbake — de oppdateres stille (navn + evt. ny gruppe lagt til i tillegg
+// til eksisterende), se claude.md-beslutning om masseinnleggelse.
+export async function leggTilMedlemmer(
+  orgSlug: string,
+  gruppeId: string | null,
+  rader: { navn: string; epost: string | null }[],
+): Promise<MasseState> {
+  if (rader.length > MAKS_MASSEINNLEGGELSE_RADER) {
+    return { error: `Maks ${MAKS_MASSEINNLEGGELSE_RADER} medlemmer om gangen.` };
+  }
+
+  const organisasjon = await finnGodkjentOrganisasjon(orgSlug);
+  if (!organisasjon) return { error: "Ikke innlogget." };
+
+  const orgGrupper = await db
+    .select({ id: grupper.id })
+    .from(grupper)
+    .where(eq(grupper.organisasjonId, organisasjon.id));
+  const gyldigGruppeId = gruppeId && orgGrupper.some((g) => g.id === gruppeId) ? gruppeId : null;
+  if (orgGrupper.length > 0 && !gyldigGruppeId) {
+    return { error: "Velg minst én gruppe." };
+  }
+
+  const eksisterende = await db
+    .select({ id: personer.id, epost: personer.epost })
+    .from(personer)
+    .where(eq(personer.organisasjonId, organisasjon.id));
+  const personIdPerEpost = new Map<string, string>();
+  for (const p of eksisterende) {
+    if (p.epost) personIdPerEpost.set(p.epost, p.id);
+  }
+
+  const eksisterendeIder = eksisterende.map((p) => p.id);
+  const eksisterendeGruppekoblinger =
+    eksisterendeIder.length === 0
+      ? []
+      : await db
+          .select({ personId: personGrupper.personId, gruppeId: personGrupper.gruppeId })
+          .from(personGrupper)
+          .where(inArray(personGrupper.personId, eksisterendeIder));
+  const harGruppe = new Set(eksisterendeGruppekoblinger.map((k) => `${k.personId}:${k.gruppeId}`));
+
+  let lagtTil = 0;
+  for (const rad of rader) {
+    const navn = rad.navn.trim();
+    if (!navn) continue;
+    const epost = rad.epost ? rad.epost.trim().toLowerCase() : null;
+
+    const eksisterendePersonId = epost ? personIdPerEpost.get(epost) : undefined;
+    if (eksisterendePersonId) {
+      await db
+        .update(personer)
+        .set({ navn, sistOppdatert: new Date() })
+        .where(eq(personer.id, eksisterendePersonId));
+      if (gyldigGruppeId && !harGruppe.has(`${eksisterendePersonId}:${gyldigGruppeId}`)) {
+        await db.insert(personGrupper).values({ id: nyId(), personId: eksisterendePersonId, gruppeId: gyldigGruppeId });
+        harGruppe.add(`${eksisterendePersonId}:${gyldigGruppeId}`);
+      }
+      continue;
+    }
+
+    const nyPersonId = nyId();
+    await db.insert(personer).values({ id: nyPersonId, organisasjonId: organisasjon.id, navn, epost });
+    if (gyldigGruppeId) {
+      await db.insert(personGrupper).values({ id: nyId(), personId: nyPersonId, gruppeId: gyldigGruppeId });
+      harGruppe.add(`${nyPersonId}:${gyldigGruppeId}`);
+    }
+    if (epost) personIdPerEpost.set(epost, nyPersonId);
+    lagtTil++;
+  }
+
+  revalidatePath(`/${orgSlug}/medlemmer`);
+  return { lagtTil };
+}
+
 export async function oppdaterMedlem(
   orgSlug: string,
   personId: string,
