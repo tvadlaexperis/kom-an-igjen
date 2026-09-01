@@ -91,6 +91,11 @@ export function RsvpSkjema({
   const [henterInfo, startHenting] = useTransition();
 
   const [personValg, setPersonValg] = useState<PersonValg | null>(null);
+  // Har vi avklart om den forhåndsvalgte gjesten (via personlig lenke) allerede har
+  // svart før? Starter usjekket kun når det faktisk er noen å sjekke — ellers venter
+  // vi unødvendig på en useEffect som aldri kommer til å kjøre.
+  const [alleredeSvartSjekket, setAlleredeSvartSjekket] = useState(!forhandsvalgtPerson);
+  const [visBekreftelseAlleredeSvart, setVisBekreftelseAlleredeSvart] = useState(false);
   const [nyttNavnFelt, setNyttNavnFelt] = useState("");
   const [overordnetValg, setOverordnetValg] = useState<SvarStatus | null>(null);
   const [kjoringValg, setKjoringValg] = useState<KjoringStatus | null>(null);
@@ -188,6 +193,17 @@ export function RsvpSkjema({
         for (const s of info.sporsmalSvar) forrigeSporsmalSvar[s.sporsmalId] = s.svar;
         setSporsmalSvar(forrigeSporsmalSvar);
       }
+      setAlleredeSvartSjekket(true);
+
+      // Har gjesten allerede svart på arrangementet før (typisk: åpner samme
+      // personlige lenke på nytt, eller laster siden på nytt) — vis en tydelig
+      // bekreftelse i stedet for å stille rett inn i spørsmålene igjen, som om
+      // svaret aldri ble registrert.
+      if (info?.overordnetStatus) {
+        setVisBekreftelseAlleredeSvart(true);
+        return;
+      }
+
       // Ved forhåndsvalgt person finnes det ikke noe "person"-steg å gå videre
       // FRA (se steg-listen over) — brukeren skal starte rett på steg 0.
       if (gaTilNeste) gaVidere();
@@ -346,6 +362,42 @@ export function RsvpSkjema({
             )}
           </div>
         )}
+      </div>
+    );
+  }
+
+  if (forhandsvalgtPerson && !alleredeSvartSjekket) {
+    return (
+      <div className={`${cardClass} flex items-center justify-center py-10`}>
+        <Loader label="Henter info" />
+      </div>
+    );
+  }
+
+  if (visBekreftelseAlleredeSvart && overordnetValg) {
+    return (
+      <div className={`${cardClass} flex flex-col items-center gap-3 text-center`}>
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <IconCheck className="h-7 w-7" />
+        </div>
+        <h2 tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+          Vi har registrert svaret ditt
+        </h2>
+        <p className="text-sm text-foreground/60">
+          Du har svart <span className="font-medium text-foreground">{svarEtikett[overordnetValg]}</span> på
+          invitasjonen til {arrangementTittel}.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setVisBekreftelseAlleredeSvart(false);
+            gaTilSteg(overordnetStegIndeks);
+          }}
+          className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+        >
+          <IconPencil className="h-4 w-4" />
+          Endre svaret
+        </button>
       </div>
     );
   }
