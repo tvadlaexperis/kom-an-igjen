@@ -106,22 +106,19 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
-@keyframes loader-puls {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scaleX(0.6);
+@keyframes loader-spinn {
+  from {
+    transform: rotate(0deg);
   }
-  50% {
-    opacity: 1;
-    transform: scaleX(1);
+  to {
+    transform: rotate(360deg);
   }
 }
 
-.loader-puls {
+.loader-spinn {
   display: inline-block;
   transform-origin: center;
-  animation: loader-puls 1.2s ease-in-out infinite;
+  animation: loader-spinn 1s linear infinite;
 }
 
 /* Tynn, tilbakeholden scrollbar for meldingslogger — matcher det flate,

@@ -18,8 +18,8 @@ export function Loader({
         className={`font-wordmark flex items-baseline ${STORRELSER[storrelse]} font-bold tracking-tight text-primary`}
       >
         Kom
-        <span className="mx-[0.05em] inline-block translate-x-[0.11em] translate-y-[-0.44em] rotate-45">
-          <span className="loader-puls block h-[0.4em] w-[0.12em] rounded-full bg-primary" />
+        <span className="mx-[0.05em] inline-block  translate-y-[-0.50em]">
+          <span className="loader-spinn block h-[0.4em] w-[0.12em] rounded-full bg-primary" />
         </span>
         an
       </p>
