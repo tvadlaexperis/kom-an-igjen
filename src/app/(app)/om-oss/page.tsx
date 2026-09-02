@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { hentPresseInnhold } from "@/lib/presseInnhold";
 
 export const metadata: Metadata = {
-  title: "Om oss — Koman",
-  description: "Historien om Koman.",
+  title: "Om oss — Kom´an",
+  description: "Historien om Kom´an.",
 };
 
 export default async function OmOssSide() {

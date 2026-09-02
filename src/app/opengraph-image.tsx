@@ -59,7 +59,7 @@ export default async function OpengraphImage() {
             letterSpacing: -2,
           }}
         >
-          Koman
+          Kom´an
         </div>
         <div
           style={{

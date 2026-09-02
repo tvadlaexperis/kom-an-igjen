@@ -3,10 +3,10 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Koman",
+  title: "Kom´an",
   description: "Lag og del invitasjoner på under to minutter.",
   appleWebApp: {
-    title: "Koman",
+    title: "Kom´an",
     statusBarStyle: "black-translucent",
   },
 };

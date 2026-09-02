@@ -13,7 +13,7 @@ export function Logo({
     <Link
       href={href}
       className="flex items-center rounded-full px-2 py-1"
-      aria-label={innloggetSomArrangor ? "Koman — til mine arrangementer" : "Koman — til forsiden"}
+      aria-label={innloggetSomArrangor ? "Kom´an — til mine arrangementer" : "Kom´an — til forsiden"}
     >
       <span
         className={`font-wordmark inline-flex items-baseline text-xl font-bold tracking-tight ${invers ? "text-primary-foreground" : "text-primary"}`}

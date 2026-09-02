@@ -63,7 +63,7 @@ Vi gleder oss til å se deg!
 
 ---
 Har du et forslag til en sosial aktivitet? ${input.forslagUrl}
-Forbedringsforslag til Koman: ${input.tilbakemeldingUrl}`;
+Forbedringsforslag til Kom´an: ${input.tilbakemeldingUrl}`;
 
   const delerHtml =
     input.delarrangementNavn.length > 0

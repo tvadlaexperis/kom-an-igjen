@@ -54,7 +54,7 @@ async function hentArrangement(kortkode: string) {
 export async function generateMetadata({ params }: Props) {
   const { kortkode } = await params;
   const arrangement = await hentArrangement(kortkode);
-  if (!arrangement) return { title: "Koman" };
+  if (!arrangement) return { title: "Kom´an" };
   return {
     title: arrangement.tittel,
     description: `Du er invitert til ${arrangement.tittel}. Svar på invitasjonen her.`,

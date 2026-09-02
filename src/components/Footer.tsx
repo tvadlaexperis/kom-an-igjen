@@ -20,7 +20,7 @@ export function Footer() {
           </p>
         </div>
 
-        <nav aria-label="Om Koman" className="flex flex-col items-center gap-2">
+        <nav aria-label="Om Kom´an" className="flex flex-col items-center gap-2">
           <Link
             href="/om-oss"
             className="w-fit text-sm text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
@@ -42,13 +42,13 @@ export function Footer() {
       <div className="border-t border-foreground/10">
         <div className="mx-auto flex w-full max-w-md flex-col gap-2 px-5 py-4 md:max-w-5xl">
           <p className="text-xs text-foreground/40">
-            Ansvarsfraskrivelse: Koman er et internt verktøy under aktiv utvikling. Ingen
+            Ansvarsfraskrivelse: Kom´an er et internt verktøy under aktiv utvikling. Ingen
             betalinger behandles i tjenesten. Tekst generert av assistenten (arrangement-utkast,
             invitasjonstekster) bør alltid kvalitetssikres av arrangøren før den sendes til
             gjester.
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-foreground/40">© {ar} Koman — bygget av Experis Bergen.</p>
+            <p className="text-xs text-foreground/40">© {ar} Kom´an — bygget av Experis Bergen.</p>
             <Link
               href="/internal"
               className="text-xs text-foreground/40 outline-none transition-colors hover:text-foreground/60 focus-visible:outline-2 focus-visible:outline-primary"

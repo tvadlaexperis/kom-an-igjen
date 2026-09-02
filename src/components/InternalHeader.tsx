@@ -14,7 +14,7 @@ const FANER = [
   { href: "/internal/organisasjoner", navn: "Organisasjoner" },
   { href: "/internal/forbedringsforslag", navn: "Forbedringsforslag" },
   { href: "/internal/om-oss", navn: "Om oss" },
-  { href: "/", navn: "Tilbake til Koman" },
+  { href: "/", navn: "Tilbake til Kom´an" },
 ] as const;
 
 function InternalWordmerke({ invers = false }: { invers?: boolean }) {
@@ -97,7 +97,7 @@ function InternalMeny({
       {apen && (
         <nav
           id="internal-navigasjon"
-          aria-label="Koman Internal-seksjoner"
+          aria-label="Kom´an Internal-seksjoner"
           className={`absolute top-13 flex w-56 flex-col gap-1 rounded-2xl border border-border bg-surface p-2 ${
             plassering === "right" ? "right-0 left-auto" : "left-0"
           }`}

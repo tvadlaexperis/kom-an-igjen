@@ -42,11 +42,11 @@ export async function bePomMagicLink(
 
     await sendEpost({
       til: epost,
-      emne: "Innloggingslenke til Koman Internal",
-      tekst: `Klikk for å logge inn på Koman Internal:\n\n${lenke}\n\nLenken er gyldig i 15 minutter. Ba du ikke om denne, kan du se bort fra e-posten.`,
+      emne: "Innloggingslenke til Kom´an Internal",
+      tekst: `Klikk for å logge inn på Kom´an Internal:\n\n${lenke}\n\nLenken er gyldig i 15 minutter. Ba du ikke om denne, kan du se bort fra e-posten.`,
       html: byggEpostHtml({
-        forhandsvisning: "Logg inn på Koman Internal",
-        innholdHtml: `<p style="margin:0 0 8px;font-size:17px;font-weight:600;">Logg inn på Koman Internal</p>
+        forhandsvisning: "Logg inn på Kom´an Internal",
+        innholdHtml: `<p style="margin:0 0 8px;font-size:17px;font-weight:600;">Logg inn på Kom´an Internal</p>
           <p style="margin:0;">Klikk knappen under for å logge inn. Lenken er gyldig i 15 minutter — ba du ikke om denne, kan du se bort fra e-posten.</p>`,
         knapp: { tekst: "Logg inn", url: lenke },
       }),
@@ -84,12 +84,12 @@ export async function bePomInternTilgang(
   if (adminEpost) {
     await sendEpost({
       til: adminEpost,
-      emne: "Ny tilgangsforespørsel til Koman Internal",
-      tekst: `${epost} har bedt om tilgang til Koman Internal.\n\nLegg de til i INTERNAL_ALLOWLIST_EPOSTER (Vercel-miljøvariabel) for å gi tilgang.`,
+      emne: "Ny tilgangsforespørsel til Kom´an Internal",
+      tekst: `${epost} har bedt om tilgang til Kom´an Internal.\n\nLegg de til i INTERNAL_ALLOWLIST_EPOSTER (Vercel-miljøvariabel) for å gi tilgang.`,
       html: byggEpostHtml({
-        forhandsvisning: "Ny tilgangsforespørsel til Koman Internal",
+        forhandsvisning: "Ny tilgangsforespørsel til Kom´an Internal",
         innholdHtml: `<p style="margin:0 0 8px;font-size:17px;font-weight:600;">Ny tilgangsforespørsel</p>
-          <p style="margin:0;"><strong>${escapeHtml(epost)}</strong> har bedt om tilgang til Koman Internal.</p>
+          <p style="margin:0;"><strong>${escapeHtml(epost)}</strong> har bedt om tilgang til Kom´an Internal.</p>
           <p style="margin:12px 0 0;">Legg de til i <code>INTERNAL_ALLOWLIST_EPOSTER</code> (Vercel-miljøvariabel) for å gi tilgang.</p>`,
       }),
     });

@@ -53,7 +53,7 @@ export default async function InternalOpengraphImage() {
             letterSpacing: -2,
           }}
         >
-          Koman Internal
+          Kom´an Internal
         </div>
         <div
           style={{
