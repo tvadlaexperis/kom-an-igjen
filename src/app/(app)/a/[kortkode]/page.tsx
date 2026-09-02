@@ -662,8 +662,8 @@ export default async function ArrangorSide({ params }: Props) {
                     role="img"
                     aria-label={`Ja ${jaNavn.length}, nei ${neiNavn.length}, ikke svart ${ikkeSvartNavn.length}`}
                   >
-                    {jaPct > 0 && <span className="h-full bg-positiv/10" style={{ width: `${jaPct}%` }} />}
-                    {neiPct > 0 && <span className="h-full bg-negativ/10" style={{ width: `${neiPct}%` }} />}
+                    {jaPct > 0 && <span className="h-full bg-positiv/30" style={{ width: `${jaPct}%` }} />}
+                    {neiPct > 0 && <span className="h-full bg-negativ/30" style={{ width: `${neiPct}%` }} />}
                     {ikkePct > 0 && <span className="h-full bg-foreground/10" style={{ width: `${ikkePct}%` }} />}
                   </div>
                   <p className="mt-1.5 text-xs text-foreground/60">

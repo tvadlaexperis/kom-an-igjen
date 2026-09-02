@@ -144,6 +144,12 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           </a>
           {vaer && <VaerBadge vaer={vaer} />}
         </p>
+        {arrangement.svarfrist && !svarfristPassert && (
+          <p className="flex items-center gap-1.5 text-xs text-foreground/50">
+            <IconClock className="h-3.5 w-3.5" />
+            Svar innen {formaterPeriode(arrangement.svarfrist, null)}
+          </p>
+        )}
         <a
           href={`/i/${kortkode}/kalender`}
           className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary-hover/15"
@@ -153,9 +159,7 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         </a>
       </header>
 
-      {(arrangement.infotekst ||
-        (arrangement.allergener?.length ?? 0) > 0 ||
-        (arrangement.svarfrist && !svarfristPassert)) && (
+      {(arrangement.infotekst || (arrangement.allergener?.length ?? 0) > 0) && (
         <section aria-labelledby="info-heading" className="rounded-2xl bg-surface p-5">
           <h2 id="info-heading" className="sr-only">
             Om arrangementet
@@ -179,16 +183,6 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
                 </li>
               ))}
             </ul>
-          )}
-          {arrangement.svarfrist && !svarfristPassert && (
-            <p
-              className={`flex items-center gap-1.5 text-sm font-medium text-primary ${
-                arrangement.infotekst || (arrangement.allergener?.length ?? 0) > 0 ? "mt-4" : ""
-              }`}
-            >
-              <IconClock className="h-4 w-4" />
-              Svar innen {formaterPeriode(arrangement.svarfrist, null)}
-            </p>
           )}
         </section>
       )}
