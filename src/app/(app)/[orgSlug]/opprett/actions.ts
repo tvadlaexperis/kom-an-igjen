@@ -11,14 +11,9 @@ import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { sendInvitasjonTilPerson } from "@/lib/invitasjonsEpost";
 import { loggHendelse } from "@/lib/helsesjekk";
 import { tilSetningsformat, tilSetningsformatListe } from "@/lib/tekstFormat";
+import { parseOsloDato } from "@/lib/tidssone";
 
 export type OpprettArrangementState = { error?: string; felt?: string };
-
-function parseDato(raw: string): Date | null {
-  if (!raw) return null;
-  const dato = new Date(raw);
-  return Number.isNaN(dato.getTime()) ? null : dato;
-}
 
 // Skjulte stedLat/stedLng-felt (StedAutocomplete.tsx) sender alltid en tom streng
 // når arrangøren ikke har valgt et Nominatim-treff — skiller det fra en ekte 0-verdi.
@@ -56,11 +51,11 @@ export async function opprettArrangement(
     return { error: "Fyll ut sted.", felt: "sted" };
   }
 
-  const tidspunkt = parseDato(tidspunktRaw);
+  const tidspunkt = parseOsloDato(tidspunktRaw);
   if (!tidspunkt) {
     return { error: "Ugyldig tidspunkt.", felt: "tidspunkt" };
   }
-  const sluttTidspunkt = parseDato(String(formData.get("sluttTidspunkt") ?? ""));
+  const sluttTidspunkt = parseOsloDato(String(formData.get("sluttTidspunkt") ?? ""));
 
   const delarrangementNavn = formData.getAll("delarrangementNavn").map(String);
   const delarrangementTidspunkt = formData.getAll("delarrangementTidspunkt").map(String);
@@ -80,8 +75,8 @@ export async function opprettArrangement(
   const delarrangementRader = delarrangementNavn
     .map((navn, i) => ({
       navn: tilSetningsformat(navn.trim()),
-      tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
-      sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
+      tidspunkt: parseOsloDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
+      sluttTidspunkt: parseOsloDato(delarrangementSluttTidspunkt[i] || ""),
       stedNavn: delarrangementSted[i]?.trim() || null,
       stedLat: parseKoordinat(delarrangementStedLat[i]),
       stedLng: parseKoordinat(delarrangementStedLng[i]),

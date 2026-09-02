@@ -1,13 +1,5 @@
 import { validerArrangementTider, type ProgramPostTid } from "@/lib/arrangementValidering";
-
-// Speiler parsingen i src/app/(app)/[orgSlug]/opprett/actions.ts (en "use server"-fil,
-// som kun kan eksportere async-funksjoner — parseDato/parseKoordinat kan derfor ikke
-// importeres derfra og dupliseres bevisst her i stedet).
-function parseDato(raw: string): Date | null {
-  if (!raw) return null;
-  const dato = new Date(raw);
-  return Number.isNaN(dato.getTime()) ? null : dato;
-}
+import { parseOsloDato } from "@/lib/tidssone";
 
 export type OpprettFeil = { felt: string; melding: string };
 
@@ -24,10 +16,10 @@ export function validerOpprettFormData(formData: FormData): OpprettFeil | null {
   if (!tidspunktRaw) return { felt: "tidspunkt", melding: "Fyll ut tidspunkt." };
   if (!stedNavn) return { felt: "sted", melding: "Fyll ut sted." };
 
-  const tidspunkt = parseDato(tidspunktRaw);
+  const tidspunkt = parseOsloDato(tidspunktRaw);
   if (!tidspunkt) return { felt: "tidspunkt", melding: "Ugyldig tidspunkt." };
 
-  const sluttTidspunkt = parseDato(String(formData.get("sluttTidspunkt") ?? ""));
+  const sluttTidspunkt = parseOsloDato(String(formData.get("sluttTidspunkt") ?? ""));
 
   const delarrangementNavn = formData.getAll("delarrangementNavn").map(String);
   const delarrangementTidspunkt = formData.getAll("delarrangementTidspunkt").map(String);
@@ -36,8 +28,8 @@ export function validerOpprettFormData(formData: FormData): OpprettFeil | null {
   const delarrangementRader: ProgramPostTid[] = delarrangementNavn
     .map((navn, i) => ({
       navn: navn.trim(),
-      tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
-      sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
+      tidspunkt: parseOsloDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
+      sluttTidspunkt: parseOsloDato(delarrangementSluttTidspunkt[i] || ""),
       domIndex: i,
     }))
     .filter((rad) => rad.navn);

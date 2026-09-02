@@ -8,6 +8,7 @@ import { InfoTooltip } from "@/components/InfoTooltip";
 import { StedAutocomplete } from "@/components/StedAutocomplete";
 import { SubmitButton } from "@/components/SubmitButton";
 import { tilSetningsformat } from "@/lib/tekstFormat";
+import { tilOsloIso } from "@/lib/tidssone";
 
 function normaliserOnBlur(e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
   const normalisert = tilSetningsformat(e.target.value);
@@ -55,10 +56,10 @@ function ProgramPostRad({
   const [start, setStart] = useState<CalendarDateTime | null>(
     // Autoselect: en ny programpost arver hovedarrangementets dato/klokkeslett
     // i stedet for å starte tomt (samme mønster som OpprettForm.tsx).
-    () => tilDatoVerdi(defaultValues?.tidspunkt.toISOString()) ?? minValue ?? null,
+    () => tilDatoVerdi(defaultValues && tilOsloIso(defaultValues.tidspunkt)) ?? minValue ?? null,
   );
   const [slutt, setSlutt] = useState<CalendarDateTime | null>(() =>
-    tilDatoVerdi(defaultValues?.sluttTidspunkt?.toISOString() ?? null),
+    tilDatoVerdi(defaultValues?.sluttTidspunkt ? tilOsloIso(defaultValues.sluttTidspunkt) : null),
   );
 
   function handleStartChange(v: CalendarDateTime | null) {
@@ -240,9 +241,9 @@ export function RedigerForm({
   );
   const formId = useId();
 
-  const [start, setStart] = useState<CalendarDateTime | null>(() => tilDatoVerdi(tidspunkt.toISOString()));
+  const [start, setStart] = useState<CalendarDateTime | null>(() => tilDatoVerdi(tilOsloIso(tidspunkt)));
   const [slutt, setSlutt] = useState<CalendarDateTime | null>(() =>
-    tilDatoVerdi(sluttTidspunkt?.toISOString() ?? null),
+    tilDatoVerdi(sluttTidspunkt ? tilOsloIso(sluttTidspunkt) : null),
   );
 
   function handleStartChange(v: CalendarDateTime | null) {

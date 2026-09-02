@@ -19,14 +19,9 @@ import { validerArrangementTider } from "@/lib/arrangementValidering";
 import { nyId } from "@/lib/id";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { tilSetningsformat } from "@/lib/tekstFormat";
+import { parseOsloDato } from "@/lib/tidssone";
 
 export type OppdaterArrangementState = { error?: string };
-
-function parseDato(raw: string): Date | null {
-  if (!raw) return null;
-  const dato = new Date(raw);
-  return Number.isNaN(dato.getTime()) ? null : dato;
-}
 
 // Skjulte stedLat/stedLng-felt (StedAutocomplete.tsx) sender alltid en tom streng
 // når arrangøren ikke har valgt et Nominatim-treff — skiller det fra en ekte 0-verdi.
@@ -68,11 +63,11 @@ export async function oppdaterArrangement(
     return { error: "Fyll ut tittel, tidspunkt og sted." };
   }
 
-  const tidspunkt = parseDato(tidspunktRaw);
+  const tidspunkt = parseOsloDato(tidspunktRaw);
   if (!tidspunkt) {
     return { error: "Ugyldig tidspunkt." };
   }
-  const sluttTidspunkt = parseDato(String(formData.get("sluttTidspunkt") ?? ""));
+  const sluttTidspunkt = parseOsloDato(String(formData.get("sluttTidspunkt") ?? ""));
 
   const delarrangementId = formData.getAll("delarrangementId").map(String);
   const delarrangementNavn = formData.getAll("delarrangementNavn").map(String);
@@ -93,8 +88,8 @@ export async function oppdaterArrangement(
     .map((navn, i) => ({
       id: delarrangementId[i]?.trim() || null,
       navn: tilSetningsformat(navn.trim()),
-      tidspunkt: parseDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
-      sluttTidspunkt: parseDato(delarrangementSluttTidspunkt[i] || ""),
+      tidspunkt: parseOsloDato(delarrangementTidspunkt[i] || tidspunktRaw) ?? tidspunkt,
+      sluttTidspunkt: parseOsloDato(delarrangementSluttTidspunkt[i] || ""),
       stedNavn: delarrangementSted[i]?.trim() || null,
       stedLat: parseKoordinat(delarrangementStedLat[i] ?? ""),
       stedLng: parseKoordinat(delarrangementStedLng[i] ?? ""),
