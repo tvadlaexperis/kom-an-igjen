@@ -33,6 +33,7 @@ export function ForhandsvisningModal({
     stedNavn: string;
     infotekst: string | null;
     allergener: string[] | null;
+    svarfrist: Date | null;
   };
   deler: Del[];
   koordinat: Koordinat | null;

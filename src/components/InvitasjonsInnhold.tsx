@@ -1,6 +1,6 @@
 import { Kart } from "@/components/Kart";
 import { VaerBadge } from "@/components/VaerBadge";
-import { IconCalendar } from "@/components/icons";
+import { IconCalendar, IconClock } from "@/components/icons";
 import { forkortAdresse, mapsLenke, type Koordinat } from "@/lib/geokoding";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
 import type { Vaermelding } from "@/lib/vaermelding";
@@ -54,11 +54,14 @@ export function InvitasjonsInnhold({
     stedNavn: string;
     infotekst: string | null;
     allergener: string[] | null;
+    svarfrist: Date | null;
   };
   deler: Del[];
   koordinat: Koordinat | null;
   vaer: Vaermelding | null;
 }) {
+  const svarfristPassert = arrangement.svarfrist !== null && arrangement.svarfrist.getTime() < new Date().getTime();
+
   return (
     <>
       <header className="flex flex-col gap-2">
@@ -77,6 +80,12 @@ export function InvitasjonsInnhold({
           </a>
           {vaer && <VaerBadge vaer={vaer} />}
         </p>
+        {arrangement.svarfrist && !svarfristPassert && (
+          <p className="flex items-center gap-1.5 text-xs text-foreground/50">
+            <IconClock className="h-3.5 w-3.5" />
+            Svar innen {formaterPeriode(arrangement.svarfrist, null)}
+          </p>
+        )}
         <a
           href={`/i/${kortkode}/kalender`}
           className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary-hover/15"
