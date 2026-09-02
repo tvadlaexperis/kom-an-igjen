@@ -19,7 +19,7 @@ export function OpprettMedChat({
   seedTekst?: string;
   forslagId?: string;
   grupper?: { id: string; navn: string }[];
-  medlemmer?: { id: string; navn: string; harEpost: boolean; gruppeId: string | null }[];
+  medlemmer?: { id: string; navn: string; harEpost: boolean; gruppeIder: string[] }[];
   sidepanel?: React.ReactNode;
 }) {
   const [utkast, setUtkast] = useState<UtkastData | undefined>(undefined);

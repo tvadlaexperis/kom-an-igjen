@@ -70,10 +70,18 @@ export default async function OpprettSide({ params, searchParams }: Props) {
     .from(personer)
     .leftJoin(personGrupper, eq(personGrupper.personId, personer.id))
     .where(eq(personer.organisasjonId, organisasjon.id));
-  const medlemmerMap = new Map<string, { id: string; navn: string; harEpost: boolean; gruppeId: string | null }>();
+  const medlemmerMap = new Map<string, { id: string; navn: string; harEpost: boolean; gruppeIder: string[] }>();
   for (const rad of medlemGrupperRader) {
-    if (!medlemmerMap.has(rad.id)) {
-      medlemmerMap.set(rad.id, { id: rad.id, navn: rad.navn, harEpost: !!rad.epost, gruppeId: rad.gruppeId });
+    const eksisterende = medlemmerMap.get(rad.id);
+    if (eksisterende) {
+      if (rad.gruppeId) eksisterende.gruppeIder.push(rad.gruppeId);
+    } else {
+      medlemmerMap.set(rad.id, {
+        id: rad.id,
+        navn: rad.navn,
+        harEpost: !!rad.epost,
+        gruppeIder: rad.gruppeId ? [rad.gruppeId] : [],
+      });
     }
   }
   const medlemmer = [...medlemmerMap.values()];

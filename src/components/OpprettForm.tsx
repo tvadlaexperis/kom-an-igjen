@@ -224,7 +224,7 @@ export function OpprettForm({
   defaultVerdier?: UtkastData;
   forslagId?: string;
   grupper?: { id: string; navn: string }[];
-  medlemmer?: { id: string; navn: string; harEpost: boolean; gruppeId: string | null }[];
+  medlemmer?: { id: string; navn: string; harEpost: boolean; gruppeIder: string[] }[];
   className?: string;
 }) {
   const [state, formAction] = useActionState(
@@ -303,7 +303,9 @@ export function OpprettForm({
   // Ingen grupper valgt = hele teamet inviteres (samme regel som hentInvitertRoster
   // bruker server-side) — så "mangler e-post"-scopet må følge akkurat den regelen.
   const inviterte =
-    valgteGrupper.size > 0 ? (medlemmer ?? []).filter((m) => m.gruppeId && valgteGrupper.has(m.gruppeId)) : (medlemmer ?? []);
+    valgteGrupper.size > 0
+      ? (medlemmer ?? []).filter((m) => m.gruppeIder.some((id) => valgteGrupper.has(id)))
+      : (medlemmer ?? []);
   const manglerEpost = inviterte.filter((m) => !m.harEpost);
   const [delrader, setDelrader] = useState<DelRad[]>(() =>
     (defaultVerdier?.program ?? []).map((_, i) => ({ key: `utkast-${i}` })),
