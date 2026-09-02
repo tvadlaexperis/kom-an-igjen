@@ -200,9 +200,11 @@ function FeilMelding({ error }: { error?: string }) {
   );
 }
 
-// Delt radio-chip-fieldset for gruppevalg (ett medlem tilhører kun én gruppe) —
-// brukt både når man legger til et nytt medlem og når man endrer et eksisterende
-// medlems gruppe (GruppeVelger).
+// Delt checkbox-chip-fieldset for gruppevalg — brukt både når man legger til
+// et nytt medlem og når man endrer et eksisterende medlems grupper
+// (GruppeVelger). Et medlem kan tilhøre flere grupper samtidig; kalleren
+// bestemmer selv om onSelect skal veksle (multi) eller erstatte (f.eks.
+// masseinnleggelsens ett-obligatorisk-valg).
 function GruppeChips({
   grupper,
   valgt,
@@ -210,7 +212,7 @@ function GruppeChips({
   navn,
 }: {
   grupper: Gruppe[];
-  valgt: string;
+  valgt: string[];
   onSelect: (gruppeId: string) => void;
   navn?: string;
 }) {
@@ -219,7 +221,7 @@ function GruppeChips({
   return (
     <div className="flex flex-wrap gap-2">
       {grupper.map((g) => {
-        const checked = valgt === g.id;
+        const checked = valgt.includes(g.id);
         return (
           <label
             key={g.id}
@@ -228,7 +230,7 @@ function GruppeChips({
             }`}
           >
             <input
-              type="radio"
+              type="checkbox"
               name={gruppeNavn}
               value={g.id}
               checked={checked}
@@ -256,13 +258,19 @@ function LeggTilMedlemForm({
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const standardGruppeId = grupper.find((g) => /konsulent/i.test(g.navn))?.id ?? grupper[0]?.id;
-  const [valgtGruppe, setValgtGruppe] = useState(standardGruppeId ?? "");
+  const [valgteGrupper, setValgteGrupper] = useState<string[]>(standardGruppeId ? [standardGruppeId] : []);
+
+  function veksleGruppe(gruppeId: string) {
+    setValgteGrupper((forrige) =>
+      forrige.includes(gruppeId) ? forrige.filter((id) => id !== gruppeId) : [...forrige, gruppeId],
+    );
+  }
 
   useEffect(() => {
     if (state !== initialState && !state.error) {
       formRef.current?.reset();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- tilbakestiller til standardgruppen etter vellykket innsending, samme mønster som skjema-reset over
-      setValgtGruppe(standardGruppeId ?? "");
+      setValgteGrupper(standardGruppeId ? [standardGruppeId] : []);
       onSuccess?.();
     }
   }, [state, standardGruppeId, onSuccess]);
@@ -297,8 +305,8 @@ function LeggTilMedlemForm({
       </div>
       {grupper.length > 0 && (
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="text-sm font-medium text-foreground/80">Gruppe</legend>
-          <GruppeChips grupper={grupper} valgt={valgtGruppe} onSelect={setValgtGruppe} navn="gruppeId" />
+          <legend className="text-sm font-medium text-foreground/80">Grupper</legend>
+          <GruppeChips grupper={grupper} valgt={valgteGrupper} onSelect={veksleGruppe} navn="gruppeId" />
         </fieldset>
       )}
       <div className="flex justify-end">
@@ -479,7 +487,12 @@ function MasseinnleggelseFlow({
         {trengerGruppe && (
           <fieldset className="flex flex-col gap-1.5">
             <legend className="text-sm font-medium text-foreground/80">Gruppe</legend>
-            <GruppeChips grupper={grupper} valgt={gruppeId} onSelect={setGruppeId} navn="masseGruppeId" />
+            <GruppeChips
+              grupper={grupper}
+              valgt={gruppeId ? [gruppeId] : []}
+              onSelect={setGruppeId}
+              navn="masseGruppeId"
+            />
           </fieldset>
         )}
         <div className="flex flex-col gap-1.5">
@@ -821,7 +834,7 @@ function MedlemRad({
   const allergier = medlem.allergier.map(normaliserAllergi).filter(Boolean);
 
   return (
-    <li className="flex items-center transition-colors hover:bg-primary/10">
+    <li className="flex items-center gap-2 transition-colors hover:bg-primary/10">
       <button
         type="button"
         onClick={onApne}
@@ -843,19 +856,6 @@ function MedlemRad({
                 Venter godkjenning
               </span>
             )}
-            {manglerGruppe && (
-              <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
-                Mangler gruppe
-              </span>
-            )}
-            {medlemGrupper.map((g) => (
-              <span
-                key={g.id}
-                className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground"
-              >
-                {g.navn}
-              </span>
-            ))}
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-foreground/60">
             <span>
@@ -879,6 +879,21 @@ function MedlemRad({
           </p>
         </div>
       </button>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        {manglerGruppe && (
+          <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+            Mangler gruppe
+          </span>
+        )}
+        {medlemGrupper.map((g) => (
+          <span
+            key={g.id}
+            className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground"
+          >
+            {g.navn}
+          </span>
+        ))}
+      </div>
       <div className="pr-5">
         <SlettMedlemKnapp orgSlug={orgSlug} medlem={medlem} />
       </div>
@@ -887,19 +902,20 @@ function MedlemRad({
 }
 
 function GruppeVelger({ orgSlug, medlem, grupper }: { orgSlug: string; medlem: Medlem; grupper: Gruppe[] }) {
-  const [valgt, setValgt] = useState(medlem.gruppeIder[0] ?? "");
+  const [valgt, setValgt] = useState<string[]>(medlem.gruppeIder);
   const [, startTransition] = useTransition();
 
   if (grupper.length === 0) return null;
 
   function velgGruppe(gruppeId: string) {
-    setValgt(gruppeId);
-    startTransition(() => settPersonGrupper(orgSlug, medlem.id, [gruppeId]));
+    const neste = valgt.includes(gruppeId) ? valgt.filter((id) => id !== gruppeId) : [...valgt, gruppeId];
+    setValgt(neste);
+    startTransition(() => settPersonGrupper(orgSlug, medlem.id, neste));
   }
 
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="text-sm font-medium text-foreground/80">Gruppe</legend>
+      <legend className="text-sm font-medium text-foreground/80">Grupper</legend>
       <GruppeChips grupper={grupper} valgt={valgt} onSelect={velgGruppe} />
     </fieldset>
   );
