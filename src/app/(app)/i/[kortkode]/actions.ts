@@ -63,12 +63,15 @@ export async function sendSvar(
 
   try {
     const arrangementRader = await db
-      .select({ id: arrangementer.id, organisasjonId: arrangementer.organisasjonId })
+      .select({ id: arrangementer.id, organisasjonId: arrangementer.organisasjonId, svarfrist: arrangementer.svarfrist })
       .from(arrangementer)
       .where(eq(arrangementer.kortkode, kortkode))
       .limit(1);
     const arrangement = arrangementRader[0];
     if (!arrangement) return { error: "Fant ikke arrangementet." };
+    if (arrangement.svarfrist && arrangement.svarfrist.getTime() < Date.now()) {
+      return { error: "Påmeldingsfristen er passert." };
+    }
 
     const deler = await db
       .select({ id: delarrangementer.id })
@@ -163,10 +166,17 @@ export async function sendSvar(
           kjoring,
           kjoringPlasser,
           kommentar: kommentar || null,
+          sistOppdatert: new Date(),
         })
         .onConflictDoUpdate({
           target: [arrangementSvar.personId, arrangementSvar.arrangementId],
-          set: { status: overordnetStatus, kjoring, kjoringPlasser, kommentar: kommentar || null },
+          set: {
+            status: overordnetStatus,
+            kjoring,
+            kjoringPlasser,
+            kommentar: kommentar || null,
+            sistOppdatert: new Date(),
+          },
         });
     }
 

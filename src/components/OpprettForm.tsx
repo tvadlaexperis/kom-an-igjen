@@ -319,6 +319,7 @@ export function OpprettForm({
   const [slutt, setSlutt] = useState<CalendarDateTime | null>(() =>
     tilDatoVerdi(defaultVerdier?.sluttTidspunkt),
   );
+  const [svarfrist, setSvarfrist] = useState<CalendarDateTime | null>(null);
 
   function handleStartChange(v: CalendarDateTime | null) {
     setStart(v);
@@ -461,6 +462,21 @@ export function OpprettForm({
             />
             Jeg må vite om noen kan kjøre
           </label>
+
+          <div className="flex flex-col gap-1.5">
+            <DateTimeField
+              name="svarfrist"
+              label="Svarfrist (valgfritt)"
+              value={svarfrist}
+              onChange={setSvarfrist}
+              minValue={today(getLocalTimeZone())}
+              maxValue={start ?? undefined}
+            />
+            <p className="text-xs text-foreground/50">
+              Stenger påmeldingen når fristen er passert. Vi sender automatisk en purremail dagen før til de som
+              ikke har svart ennå.
+            </p>
+          </div>
         </div>
       </div>
 

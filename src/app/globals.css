@@ -22,6 +22,15 @@
      2026-09-01. */
   --positiv: #166534;
   --advarsel: #92400e;
+  /* Aksentfarge for "Visste du at"-tipsboksen (se claude.md-beslutning
+     2026-09-02). Første forsøk var en frittstående fiolett — bruker ville
+     heller ha noe "avhengig av primærfargen", men ren --primary ble for
+     mye blått blandet inn mellom alle de andre bg-primary/10-badgene på
+     siden. Løst med samme color-mix-teknikk som --primary-hover: blander
+     --primary med --positiv (60/40) til en teal-nyanse som fortsatt er en
+     direkte funksjon av --primary — endres primærfargen, følger denne med,
+     helt automatisk, uten egne lys/mørk-verdier å holde synkronisert. */
+  --tips: color-mix(in srgb, var(--primary) 60%, var(--positiv) 40%);
   --border: rgba(0, 0, 0, 0.08);
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
@@ -41,6 +50,7 @@
   --color-negativ: var(--negativ);
   --color-positiv: var(--positiv);
   --color-advarsel: var(--advarsel);
+  --color-tips: var(--tips);
   --color-border: var(--border);
   --font-sans: var(--font-sans);
   --font-wordmark: var(--font-wordmark);

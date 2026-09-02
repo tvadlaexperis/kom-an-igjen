@@ -339,6 +339,7 @@ export default async function ArrangorSide({ params }: Props) {
             infotekst={arrangement.infotekst}
             allergener={arrangement.allergener}
             sporOmKjoring={arrangement.sporOmKjoring}
+            svarfrist={arrangement.svarfrist}
             deler={deler}
             sporsmal={sporsmal}
             grupper={grupperForGodkjenning}

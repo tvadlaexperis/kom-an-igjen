@@ -29,6 +29,7 @@ export function RedigerModal(props: {
   infotekst: string | null;
   allergener: string[] | null;
   sporOmKjoring: boolean;
+  svarfrist: Date | null;
   deler: DelVerdier[];
   sporsmal: { id: string; tekst: string }[];
   grupper: { id: string; navn: string }[];

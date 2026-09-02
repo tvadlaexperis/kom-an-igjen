@@ -184,6 +184,7 @@ export function RedigerForm({
   infotekst,
   allergener,
   sporOmKjoring,
+  svarfrist,
   deler,
   sporsmal,
   grupper,
@@ -200,6 +201,7 @@ export function RedigerForm({
   infotekst: string | null;
   allergener: string[] | null;
   sporOmKjoring: boolean;
+  svarfrist: Date | null;
   deler: DelVerdier[];
   sporsmal: SporsmalVerdier[];
   grupper: { id: string; navn: string }[];
@@ -244,6 +246,9 @@ export function RedigerForm({
   const [start, setStart] = useState<CalendarDateTime | null>(() => tilDatoVerdi(tilOsloIso(tidspunkt)));
   const [slutt, setSlutt] = useState<CalendarDateTime | null>(() =>
     tilDatoVerdi(sluttTidspunkt ? tilOsloIso(sluttTidspunkt) : null),
+  );
+  const [svarfristVerdi, setSvarfristVerdi] = useState<CalendarDateTime | null>(() =>
+    tilDatoVerdi(svarfrist ? tilOsloIso(svarfrist) : null),
   );
 
   function handleStartChange(v: CalendarDateTime | null) {
@@ -367,6 +372,21 @@ export function RedigerForm({
             />
             Jeg må vite om noen kan kjøre
           </label>
+
+          <div className="flex flex-col gap-1.5">
+            <DateTimeField
+              name="svarfrist"
+              label="Svarfrist (valgfritt)"
+              value={svarfristVerdi}
+              onChange={setSvarfristVerdi}
+              minValue={today(getLocalTimeZone())}
+              maxValue={start ?? undefined}
+            />
+            <p className="text-xs text-foreground/50">
+              Stenger påmeldingen når fristen er passert. Vi sender automatisk en purremail dagen før til de som
+              ikke har svart ennå.
+            </p>
+          </div>
         </div>
       </div>
 

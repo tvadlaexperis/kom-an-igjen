@@ -56,6 +56,7 @@ export async function opprettArrangement(
     return { error: "Ugyldig tidspunkt.", felt: "tidspunkt" };
   }
   const sluttTidspunkt = parseOsloDato(String(formData.get("sluttTidspunkt") ?? ""));
+  const svarfrist = parseOsloDato(String(formData.get("svarfrist") ?? ""));
 
   const delarrangementNavn = formData.getAll("delarrangementNavn").map(String);
   const delarrangementTidspunkt = formData.getAll("delarrangementTidspunkt").map(String);
@@ -113,6 +114,7 @@ export async function opprettArrangement(
       infotekst,
       allergener,
       sporOmKjoring,
+      svarfrist,
     });
 
     if (delarrangementRader.length > 0) {

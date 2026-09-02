@@ -7,6 +7,7 @@ import { harOrgSesjon } from "@/lib/orgSesjon";
 import { IconCalendar, IconCar, IconChevronDown, IconMapPin } from "@/components/icons";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { OrgHeader } from "@/components/OrgHeader";
+import { VisstetDuAtBoks } from "@/components/VisstetDuAtBoks";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long", timeZone: OSLO_TIDSSONE });
@@ -206,6 +207,8 @@ export default async function OrganisasjonSide({ params }: Props) {
           </ul>
         </details>
       )}
+
+      <VisstetDuAtBoks orgSlug={orgSlug} />
     </main>
   );
 }

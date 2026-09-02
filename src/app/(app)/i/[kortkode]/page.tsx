@@ -101,6 +101,9 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
     ? (personerRoster.find((person) => person.id === forhandsvalgtPersonId) ?? null)
     : null;
 
+  const na = new Date();
+  const svarfristPassert = arrangement.svarfrist !== null && arrangement.svarfrist.getTime() < na.getTime();
+
   const sendtTall = Number(epostSendt ?? 0);
   const manglerTall = Number(epostMangler ?? 0);
   const bekreftelseTekst =
@@ -231,17 +234,27 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         </section>
       )}
 
-      <RsvpSkjema
-        kortkode={kortkode}
-        arrangementTittel={arrangement.tittel}
-        personer={personerRoster}
-        deler={deler}
-        sporsmal={sporsmal}
-        sporOmKjoring={arrangement.sporOmKjoring}
-        forhandsvalgtPerson={forhandsvalgtPerson}
-        harKart={koordinat !== null}
-        stedNavn={arrangement.stedNavn}
-      />
+      {svarfristPassert ? (
+        <section className="flex flex-col items-center gap-2 rounded-2xl bg-surface p-6 text-center">
+          <h2 className="text-base font-semibold">Påmeldingsfristen er passert</h2>
+          <p className="text-sm text-foreground/60">
+            Svarfristen var {formaterPeriode(arrangement.svarfrist ?? na, null)}. Ta kontakt med arrangøren hvis du
+            likevel ønsker å melde deg på.
+          </p>
+        </section>
+      ) : (
+        <RsvpSkjema
+          kortkode={kortkode}
+          arrangementTittel={arrangement.tittel}
+          personer={personerRoster}
+          deler={deler}
+          sporsmal={sporsmal}
+          sporOmKjoring={arrangement.sporOmKjoring}
+          forhandsvalgtPerson={forhandsvalgtPerson}
+          harKart={koordinat !== null}
+          stedNavn={arrangement.stedNavn}
+        />
+      )}
 
       {forhandsvalgtPerson && <SupportChat personToken={p} />}
     </main>

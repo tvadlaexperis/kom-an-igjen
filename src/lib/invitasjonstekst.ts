@@ -1,5 +1,6 @@
 import { byggEpostHtml, escapeHtml } from "@/lib/epostMal";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
+import type { Vaermelding } from "@/lib/vaermelding";
 
 type Periode = { tidspunkt: Date; sluttTidspunkt: Date | null };
 
@@ -10,6 +11,10 @@ const dagFormat = new Intl.DateTimeFormat("nb-NO", {
   timeZone: OSLO_TIDSSONE,
 });
 const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: OSLO_TIDSSONE });
+
+function formaterTidspunkt(dato: Date): string {
+  return `${dagFormat.format(dato)} kl. ${tidFormat.format(dato)}`;
+}
 
 function formaterPeriode({ tidspunkt, sluttTidspunkt }: Periode): string {
   const start = `${dagFormat.format(tidspunkt)} kl. ${tidFormat.format(tidspunkt)}`;
@@ -123,4 +128,100 @@ Vi gleder oss til å se deg!`;
   });
 
   return { emne: `Du er godkjent til ${input.tittel}`, tekst, html };
+}
+
+// Sendes av den daglige cron-jobben dagen før svarfristen til gjester som ennå
+// ikke har svart — jf. src/app/api/cron/daglige-eposter/route.ts.
+export function lagPurremailEpost(input: {
+  navn: string;
+  tittel: string;
+  lenke: string;
+  svarfrist: Date;
+}): { emne: string; tekst: string; html: string } {
+  const fristTekst = formaterTidspunkt(input.svarfrist);
+
+  const tekst = `Hei ${input.navn}!
+
+Vi har ikke hørt fra deg ennå om ${input.tittel}. Svarfristen er ${fristTekst}.
+
+Svar her: ${input.lenke}`;
+
+  const innholdHtml = `<p style="margin:0 0 12px;font-size:17px;font-weight:600;">Vi har ikke hørt fra deg ennå</p>
+    <p style="margin:0;">Du er invitert til ${escapeHtml(input.tittel)}, men har ikke svart ennå.</p>
+    <p style="margin:16px 0 0;"><strong>Svarfrist:</strong> ${escapeHtml(fristTekst)}</p>`;
+
+  const html = byggEpostHtml({
+    forhandsvisning: `Svarfrist for ${input.tittel}: ${fristTekst}`,
+    innholdHtml,
+    knapp: { tekst: "Svar nå", url: input.lenke },
+  });
+
+  return { emne: `Påminnelse: svar innen ${fristTekst}`, tekst, html };
+}
+
+const VÆR_TEKST: Record<Vaermelding["ikon"], string> = {
+  sol: "Sol",
+  sky: "Skyet",
+  regn: "Regn",
+};
+
+// Sendes av den daglige cron-jobben dagen før arrangementet til alle som har
+// svart "ja" — jf. src/app/api/cron/daglige-eposter/route.ts. Ingen personlig
+// svar-lenke, dette er ren info, ikke en handling.
+export function lagPaminnelseEpost(input: {
+  navn: string;
+  tittel: string;
+  stedNavn: string;
+  periode: Periode;
+  vaermelding: Vaermelding | null;
+  sjaforer: { navn: string; plasser: number }[];
+  trengerSkyss: string[];
+}): { emne: string; tekst: string; html: string } {
+  const periodeTekst = formaterPeriode(input.periode);
+  const vaerTekst = input.vaermelding
+    ? `${VÆR_TEKST[input.vaermelding.ikon]}, ${input.vaermelding.minGrader}–${input.vaermelding.maxGrader}°`
+    : null;
+
+  const kjoringLinjer: string[] = [];
+  if (input.sjaforer.length > 0) {
+    kjoringLinjer.push(
+      `Sjåfører med ledig plass: ${input.sjaforer.map((s) => `${s.navn} (${s.plasser} plass${s.plasser === 1 ? "" : "er"})`).join(", ")}`,
+    );
+  }
+  if (input.trengerSkyss.length > 0) {
+    kjoringLinjer.push(`Trenger skyss: ${input.trengerSkyss.join(", ")}`);
+  }
+
+  const tekst = `Hei ${input.navn}!
+
+Vi gleder oss til å se deg i morgen på ${input.tittel}!
+
+Tid: ${periodeTekst}
+Sted: ${input.stedNavn}
+${vaerTekst ? `Værmelding: ${vaerTekst}\n` : ""}${kjoringLinjer.length > 0 ? `\n${kjoringLinjer.join("\n")}\n` : ""}
+Vi sees!`;
+
+  const vaerHtml = vaerTekst
+    ? `<p style="margin:8px 0 0;"><strong>Værmelding:</strong> ${escapeHtml(vaerTekst)}</p>`
+    : "";
+
+  const kjoringHtml =
+    kjoringLinjer.length > 0
+      ? `<p style="margin:16px 0 4px;font-weight:600;">Kjøring:</p>
+         <ul style="margin:0;padding-left:20px;">${kjoringLinjer.map((linje) => `<li>${escapeHtml(linje)}</li>`).join("")}</ul>`
+      : "";
+
+  const innholdHtml = `<p style="margin:0 0 12px;font-size:17px;font-weight:600;">Vi gleder oss til å se deg i morgen!</p>
+    <p style="margin:0 0 4px;"><strong>Tid:</strong> ${escapeHtml(periodeTekst)}</p>
+    <p style="margin:0;"><strong>Sted:</strong> ${escapeHtml(input.stedNavn)}</p>
+    ${vaerHtml}
+    ${kjoringHtml}
+    <p style="margin:16px 0 0;">Vi sees, ${escapeHtml(input.navn)}!</p>`;
+
+  const html = byggEpostHtml({
+    forhandsvisning: `Vi sees i morgen på ${input.tittel}!`,
+    innholdHtml,
+  });
+
+  return { emne: `Vi gleder oss til i morgen: ${input.tittel}`, tekst, html };
 }

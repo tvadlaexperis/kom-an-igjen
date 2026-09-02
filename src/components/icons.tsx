@@ -339,3 +339,12 @@ export function IconLightbulb({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function IconRefresh({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4" />
+      <path d="M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4" />
+    </svg>
+  );
+}

@@ -32,6 +32,9 @@ export const arrangementer = sqliteTable("arrangementer", {
   infotekst: text("infotekst"),
   allergener: text("allergener", { mode: "json" }).$type<string[]>(),
   sporOmKjoring: integer("spor_om_kjoring", { mode: "boolean" }).notNull().default(false),
+  svarfrist: integer("svarfrist", { mode: "timestamp" }),
+  purremailSendt: integer("purremail_sendt", { mode: "timestamp" }),
+  paminnelseSendt: integer("paminnelse_sendt", { mode: "timestamp" }),
   opprettet: integer("opprettet", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),
@@ -228,6 +231,13 @@ export const arrangementSvar = sqliteTable(
     kjoring: text("kjoring", { enum: kjoringStatus }),
     kjoringPlasser: integer("kjoring_plasser"),
     kommentar: text("kommentar"),
+    // Brukes av notifikasjonsbjellen (OrgVarselBjelle) til å sortere/utløpe "X kommer på Y"-
+    // varsler — settes eksplisitt i app-koden ved både insert og status-endring (sendSvar),
+    // ikke via DB-default: SQLite tillater ikke et ikke-konstant ALTER TABLE ADD COLUMN-
+    // default (f.eks. unixepoch()) på en eksisterende tabell, kun ved CREATE TABLE. Nullable
+    // for å garantere en additiv ALTER TABLE-push (rader fra før migrasjonen har null her,
+    // som naturlig faller ut av notifikasjonsbjellens 24-timers utløpsfilter).
+    sistOppdatert: integer("sist_oppdatert", { mode: "timestamp" }),
   },
   (table) => [uniqueIndex("arrangement_svar_person_arrangement_idx").on(table.personId, table.arrangementId)],
 );

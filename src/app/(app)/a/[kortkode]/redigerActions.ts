@@ -68,6 +68,7 @@ export async function oppdaterArrangement(
     return { error: "Ugyldig tidspunkt." };
   }
   const sluttTidspunkt = parseOsloDato(String(formData.get("sluttTidspunkt") ?? ""));
+  const svarfrist = parseOsloDato(String(formData.get("svarfrist") ?? ""));
 
   const delarrangementId = formData.getAll("delarrangementId").map(String);
   const delarrangementNavn = formData.getAll("delarrangementNavn").map(String);
@@ -107,7 +108,7 @@ export async function oppdaterArrangement(
   try {
     await db
       .update(arrangementer)
-      .set({ tittel, tidspunkt, sluttTidspunkt, stedNavn, stedLat, stedLng, infotekst, allergener, sporOmKjoring })
+      .set({ tittel, tidspunkt, sluttTidspunkt, stedNavn, stedLat, stedLng, infotekst, allergener, sporOmKjoring, svarfrist })
       .where(eq(arrangementer.id, arrangementId));
 
     const eksisterendeDeler = await db
