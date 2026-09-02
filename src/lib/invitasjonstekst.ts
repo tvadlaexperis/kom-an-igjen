@@ -45,6 +45,7 @@ export function lagPersonligInvitasjonsepost(input: {
   periode: Periode;
   delarrangementNavn: string[];
   infotekst?: string | null;
+  svarfrist?: Date | null;
   forslagUrl: string;
   tilbakemeldingUrl: string;
 }): { emne: string; tekst: string; html: string } {
@@ -54,6 +55,7 @@ export function lagPersonligInvitasjonsepost(input: {
       ? `\nDette skjer:\n${input.delarrangementNavn.map((navn) => `• ${navn}`).join("\n")}\n`
       : "";
   const infotekstTekst = input.infotekst ? `\n${input.infotekst}\n` : "";
+  const svarfristTekst = input.svarfrist ? `\nSvarfrist: ${formaterTidspunkt(input.svarfrist)}\n` : "";
 
   const tekst = `Hei ${input.navn}!
 
@@ -61,7 +63,7 @@ Du er invitert til ${input.tittel}!
 
 Tid: ${periodeTekst}
 Sted: ${input.stedNavn}
-${delTekst}${infotekstTekst}
+${delTekst}${infotekstTekst}${svarfristTekst}
 Meld deg på her: ${input.lenke}
 
 Vi gleder oss til å se deg!
@@ -82,11 +84,16 @@ Forbedringsforslag til Kom´an: ${input.tilbakemeldingUrl}`;
     ? `<p style="margin:16px 0 0;white-space:pre-line;color:#3a3a3c;">${escapeHtml(input.infotekst)}</p>`
     : "";
 
+  const svarfristHtml = input.svarfrist
+    ? `<p style="margin:16px 0 0;"><strong>Svarfrist:</strong> ${escapeHtml(formaterTidspunkt(input.svarfrist))}</p>`
+    : "";
+
   const innholdHtml = `<p style="margin:0 0 12px;font-size:17px;font-weight:600;">Du er invitert til ${escapeHtml(input.tittel)}!</p>
     <p style="margin:0 0 4px;"><strong>Tid:</strong> ${escapeHtml(periodeTekst)}</p>
     <p style="margin:0;"><strong>Sted:</strong> ${escapeHtml(input.stedNavn)}</p>
     ${delerHtml}
     ${infotekstHtml}
+    ${svarfristHtml}
     <p style="margin:16px 0 0;">Vi gleder oss til å se deg, ${escapeHtml(input.navn)}!</p>`;
 
   const html = byggEpostHtml({

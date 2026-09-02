@@ -15,7 +15,7 @@ import {
   svar,
   svarStatus,
 } from "@/db/schema";
-import { IconAllergi, IconCar, IconHitchhike, IconQuestion } from "@/components/icons";
+import { IconAllergi, IconCar, IconClock, IconHitchhike, IconQuestion } from "@/components/icons";
 import { AvvisGjestKnapp } from "@/components/AvvisGjestKnapp";
 import { ForhandsvisningModal } from "@/components/ForhandsvisningModal";
 import { GjesteFilterListe } from "@/components/GjesteFilterListe";
@@ -33,11 +33,24 @@ import { hentKoordinat } from "@/lib/geokodingServer";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
+import { OSLO_TIDSSONE } from "@/lib/tidssone";
 import { hentVaermelding } from "@/lib/vaermelding";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
 import { godkjennPerson } from "./actions";
 
 const cardClass = "rounded-2xl bg-surface p-5";
+
+const svarfristDagFormat = new Intl.DateTimeFormat("nb-NO", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: OSLO_TIDSSONE,
+});
+const svarfristTidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: OSLO_TIDSSONE });
+
+function formaterSvarfrist(dato: Date): string {
+  return `${svarfristDagFormat.format(dato)} kl. ${svarfristTidFormat.format(dato)}`;
+}
 
 const STATUS_LABEL: Record<(typeof svarStatus)[number], string> = {
   ja: "Kommer",
@@ -250,7 +263,9 @@ export default async function ArrangorSide({ params }: Props) {
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="sr-only">{statusLabel}</span>
           <p className={`shrink-0 font-medium ${farge}`}>{gjest.navn}</p>
-          <p className="truncate text-sm text-foreground/60">{gjest.epost ?? "Ingen e-post registrert ennå"}</p>
+          <p className="hidden truncate text-sm text-foreground/60 sm:block">
+            {gjest.epost ?? "Ingen e-post registrert ennå"}
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {allergier.length > 0 && (
@@ -314,17 +329,25 @@ export default async function ArrangorSide({ params }: Props) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-3 text-sm text-foreground/60">
-          <a
-            href={mapsLenke(arrangement.stedNavn, koordinat)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
-          >
-            {forkortAdresse(arrangement.stedNavn)}
-          </a>
-          {vaer && <VaerBadge vaer={vaer} />}
-        </p>
+        <div className="flex flex-col gap-1">
+          <p className="flex items-center gap-3 text-sm text-foreground/60">
+            <a
+              href={mapsLenke(arrangement.stedNavn, koordinat)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
+            >
+              {forkortAdresse(arrangement.stedNavn)}
+            </a>
+            {vaer && <VaerBadge vaer={vaer} />}
+          </p>
+          {arrangement.svarfrist && (
+            <p className="flex items-center gap-1.5 text-xs text-foreground/50">
+              <IconClock className="h-3.5 w-3.5" />
+              Svar innen {formaterSvarfrist(arrangement.svarfrist)}
+            </p>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <ForhandsvisningModal kortkode={kortkode} arrangement={arrangement} deler={deler} koordinat={koordinat} vaer={vaer} />
           <RedigerModal
@@ -639,9 +662,9 @@ export default async function ArrangorSide({ params }: Props) {
                     role="img"
                     aria-label={`Ja ${jaNavn.length}, nei ${neiNavn.length}, ikke svart ${ikkeSvartNavn.length}`}
                   >
-                    {jaPct > 0 && <span className="h-full bg-primary" style={{ width: `${jaPct}%` }} />}
-                    {neiPct > 0 && <span className="h-full bg-negativ" style={{ width: `${neiPct}%` }} />}
-                    {ikkePct > 0 && <span className="h-full bg-foreground/25" style={{ width: `${ikkePct}%` }} />}
+                    {jaPct > 0 && <span className="h-full bg-positiv/10" style={{ width: `${jaPct}%` }} />}
+                    {neiPct > 0 && <span className="h-full bg-negativ/10" style={{ width: `${neiPct}%` }} />}
+                    {ikkePct > 0 && <span className="h-full bg-foreground/10" style={{ width: `${ikkePct}%` }} />}
                   </div>
                   <p className="mt-1.5 text-xs text-foreground/60">
                     Ja {jaNavn.length} · Nei {neiNavn.length} · Ikke svart {ikkeSvartNavn.length}

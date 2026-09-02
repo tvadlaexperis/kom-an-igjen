@@ -348,3 +348,12 @@ export function IconRefresh({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function IconClock({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </svg>
+  );
+}

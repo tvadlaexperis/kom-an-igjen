@@ -7,7 +7,7 @@ import { RsvpSkjema } from "@/components/RsvpSkjema";
 import { Kart } from "@/components/Kart";
 import { SupportChat } from "@/components/SupportChat";
 import { VaerBadge } from "@/components/VaerBadge";
-import { IconCalendar } from "@/components/icons";
+import { IconCalendar, IconClock } from "@/components/icons";
 import { forkortAdresse, mapsLenke } from "@/lib/geokoding";
 import { hentKoordinat } from "@/lib/geokodingServer";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
@@ -153,7 +153,9 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         </a>
       </header>
 
-      {(arrangement.infotekst || (arrangement.allergener?.length ?? 0) > 0) && (
+      {(arrangement.infotekst ||
+        (arrangement.allergener?.length ?? 0) > 0 ||
+        (arrangement.svarfrist && !svarfristPassert)) && (
         <section aria-labelledby="info-heading" className="rounded-2xl bg-surface p-5">
           <h2 id="info-heading" className="sr-only">
             Om arrangementet
@@ -177,6 +179,16 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
                 </li>
               ))}
             </ul>
+          )}
+          {arrangement.svarfrist && !svarfristPassert && (
+            <p
+              className={`flex items-center gap-1.5 text-sm font-medium text-primary ${
+                arrangement.infotekst || (arrangement.allergener?.length ?? 0) > 0 ? "mt-4" : ""
+              }`}
+            >
+              <IconClock className="h-4 w-4" />
+              Svar innen {formaterPeriode(arrangement.svarfrist, null)}
+            </p>
           )}
         </section>
       )}

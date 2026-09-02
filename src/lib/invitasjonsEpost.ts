@@ -13,6 +13,7 @@ export type ArrangementForEpost = {
   tidspunkt: Date;
   sluttTidspunkt: Date | null;
   infotekst: string | null;
+  svarfrist: Date | null;
 };
 
 // Delt av bulk-sending ved opprettelse (opprettArrangement), bulk-sending fra
@@ -49,6 +50,7 @@ export async function sendInvitasjonTilPerson(
     periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
     delarrangementNavn: delerNavn,
     infotekst: arrangement.infotekst,
+    svarfrist: arrangement.svarfrist,
     forslagUrl: `${protokoll}://${host}/${orgSlug}/forslag`,
     tilbakemeldingUrl: `${protokoll}://${host}/tilbakemelding`,
   });

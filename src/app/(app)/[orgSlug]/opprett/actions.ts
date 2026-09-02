@@ -187,7 +187,7 @@ export async function opprettArrangement(
         continue;
       }
       const ok = await sendInvitasjonTilPerson(
-        { organisasjonId, kortkode, tittel, stedNavn, tidspunkt, sluttTidspunkt, infotekst },
+        { organisasjonId, kortkode, tittel, stedNavn, tidspunkt, sluttTidspunkt, infotekst, svarfrist },
         person.id,
         delerNavn,
         protokoll,
