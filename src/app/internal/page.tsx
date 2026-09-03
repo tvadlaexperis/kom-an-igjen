@@ -15,9 +15,9 @@ import {
 } from "@/db/schema";
 import { hentMinePasskeyer } from "@/app/internal/passkey/actions";
 import { HoverLabel } from "@/components/HoverLabel";
-import { LeggTilPasskeyKnapp } from "@/components/LeggTilPasskeyKnapp";
 import { ManedensAnsattKort } from "@/components/ManedensAnsattKort";
 import { NyheterKort } from "@/components/NyheterKort";
+import { PasskeyOppfordringModal } from "@/components/PasskeyOppfordringModal";
 import { hentChatbotStatus, sjekkDatabaseLive, type TjenesteStatus } from "@/lib/helsesjekk";
 import { fornavnFraEpost } from "@/lib/internalBruker";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
@@ -147,7 +147,7 @@ export default async function InternalDashbord() {
         <NyheterKort nyheter={nyheter} />
       </div>
 
-      <LeggTilPasskeyKnapp enheter={minePasskeyer} />
+      <PasskeyOppfordringModal harPasskeys={minePasskeyer.length > 0} />
 
       <section aria-labelledby="oppgaver-heading" className="rounded-2xl bg-surface p-4">
         <div className="flex items-center justify-between">

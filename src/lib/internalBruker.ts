@@ -8,6 +8,25 @@ export function fornavnFraEpost(epost: string): string {
   return fornavn.charAt(0).toUpperCase() + fornavn.slice(1).toLowerCase();
 }
 
+// "vegard.gunnarson@..." -> "Vegard Gunnarson". Brukt på profilsiden for et
+// penere visningsnavn enn fornavnFraEpost alene.
+export function visningsnavnFraEpost(epost: string): string {
+  const lokalDel = epost.split("@")[0] ?? epost;
+  return lokalDel
+    .split(".")
+    .filter(Boolean)
+    .map((del) => del.charAt(0).toUpperCase() + del.slice(1).toLowerCase())
+    .join(" ");
+}
+
+// "vegard.gunnarson@..." -> "VG", "torstein@..." -> "TO". Brukt til avatar-ikonet.
+export function initialerFraEpost(epost: string): string {
+  const lokalDel = epost.split("@")[0] ?? epost;
+  const deler = lokalDel.split(".").filter(Boolean);
+  if (deler.length >= 2) return (deler[0]!.charAt(0) + deler[1]!.charAt(0)).toUpperCase();
+  return lokalDel.slice(0, 2).toUpperCase();
+}
+
 export function hentInternalBrukere(): { epost: string; fornavn: string }[] {
   return (process.env.INTERNAL_ALLOWLIST_EPOSTER ?? "")
     .split(",")

@@ -1,16 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { startRegistration } from "@simplewebauthn/browser";
-import {
-  fjernPasskey,
-  fullforRegistrering,
-  startRegistrering,
-  type PasskeyEnhet,
-} from "@/app/internal/passkey/actions";
+import { fjernPasskey, type PasskeyEnhet } from "@/app/internal/passkey/actions";
 import { IconFaceId, IconTrash } from "@/components/icons";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
+import { useRegistrerPasskey } from "@/lib/useRegistrerPasskey";
 import { useWebAuthnStotte } from "@/lib/useWebAuthnStotte";
 
 const datoFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short", timeZone: OSLO_TIDSSONE });
@@ -21,31 +15,7 @@ const datoFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "sh
 export function LeggTilPasskeyKnapp({ enheter }: { enheter: PasskeyEnhet[] }) {
   const router = useRouter();
   const stottes = useWebAuthnStotte();
-  const [laster, setLaster] = useState(false);
-  const [feil, setFeil] = useState<string | null>(null);
-
-  async function registrer() {
-    setFeil(null);
-    setLaster(true);
-    try {
-      const options = await startRegistrering();
-      if ("feil" in options) {
-        setFeil(options.feil);
-        return;
-      }
-      const respons = await startRegistration({ optionsJSON: options });
-      const resultat = await fullforRegistrering(respons);
-      if ("feil" in resultat) {
-        setFeil(resultat.feil);
-        return;
-      }
-      router.refresh();
-    } catch {
-      setFeil("Kunne ikke registrere enheten. Prøv igjen.");
-    } finally {
-      setLaster(false);
-    }
-  }
+  const { registrer, laster, feil, setFeil } = useRegistrerPasskey(() => router.refresh());
 
   async function fjern(id: string) {
     setFeil(null);
