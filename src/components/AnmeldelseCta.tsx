@@ -63,7 +63,7 @@ function AnmeldelseSkjema() {
       </label>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-foreground/80">Anmeldelse</span>
+        <span className="text-sm font-medium text-foreground/80">Hva tror du?</span>
         <textarea name="tekst" required maxLength={240} rows={3} placeholder="Fortell oss hva du synes…" className={`${inputClass} resize-none`} />
       </label>
 
@@ -98,7 +98,7 @@ function AnmeldelseSkjema() {
       {state.error && <p className="text-sm text-negativ">{state.error}</p>}
 
       <SubmitButton pendingText="Sender…" disabled={stjerner === 0 || anbefaler === null}>
-        Send anmeldelse
+        Send
       </SubmitButton>
     </form>
   );
@@ -117,13 +117,13 @@ export function AnmeldelseCta({ className = "" }: { className?: string }) {
         className="entering:animate-in entering:fade-in exiting:animate-out exiting:fade-out fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
         isDismissable
       >
-        <Modal className="entering:animate-in entering:slide-in-from-bottom-4 sm:entering:zoom-in-95 exiting:animate-out exiting:slide-out-to-bottom-4 sm:exiting:zoom-out-95 flex max-h-[90vh] w-full max-w-sm flex-col rounded-t-2xl bg-surface p-6 sm:rounded-2xl">
-          <Dialog className="flex flex-col gap-5 outline-none overflow-y-auto">
+        <Modal className="entering:animate-in entering:slide-in-from-bottom-4 sm:entering:zoom-in-95 exiting:animate-out exiting:slide-out-to-bottom-4 sm:exiting:zoom-out-95 flex max-h-[90vh] w-full max-w-md flex-col rounded-t-2xl bg-surface p-6 sm:rounded-2xl">
+          <Dialog className="-mx-2 flex flex-col gap-5 overflow-y-auto px-2 outline-none">
             {({ close }) => (
               <>
                 <div className="flex items-start justify-between gap-3">
                   <Heading slot="title" className="text-lg font-semibold tracking-tight">
-                    Anmeld Koman
+                    Hva synes du om Kom&acute;an?
                   </Heading>
                   <Button
                     onPress={close}
