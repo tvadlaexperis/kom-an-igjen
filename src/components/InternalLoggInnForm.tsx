@@ -1,18 +1,47 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
+import { useRouter } from "next/navigation";
+import { startAuthentication } from "@simplewebauthn/browser";
 import { bePomMagicLink, bePomInternTilgang, type MagicLinkState, type TilgangState } from "@/app/internal/actions";
+import { fullforInnlogging, startInnlogging } from "@/app/internal/passkey/actions";
+import { IconFaceId } from "@/components/icons";
 import { SubmitButton } from "@/components/SubmitButton";
+import { useWebAuthnStotte } from "@/lib/useWebAuthnStotte";
 
 const initialMagicLinkState: MagicLinkState = {};
 const initialTilgangState: TilgangState = {};
 
 export function InternalLoggInnForm() {
+  const router = useRouter();
   const [state, formAction] = useActionState(bePomMagicLink, initialMagicLinkState);
   const [tilgangState, tilgangAction] = useActionState(bePomInternTilgang, initialTilgangState);
   const [visTilgangsskjema, setVisTilgangsskjema] = useState(false);
+  const passkeyStottes = useWebAuthnStotte();
+  const [loggerInn, setLoggerInn] = useState(false);
+  const [passkeyFeil, setPasskeyFeil] = useState<string | null>(null);
   const id = useId();
   const tilgangId = useId();
+
+  async function loggInnMedPasskey() {
+    setPasskeyFeil(null);
+    setLoggerInn(true);
+    try {
+      const options = await startInnlogging();
+      const respons = await startAuthentication({ optionsJSON: options });
+      const resultat = await fullforInnlogging(respons);
+      if ("feil" in resultat) {
+        setPasskeyFeil(resultat.feil);
+        return;
+      }
+      router.push("/internal");
+      router.refresh();
+    } catch {
+      setPasskeyFeil("Kunne ikke logge inn med Face ID/Touch ID. Prøv e-post i stedet.");
+    } finally {
+      setLoggerInn(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -27,8 +56,27 @@ export function InternalLoggInnForm() {
         </span>
         <span className="text-sm font-medium text-foreground/50">Internal</span>
       </div>
+
+      {passkeyStottes && (
+        <div className="rounded-2xl bg-surface p-5">
+          <button
+            type="button"
+            onClick={loggInnMedPasskey}
+            disabled={loggerInn}
+            aria-busy={loggerInn}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
+          >
+            <IconFaceId className="h-5 w-5" />
+            {loggerInn ? "Logger inn…" : "Logg inn med Face ID/Touch ID"}
+          </button>
+          <div aria-live="polite">
+            {passkeyFeil && <p className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">{passkeyFeil}</p>}
+          </div>
+        </div>
+      )}
+
       <div className="rounded-2xl bg-surface p-5">
-        <h1 className="text-lg font-semibold tracking-tight">Logg inn</h1>
+        <h1 className="text-lg font-semibold tracking-tight">Logg inn med e-post</h1>
         <p className="mt-1 text-sm text-foreground/60">
           Skriv inn e-posten din, så sender vi en innloggingslenke hvis du har tilgang.
         </p>

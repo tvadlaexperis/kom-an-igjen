@@ -301,3 +301,20 @@ export const anmeldelser = sqliteTable("anmeldelser", {
     .notNull()
     .default(sql`(unixepoch())`),
 });
+
+// Passkeys (Face ID/Touch ID) for /internal-innlogging, ved siden av magic-link.
+// epost er identiteten — ingen egen brukertabell, se src/lib/internalBruker.ts.
+// Tilgang re-sjekkes mot erTillattEpost() ved HVER innlogging, ikke bare ved
+// registrering, så en credential alene gir aldri tilgang uavhengig av allowlisten.
+export const internalPasskey = sqliteTable("internal_passkey", {
+  id: text("id").primaryKey(),
+  epost: text("epost").notNull(),
+  credentialId: text("credential_id").notNull().unique(),
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").notNull().default(0),
+  enhetNavn: text("enhet_navn"),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  sistBrukt: integer("sist_brukt", { mode: "timestamp" }),
+});

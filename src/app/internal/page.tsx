@@ -13,7 +13,9 @@ import {
   personer,
   svar,
 } from "@/db/schema";
+import { hentMinePasskeyer } from "@/app/internal/passkey/actions";
 import { HoverLabel } from "@/components/HoverLabel";
+import { LeggTilPasskeyKnapp } from "@/components/LeggTilPasskeyKnapp";
 import { ManedensAnsattKort } from "@/components/ManedensAnsattKort";
 import { NyheterKort } from "@/components/NyheterKort";
 import { hentChatbotStatus, sjekkDatabaseLive, type TjenesteStatus } from "@/lib/helsesjekk";
@@ -80,6 +82,7 @@ export default async function InternalDashbord() {
     nyesteAnsatt,
     tavleForhandsvisning,
     nyheter,
+    minePasskeyer,
   ] = await Promise.all([
     sjekkDatabaseLive(),
     hentChatbotStatus(),
@@ -96,6 +99,7 @@ export default async function InternalDashbord() {
       .where(ne(forbedringsforslag.status, "forkastet"))
       .orderBy(desc(forbedringsforslag.oppdatert)),
     db.select().from(internNyheter).orderBy(desc(internNyheter.opprettet)).limit(5),
+    hentMinePasskeyer(),
   ]);
 
   const noekkeltall = [
@@ -142,6 +146,8 @@ export default async function InternalDashbord() {
 
         <NyheterKort nyheter={nyheter} />
       </div>
+
+      <LeggTilPasskeyKnapp enheter={minePasskeyer} />
 
       <section aria-labelledby="oppgaver-heading" className="rounded-2xl bg-surface p-4">
         <div className="flex items-center justify-between">

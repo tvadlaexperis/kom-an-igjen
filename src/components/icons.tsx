@@ -367,6 +367,15 @@ export function IconClock({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconFaceId({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2M20 8V6a2 2 0 0 0-2-2h-2M20 16v2a2 2 0 0 1-2 2h-2" />
+      <path d="M9 10v1.2M15 10v1.2M9 15c.75.7 1.85 1 3 1s2.25-.3 3-1" />
+    </svg>
+  );
+}
+
 export function IconStar({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg

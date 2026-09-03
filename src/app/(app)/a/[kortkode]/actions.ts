@@ -4,7 +4,15 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, grupper, organisasjoner, personer, personGrupper } from "@/db/schema";
+import {
+  arrangementer,
+  arrangementGrupper,
+  delarrangementer,
+  grupper,
+  organisasjoner,
+  personer,
+  personGrupper,
+} from "@/db/schema";
 import { nyId } from "@/lib/id";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { lagPersonToken } from "@/lib/personToken";
@@ -14,7 +22,12 @@ import { sendInvitasjonTilPerson } from "@/lib/invitasjonsEpost";
 
 export async function godkjennPerson(kortkode: string, personId: string, formData: FormData) {
   const rader = await db
-    .select({ organisasjonId: arrangementer.organisasjonId, tittel: arrangementer.tittel, orgSlug: organisasjoner.slug })
+    .select({
+      id: arrangementer.id,
+      organisasjonId: arrangementer.organisasjonId,
+      tittel: arrangementer.tittel,
+      orgSlug: organisasjoner.slug,
+    })
     .from(arrangementer)
     .innerJoin(organisasjoner, eq(arrangementer.organisasjonId, organisasjoner.id))
     .where(eq(arrangementer.kortkode, kortkode))
@@ -31,21 +44,36 @@ export async function godkjennPerson(kortkode: string, personId: string, formDat
     .limit(1);
   const person = personRader[0];
 
-  // Selvregistrerte gjester har ingen gruppe ennå — arrangøren må velge én ved
-  // godkjenning (så lenge organisasjonen faktisk har grupper), ellers forsvinner
-  // personen stille fra fremtidige gruppeavgrensede arrangementer, se hentInvitertRoster.
+  // Selvregistrerte gjester har som regel ingen gruppe ennå — arrangøren må velge
+  // én ved godkjenning (så lenge organisasjonen faktisk har grupper), ellers
+  // forsvinner personen stille fra fremtidige gruppeavgrensede arrangementer, se
+  // hentInvitertRoster. Valget er begrenset til gruppen(e) som faktisk er invitert
+  // til DETTE arrangementet (eller alle org-grupper hvis arrangementet ikke er
+  // gruppeavgrenset) — admin skal ikke kunne plassere en ukjent selvregistrert
+  // gjest i en helt urelatert gruppe. "ingen" er et eksplisitt tredje valg for
+  // engangsgjester som ikke skal bli stående medlem av noe team.
   const orgGrupper = await db
     .select({ id: grupper.id })
     .from(grupper)
     .where(eq(grupper.organisasjonId, arrangement.organisasjonId));
-  const valgtGruppeId = formData.get("gruppeId");
   if (orgGrupper.length > 0) {
-    const gyldig = orgGrupper.some((g) => g.id === valgtGruppeId);
-    // Stille avvisning hvis feltet mangler/er forfalsket — samme mønster som
-    // settPersonGrupper. Skjemaet krever valg via <input required>, så dette
-    // treffer kun forsøk på å omgå klienten.
-    if (!gyldig) return;
-    await db.insert(personGrupper).values({ id: nyId(), personId, gruppeId: valgtGruppeId as string });
+    const inviterteGrupper = await db
+      .select({ gruppeId: arrangementGrupper.gruppeId })
+      .from(arrangementGrupper)
+      .where(eq(arrangementGrupper.arrangementId, arrangement.id));
+    const tillatteGruppeIder = new Set(
+      inviterteGrupper.length > 0 ? inviterteGrupper.map((g) => g.gruppeId) : orgGrupper.map((g) => g.id),
+    );
+
+    const valgtGruppeId = String(formData.get("gruppeId") ?? "");
+    if (valgtGruppeId !== "ingen") {
+      // Stille avvisning hvis feltet mangler/er forfalsket eller peker på en
+      // gruppe som ikke er invitert til dette arrangementet — skjemaet krever
+      // valg via <input required>, så dette treffer kun forsøk på å omgå
+      // klienten.
+      if (!tillatteGruppeIder.has(valgtGruppeId)) return;
+      await db.insert(personGrupper).values({ id: nyId(), personId, gruppeId: valgtGruppeId });
+    }
   }
 
   // Personer hører til Organisasjon, ikke Arrangement — uten organisasjonId-sjekken her

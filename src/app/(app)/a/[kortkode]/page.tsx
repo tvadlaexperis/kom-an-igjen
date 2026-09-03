@@ -141,15 +141,23 @@ export default async function ArrangorSide({ params }: Props) {
         ),
     ]);
 
-  // Godkjenningskøen forblir org-bred (uverifiserte gjester er ikke koblet til noen
-  // gruppe-invitasjon ennå), mens gjesteliste/opptelling avgrenses til den inviterte
-  // gruppen (hele org hvis arrangementet ikke er gruppeavgrenset).
+  // grupperForGodkjenning er alle org-grupper — brukes av RedigerModal, der admin
+  // velger hvilke grupper som skal inviteres til selve arrangementet.
   const grupperForGodkjenning = [...orgGrupper].sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
   const orgGruppeNavnPerId = new Map(orgGrupper.map((g) => [g.id, g.navn]));
   const inviterteGruppeNavn = inviterteGruppeIder
     .map((g) => orgGruppeNavnPerId.get(g.gruppeId))
     .filter((navn): navn is string => Boolean(navn))
     .sort((a, b) => a.localeCompare(b, "nb"));
+  // Godkjenningskøens gruppevalg er derimot begrenset til gruppen(e) faktisk
+  // invitert til DETTE arrangementet (hele org hvis arrangementet ikke er
+  // gruppeavgrenset) — en selvregistrert gjest skal ikke kunne plasseres i en
+  // vilkårlig, urelatert gruppe ved godkjenning.
+  const inviterteGruppeIdSet = new Set(inviterteGruppeIder.map((g) => g.gruppeId));
+  const grupperForGodkjenningsko =
+    inviterteGruppeIdSet.size > 0
+      ? grupperForGodkjenning.filter((g) => inviterteGruppeIdSet.has(g.id))
+      : grupperForGodkjenning;
   const invitertIds = new Set(invitertRoster.map((p) => p.id));
   const godkjenteGjester = gjester.filter((g) => g.verified && invitertIds.has(g.id));
   const ventendeGjester = gjester.filter((g) => !g.verified);
@@ -569,7 +577,7 @@ export default async function ArrangorSide({ params }: Props) {
                           <legend className="mb-1 text-xs font-medium text-foreground/60">
                             Hvilken gruppe tilhører {gjest.navn}?
                           </legend>
-                          {grupperForGodkjenning.map((g) => (
+                          {grupperForGodkjenningsko.map((g) => (
                             <label
                               key={g.id}
                               className="flex cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-foreground/70 has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground"
@@ -578,6 +586,10 @@ export default async function ArrangorSide({ params }: Props) {
                               {g.navn}
                             </label>
                           ))}
+                          <label className="flex cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-foreground/70 has-checked:bg-primary has-checked:text-primary-foreground hover:text-foreground">
+                            <input type="radio" name="gruppeId" value="ingen" required className="sr-only" />
+                            Ingen gruppe (engangsgjest)
+                          </label>
                         </fieldset>
                       )}
                       <div className="flex items-center gap-2">

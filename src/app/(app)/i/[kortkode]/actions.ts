@@ -6,10 +6,10 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
   arrangementer,
+  arrangementGrupper,
   arrangementSporsmal,
   arrangementSvar,
   delarrangementer,
-  grupper,
   kjoringStatus,
   personer,
   personGrupper,
@@ -108,29 +108,73 @@ export async function sendSvar(
         })
         .where(eq(personer.id, personId));
     } else {
-      aktivPersonId = nyId();
-      verified = false;
-      await db.insert(personer).values({
-        id: aktivPersonId,
-        organisasjonId: arrangement.organisasjonId,
-        navn: nyttNavn,
-        epost: epost || null,
-        telefon: telefon || null,
-        allergier,
-        verified: false,
-      });
+      // Samme e-post kan allerede finnes i organisasjonen — f.eks. et medlem av
+      // Konsulenter som klikker en lenke til et Lunsjgjengen-arrangement og ikke
+      // ser seg selv i navnevelgeren (den er avgrenset til inviterte grupper, se
+      // hentInvitertRoster). Uten dette ville de opprettet en duplikat personrad
+      // i stedet for å gjenbruke sin eksisterende.
+      const inputEpost = epost ? epost.toLowerCase() : null;
+      const eksisterendeTreff = inputEpost
+        ? (
+            await db
+              .select({ id: personer.id, epost: personer.epost, verified: personer.verified })
+              .from(personer)
+              .where(eq(personer.organisasjonId, arrangement.organisasjonId))
+          ).find((p) => p.epost?.toLowerCase() === inputEpost)
+        : undefined;
 
-      // Alle medlemmer må ha minst én gruppe (se hentInvitertRoster) — en
-      // selvregistrert gjest får samme standardgruppe som admin sin "Legg til
-      // medlem"-flyt (fortrinnsvis "Konsulenter", ellers organisasjonens første
-      // gruppe). Admin kan justere gruppen senere på Medlemmer-siden.
-      const orgGrupper = await db
-        .select({ id: grupper.id, navn: grupper.navn })
-        .from(grupper)
-        .where(eq(grupper.organisasjonId, arrangement.organisasjonId));
-      const standardGruppe = orgGrupper.find((g) => /konsulent/i.test(g.navn)) ?? orgGrupper[0];
-      if (standardGruppe) {
-        await db.insert(personGrupper).values({ id: nyId(), personId: aktivPersonId, gruppeId: standardGruppe.id });
+      if (eksisterendeTreff) {
+        aktivPersonId = eksisterendeTreff.id;
+        verified = eksisterendeTreff.verified;
+        await db
+          .update(personer)
+          .set({
+            epost: epost || null,
+            telefon: telefon || null,
+            allergier,
+            sistOppdatert: new Date(),
+          })
+          .where(eq(personer.id, aktivPersonId));
+
+        // Allerede verifiserte personer trenger ikke godkjennes på nytt — å svare
+        // på et gruppeavgrenset arrangement er i seg selv et tydelig signal om at
+        // de faktisk hører til den inviterte gruppen, så vi legger dem til
+        // automatisk fremfor å kreve en ny runde i godkjenningskøen.
+        if (verified) {
+          const inviterteGrupper = await db
+            .select({ gruppeId: arrangementGrupper.gruppeId })
+            .from(arrangementGrupper)
+            .where(eq(arrangementGrupper.arrangementId, arrangement.id));
+          if (inviterteGrupper.length > 0) {
+            const eksisterendeGrupper = await db
+              .select({ gruppeId: personGrupper.gruppeId })
+              .from(personGrupper)
+              .where(eq(personGrupper.personId, aktivPersonId));
+            const harAllerede = new Set(eksisterendeGrupper.map((g) => g.gruppeId));
+            const manglende = inviterteGrupper.filter((g) => !harAllerede.has(g.gruppeId));
+            if (manglende.length > 0) {
+              await db
+                .insert(personGrupper)
+                .values(manglende.map((g) => ({ id: nyId(), personId: aktivPersonId, gruppeId: g.gruppeId })));
+            }
+          }
+        }
+      } else {
+        aktivPersonId = nyId();
+        verified = false;
+        await db.insert(personer).values({
+          id: aktivPersonId,
+          organisasjonId: arrangement.organisasjonId,
+          navn: nyttNavn,
+          epost: epost || null,
+          telefon: telefon || null,
+          allergier,
+          verified: false,
+        });
+
+        // Ingen gruppe tildeles her lenger — arrangøren velger gruppe (begrenset
+        // til arrangementets inviterte gruppe(r), eller "ingen gruppe" for en
+        // engangsgjest) idet personen godkjennes, se godkjennPerson.
       }
     }
 
