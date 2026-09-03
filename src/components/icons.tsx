@@ -166,6 +166,15 @@ export function IconCalendar({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconCopy({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="8.5" y="8.5" width="12" height="12" rx="2" />
+      <path d="M15.5 8.5V6a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2.5" />
+    </svg>
+  );
+}
+
 export function IconTrash({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>

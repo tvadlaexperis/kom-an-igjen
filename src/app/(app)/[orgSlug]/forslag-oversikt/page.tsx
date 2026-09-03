@@ -107,7 +107,7 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
                 </div>
                 <p className="mt-2 text-sm text-foreground/90">{f.tekst}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-start">
                 <Link
                   href={`/${orgSlug}/opprett?forslagId=${f.id}`}
                   title="Lag arrangement basert på dette forslaget"

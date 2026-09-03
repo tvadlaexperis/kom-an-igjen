@@ -833,53 +833,91 @@ function MedlemRad({
   const manglerGruppe = grupper.length > 0 && medlem.gruppeIder.length === 0;
   const allergier = medlem.allergier.map(normaliserAllergi).filter(Boolean);
 
+  const badgeRad = allergier.length > 0 || manglerGruppe || medlemGrupper.length > 0;
+
   return (
-    <li className="flex items-center gap-2 transition-colors hover:bg-primary/10">
-      <button
-        type="button"
-        onClick={onApne}
-        aria-label={`Rediger ${medlem.navn}`}
-        title={`Rediger ${medlem.navn}`}
-        className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-5 pr-3 text-left outline-none focus-visible:outline-2 focus-visible:outline-primary"
-      >
-        <div
-          aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+    <li className="flex flex-col transition-colors hover:bg-primary/10 sm:flex-row sm:items-center sm:gap-2">
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={onApne}
+          aria-label={`Rediger ${medlem.navn}`}
+          title={`Rediger ${medlem.navn}`}
+          className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-5 pr-3 text-left outline-none focus-visible:outline-2 focus-visible:outline-primary"
         >
-          {medlem.navn.charAt(0).toUpperCase()}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="font-medium">{medlem.navn}</p>
-            {!medlem.verified && (
-              <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                Venter godkjenning
-              </span>
-            )}
+          <div
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+          >
+            {medlem.navn.charAt(0).toUpperCase()}
           </div>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-foreground/60">
-            <span>
-              {medlem.epost ?? (
-                <span className="font-medium text-amber-600 dark:text-amber-400">Mangler e-post</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="font-medium">{medlem.navn}</p>
+              {!medlem.verified && (
+                <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                  Venter godkjenning
+                </span>
               )}
-            </span>
-            {medlem.telefon && <span>· {medlem.telefon}</span>}
-            {allergier.length > 0 && (
-              <span className="flex flex-wrap items-center gap-1">
-                {allergier.map((a) => (
-                  <span
-                    key={a}
-                    className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
-                  >
-                    {a}
-                  </span>
-                ))}
+            </div>
+            <p className="mt-0.5 hidden items-center gap-x-1.5 text-sm text-foreground/60 sm:flex sm:flex-wrap">
+              <span>
+                {medlem.epost ?? (
+                  <span className="font-medium text-amber-600 dark:text-amber-400">Mangler e-post</span>
+                )}
+              </span>
+              {medlem.telefon && <span>· {medlem.telefon}</span>}
+              {allergier.length > 0 && (
+                <span className="flex flex-wrap items-center gap-1">
+                  {allergier.map((a) => (
+                    <span
+                      key={a}
+                      className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+                    >
+                      {a}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </p>
+          </div>
+        </button>
+        <div className="pr-5 sm:hidden">
+          <SlettMedlemKnapp orgSlug={orgSlug} medlem={medlem} />
+        </div>
+      </div>
+
+      {badgeRad && (
+        <div className="flex items-center justify-between gap-2 px-5 pb-4 sm:hidden">
+          <div className="flex flex-wrap items-center gap-1">
+            {allergier.map((a) => (
+              <span
+                key={a}
+                className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+              >
+                {a}
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {manglerGruppe && (
+              <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+                Mangler gruppe
               </span>
             )}
-          </p>
+            {medlemGrupper.map((g) => (
+              <span
+                key={g.id}
+                className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground"
+              >
+                {g.navn}
+              </span>
+            ))}
+          </div>
         </div>
-      </button>
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+      )}
+
+      <div className="hidden shrink-0 flex-wrap items-center justify-end gap-1.5 sm:flex">
         {manglerGruppe && (
           <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
             Mangler gruppe
@@ -894,7 +932,7 @@ function MedlemRad({
           </span>
         ))}
       </div>
-      <div className="pr-5">
+      <div className="hidden pr-5 sm:block">
         <SlettMedlemKnapp orgSlug={orgSlug} medlem={medlem} />
       </div>
     </li>

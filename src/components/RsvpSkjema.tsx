@@ -14,7 +14,7 @@ import {
 } from "react";
 import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
 import { AnmeldelseCta } from "@/components/AnmeldelseCta";
-import { IconCalendar, IconCheck, IconChevronLeft, IconMapPin, IconPencil } from "@/components/icons";
+import { IconCalendar, IconCheck, IconChevronLeft, IconPencil } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 import { PersonvernPopup } from "@/components/PersonvernPopup";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -72,8 +72,6 @@ export function RsvpSkjema({
   sporsmal,
   sporOmKjoring,
   forhandsvalgtPerson = null,
-  harKart,
-  stedNavn,
 }: {
   kortkode: string;
   arrangementTittel: string;
@@ -82,8 +80,6 @@ export function RsvpSkjema({
   sporsmal: Sporsmal[];
   sporOmKjoring: boolean;
   forhandsvalgtPerson?: Person | null;
-  harKart: boolean;
-  stedNavn: string;
 }) {
   const [state, formAction] = useActionState(sendSvar.bind(null, kortkode), initialState);
   const [stegIndeks, setStegIndeks] = useState(0);
@@ -342,25 +338,6 @@ export function RsvpSkjema({
               <IconCalendar className="h-4 w-4" />
               Legg til i kalenderen
             </a>
-            {harKart ? (
-              <a
-                href="#kart"
-                className="glass-30 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
-              >
-                <IconMapPin className="h-4 w-4" />
-                Sjekk kartet
-              </a>
-            ) : (
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stedNavn)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-30 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary/10 text-sm font-medium text-primary transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25"
-              >
-                <IconMapPin className="h-4 w-4" />
-                Sjekk kartet
-              </a>
-            )}
           </div>
         )}
         <div className="mt-2 w-full rounded-xl bg-primary/10 px-4 py-3">

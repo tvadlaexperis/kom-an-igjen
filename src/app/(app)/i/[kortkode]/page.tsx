@@ -261,8 +261,6 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           sporsmal={sporsmal}
           sporOmKjoring={arrangement.sporOmKjoring}
           forhandsvalgtPerson={forhandsvalgtPerson}
-          harKart={koordinat !== null}
-          stedNavn={arrangement.stedNavn}
         />
       )}
 

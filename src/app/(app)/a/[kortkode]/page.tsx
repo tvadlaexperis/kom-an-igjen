@@ -22,6 +22,7 @@ import { GjesteFilterListe } from "@/components/GjesteFilterListe";
 import { HoverLabel } from "@/components/HoverLabel";
 import { InfoKnapp } from "@/components/InfoKnapp";
 import { InfoTooltip } from "@/components/InfoTooltip";
+import { KopierLenkeKnapp } from "@/components/KopierLenkeKnapp";
 import { KopierTekstboks } from "@/components/KopierTekstboks";
 import { RedigerModal } from "@/components/RedigerModal";
 import { ResendInvitasjonKnapp } from "@/components/ResendInvitasjonKnapp";
@@ -33,6 +34,7 @@ import { hentKoordinat } from "@/lib/geokodingServer";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { lagInvitasjonsSms } from "@/lib/invitasjonstekst";
 import { harOrgSesjon } from "@/lib/orgSesjon";
+import { lagPersonToken } from "@/lib/personToken";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 import { hentVaermelding } from "@/lib/vaermelding";
 import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
@@ -314,6 +316,11 @@ export default async function ArrangorSide({ params }: Props) {
               </span>
             </HoverLabel>
           )}
+          <KopierLenkeKnapp
+            lenke={`${protokoll}://${host}/i/${kortkode}?p=${lagPersonToken(gjest.id)}`}
+            navn={gjest.navn}
+            farge={farge}
+          />
           {gjest.epost && (
             <ResendInvitasjonKnapp
               kortkode={kortkode}
