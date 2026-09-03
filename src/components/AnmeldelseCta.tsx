@@ -107,7 +107,7 @@ function AnmeldelseSkjema() {
 export function AnmeldelseCta({ className = "" }: { className?: string }) {
   return (
     <DialogTrigger>
-      <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`}>
+      <div className={`flex flex-col items-center gap-3 text-center ${className}`}>
         <p className="text-sm font-medium text-foreground/80">Har du tid til en liten spørreundersøkelse på 2 minutter?</p>
         <Button className="glass-30 shrink-0 rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary">
           Ja, gjerne!
