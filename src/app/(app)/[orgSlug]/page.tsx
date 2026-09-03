@@ -26,6 +26,15 @@ function statusEtikett(dager: number): string {
   return `Om ${dager} dager`;
 }
 
+// Nominatim-adresser er ofte lange kommaseparerte lister (gate, bydel, kommune,
+// fylke, postnr, land) — vis kun husnummeret (hvis adressen starter med ett) og
+// de to første stedsnavnene, resten er støy i en kompakt oversiktsliste.
+function kortAdresse(stedNavn: string): string {
+  const deler = stedNavn.split(",").map((d) => d.trim());
+  const harHusnummer = /^\d+$/.test(deler[0]);
+  return deler.slice(0, harHusnummer ? 3 : 2).join(", ");
+}
+
 export default async function OrganisasjonSide({ params }: Props) {
   const { orgSlug } = await params;
 
@@ -120,7 +129,7 @@ export default async function OrganisasjonSide({ params }: Props) {
                 {a.stedNavn && (
                   <p className="mt-0.5 flex items-center gap-1 text-sm text-foreground/60">
                     <IconMapPin className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{a.stedNavn}</span>
+                    <span className="truncate">{kortAdresse(a.stedNavn)}</span>
                   </p>
                 )}
               </div>

@@ -357,3 +357,16 @@ export function IconClock({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+export function IconStar({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 2.5l2.87 6.06 6.63.72-4.9 4.6 1.31 6.62L12 17.4l-5.91 3.1 1.31-6.62-4.9-4.6 6.63-.72L12 2.5z" />
+    </svg>
+  );
+}

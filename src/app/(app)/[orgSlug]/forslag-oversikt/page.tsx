@@ -93,8 +93,8 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
       ) : (
         <ul className="flex flex-col gap-3">
           {forslag.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface p-5">
-              <div className="min-w-0 flex-1">
+            <li key={f.id} className="flex flex-col gap-4 rounded-2xl bg-surface p-5 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="min-w-0 sm:flex-1">
                 <div className="flex items-center gap-2">
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-medium ${

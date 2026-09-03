@@ -269,7 +269,7 @@ export default async function ArrangorSide({ params }: Props) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {allergier.length > 0 && (
-            <HoverLabel tekst={`Allergi: ${allergier.join(", ")}`}>
+            <HoverLabel tekst={`Allergi: ${allergier.join(", ")}`} align="end">
               <span className={farge}>
                 <IconAllergi className="h-4 w-4" />
                 <span className="sr-only">Allergi: {allergier.join(", ")}</span>
@@ -277,7 +277,7 @@ export default async function ArrangorSide({ params }: Props) {
             </HoverLabel>
           )}
           {arrangement.sporOmKjoring && kjoring?.kjoring === "trenger_skyss" && (
-            <HoverLabel tekst="Trenger skyss">
+            <HoverLabel tekst="Trenger skyss" align="end">
               <span className={farge}>
                 <IconHitchhike className="h-4 w-4" />
                 <span className="sr-only">Trenger skyss</span>
@@ -292,6 +292,7 @@ export default async function ArrangorSide({ params }: Props) {
                     ? `Kjører, ${kjoring.kjoringPlasser} ledige plasser`
                     : "Kjører, ingen ledig plass"
                 }
+                align="end"
               >
                 <span className={`flex items-center gap-1 ${farge}`}>
                   <IconCar className="h-4 w-4" />
@@ -306,7 +307,7 @@ export default async function ArrangorSide({ params }: Props) {
               </HoverLabel>
             )}
           {sporsmal.length > 0 && harSvartPaSporsmal && (
-            <HoverLabel tekst={gjestSporsmalSvar.join(" · ")}>
+            <HoverLabel tekst={gjestSporsmalSvar.join(" · ")} align="end">
               <span className={farge}>
                 <IconQuestion className="h-4 w-4" />
                 <span className="sr-only">{gjestSporsmalSvar.join(". ")}</span>

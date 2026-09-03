@@ -98,9 +98,13 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Reserve scrollbar gutter to avoid layout shift when vertical scrollbar appears */
+/* Reserve scrollbar gutter to avoid layout shift when vertical scrollbar appears.
+   overflow-x: clip (ikke hidden) hindrer sideveis dokument-scroll fra elementer som
+   flyter utenfor viewport (f.eks. edge-nære HoverLabel-tooltips) uten å opprette en
+   ny scroll-kontekst som ville brutt eksisterende position: fixed/sticky-elementer. */
 html {
   scrollbar-gutter: stable;
+  overflow-x: clip;
 }
 
 /* Synlig fokusring på alt klikkbart — fjernes aldri uten erstatning */
@@ -149,6 +153,19 @@ button:not(:disabled) {
 .tynn-scroll::-webkit-scrollbar-thumb {
   background-color: color-mix(in srgb, var(--foreground) 20%, transparent);
   border-radius: 999px;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 65s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

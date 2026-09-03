@@ -71,6 +71,13 @@
       "when": 1788335380886,
       "tag": "0009_lazy_triton",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1788419138075,
+      "tag": "0010_nervous_quicksilver",
+      "breakpoints": true
     }
   ]
 }

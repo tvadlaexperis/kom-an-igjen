@@ -13,7 +13,7 @@ const FANER = [
   { href: "/internal/logger", navn: "Logger" },
   { href: "/internal/organisasjoner", navn: "Organisasjoner" },
   { href: "/internal/forbedringsforslag", navn: "Forbedringsforslag" },
-  { href: "/internal/om-oss", navn: "Om oss" },
+  { href: "/internal/om-oss", navn: "Presse" },
   { href: "/", navn: "Tilbake til Kom´an" },
 ] as const;
 

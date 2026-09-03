@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, arrangementSporsmal, delarrangementer } from "@/db/schema";
 import { RsvpSkjema } from "@/components/RsvpSkjema";
+import { AnmeldelseCta } from "@/components/AnmeldelseCta";
 import { Kart } from "@/components/Kart";
 import { SupportChat } from "@/components/SupportChat";
 import { VaerBadge } from "@/components/VaerBadge";
@@ -125,6 +126,9 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           <Link href={`/a/${kortkode}`} className="text-sm font-medium text-primary underline">
             Gå til arrangørsiden →
           </Link>
+          <div className="pt-1">
+            <AnmeldelseCta />
+          </div>
         </div>
       )}
 

@@ -25,7 +25,7 @@ export function ResendInvitasjonKnapp({
   const kleur = resultat === "ok" ? "text-positiv" : resultat === "feil" ? "text-negativ" : farge;
 
   return (
-    <HoverLabel tekst={tittel}>
+    <HoverLabel tekst={tittel} align="end">
       <button
         type="button"
         onClick={() => {

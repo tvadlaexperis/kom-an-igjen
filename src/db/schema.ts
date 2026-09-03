@@ -285,3 +285,19 @@ export const sporsmalSvar = sqliteTable(
   },
   (table) => [uniqueIndex("sporsmal_svar_person_sporsmal_idx").on(table.personId, table.sporsmalId)],
 );
+
+// Anmeldelser av selve Koman-appen — stjerner + fritekst + anbefaler-spørsmål,
+// vist i en marquee på forsiden. Ikke org-scopet, samme mønster som
+// forbedringsforslag/aktivitetsforslag (global tilbakemelding). Vises med én
+// gang, ingen godkjenningskø.
+export const anmeldelser = sqliteTable("anmeldelser", {
+  id: text("id").primaryKey(),
+  stjerner: integer("stjerner").notNull(),
+  avsender: text("avsender"),
+  tekst: text("tekst").notNull(),
+  anbefaler: integer("anbefaler", { mode: "boolean" }).notNull(),
+  ip: text("ip"),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});

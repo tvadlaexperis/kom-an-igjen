@@ -13,6 +13,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { hentGjesteInfo, sendSvar, type SendSvarState } from "@/app/(app)/i/[kortkode]/actions";
+import { AnmeldelseCta } from "@/components/AnmeldelseCta";
 import { IconCalendar, IconCheck, IconChevronLeft, IconMapPin, IconPencil } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 import { PersonvernPopup } from "@/components/PersonvernPopup";
@@ -362,6 +363,9 @@ export function RsvpSkjema({
             )}
           </div>
         )}
+        <div className="mt-2 w-full rounded-xl bg-primary/10 px-4 py-3">
+          <AnmeldelseCta />
+        </div>
       </div>
     );
   }

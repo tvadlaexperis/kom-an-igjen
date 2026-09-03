@@ -21,14 +21,14 @@ export function Footer() {
         </div>
 
         <nav
-          aria-label="Om Kom´an"
+          aria-label="Presse"
           className="flex flex-col items-center gap-2"
         >
           <Link
             href="/om-oss"
             className="w-fit text-sm text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
           >
-            Om oss
+            Presse
           </Link>
         </nav>
 

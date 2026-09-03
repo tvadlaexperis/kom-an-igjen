@@ -115,7 +115,7 @@ export function SupportChat({ personToken }: { personToken?: string }) {
         </div>
       )}
 
-      <HoverLabel tekst={aapen ? "Lukk chat" : `Snakk med ${BOT_NAVN}`} className="ml-auto inline-flex">
+      <HoverLabel tekst={aapen ? "Lukk chat" : `Snakk med ${BOT_NAVN}`} className="ml-auto inline-flex" align="end">
         <button
           type="button"
           onClick={() => setAapen((v) => !v)}

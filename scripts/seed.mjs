@@ -231,6 +231,22 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
     }
   }
 
+  // Fem tøyseanmeldelser fra teamet, seedet som ekte rader i anmeldelser slik
+  // at forsidens marquee ikke er tom før noen faktisk sender inn en anmeldelse.
+  const anmeldelser = [
+    { tekst: "Det kan ikkje hete Koman — det gårkje an!", avsender: "Gunhild", stjerner: 2, anbefaler: true },
+    { tekst: "Likte navnet veldig godt.", avsender: "An", stjerner: 5, anbefaler: true },
+    { tekst: "Brukervennlig og stilig.", avsender: "Vegard", stjerner: 5, anbefaler: true },
+    { tekst: "Fakturerer dere ikke??", avsender: "Espen", stjerner: 1, anbefaler: false },
+    { tekst: "Dette er nybrotsarbeid.", avsender: "Torstein", stjerner: 5, anbefaler: true },
+  ];
+  for (const { tekst, avsender, stjerner, anbefaler } of anmeldelser) {
+    await client.execute({
+      sql: `insert into anmeldelser (id, stjerner, avsender, tekst, anbefaler) values (?, ?, ?, ?, ?)`,
+      args: [nanoid(), stjerner, avsender, tekst, anbefaler ? 1 : 0],
+    });
+  }
+
   console.log(
     `Seedet organisasjon "${ORG_NAVN}" (/${ORG_SLUG}), passord: ${ORG_PASSORD}`,
   );
