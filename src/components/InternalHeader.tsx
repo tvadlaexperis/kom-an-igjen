@@ -142,7 +142,7 @@ function ProfilAvatar({ epost, invers = false }: { epost: string | null; invers?
       title="Profil"
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold outline-none transition-colors focus-visible:outline-2 ${
         invers
-          ? "bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25 focus-visible:outline-primary-foreground"
+          ? "text-primary-foreground hover:bg-primary-foreground/15 active:bg-primary-foreground/25 focus-visible:outline-primary-foreground"
           : "glass-30 text-foreground hover:bg-primary-hover/15 focus-visible:outline-primary"
       }`}
     >

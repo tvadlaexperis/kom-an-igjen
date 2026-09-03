@@ -1,17 +1,12 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
 
-const CHARCOAL = "#111318";
+const GRA = "#8e8e93";
+const VINBLA = "#1b2a5e";
 
-export default async function InternalIcon() {
-  const geistMonoBold = await readFile(
-    join(process.cwd(), "node_modules/geist/dist/fonts/geist-mono/GeistMono-Bold.ttf")
-  );
-
+export default function InternalIcon() {
   return new ImageResponse(
     (
       <div
@@ -21,19 +16,22 @@ export default async function InternalIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: CHARCOAL,
-          color: "#ffffff",
-          fontSize: 30,
-          fontWeight: 700,
-          letterSpacing: -1,
+          background: GRA,
+          borderRadius: 16,
         }}
       >
-        K_
+        <div
+          style={{
+            display: "flex",
+            width: 10,
+            height: 34,
+            borderRadius: 999,
+            transform: "rotate(45deg)",
+            background: VINBLA,
+          }}
+        />
       </div>
     ),
-    {
-      ...size,
-      fonts: [{ name: "Geist Mono", data: geistMonoBold, weight: 700, style: "normal" }],
-    }
+    size
   );
 }
