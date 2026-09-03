@@ -720,9 +720,15 @@ function GruppeChip({ orgSlug, gruppe }: { orgSlug: string; gruppe: Gruppe }) {
   const [isPending, startTransition] = useTransition();
   const [slettFeil, setSlettFeil] = useState<string | undefined>();
 
-  useEffect(() => {
+  // Lukker redigeringsmodus når en innsending lykkes — bevisst satt under render
+  // (React sitt "juster state når en verdi endrer seg"-mønster), ikke i en
+  // useEffect, siden en synkron setState i en effekt trigger en ekstra,
+  // unødvendig render-runde.
+  const [forrigeState, setForrigeState] = useState(state);
+  if (state !== forrigeState) {
+    setForrigeState(state);
     if (state !== initialGruppeState && !state.error) setRedigerer(false);
-  }, [state]);
+  }
 
   if (redigerer) {
     return (
