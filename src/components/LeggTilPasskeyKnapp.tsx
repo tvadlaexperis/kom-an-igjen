@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { fjernPasskey, type PasskeyEnhet } from "@/app/internal/passkey/actions";
-import { IconFaceId, IconTrash } from "@/components/icons";
+import { IconFingerprint, IconTrash } from "@/components/icons";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 import { useRegistrerPasskey } from "@/lib/useRegistrerPasskey";
 import { useWebAuthnStotte } from "@/lib/useWebAuthnStotte";
@@ -33,7 +33,7 @@ export function LeggTilPasskeyKnapp({ enheter }: { enheter: PasskeyEnhet[] }) {
     <section aria-labelledby="passkey-heading" className="rounded-2xl bg-surface p-4">
       <div className="flex items-center justify-between">
         <h2 id="passkey-heading" className="text-sm font-semibold">
-          Enheter og Face ID
+          Enheter og biometri
         </h2>
         <button
           type="button"
@@ -41,14 +41,14 @@ export function LeggTilPasskeyKnapp({ enheter }: { enheter: PasskeyEnhet[] }) {
           disabled={laster}
           className="flex items-center gap-1.5 rounded-md text-sm font-medium text-primary outline-none transition-opacity active:opacity-60 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <IconFaceId className="h-4 w-4" />
+          <IconFingerprint className="h-4 w-4" />
           {laster ? "Registrerer…" : "Legg til enhet"}
         </button>
       </div>
 
       {enheter.length === 0 ? (
         <p className="mt-2 text-sm text-foreground/50">
-          Ingen enheter registrert ennå. Legg til denne enheten for å logge inn med Face ID/Touch ID neste gang.
+          Ingen enheter registrert ennå. Legg til denne enheten for å logge inn med biometri neste gang.
         </p>
       ) : (
         <ul className="mt-2 flex flex-col gap-2">

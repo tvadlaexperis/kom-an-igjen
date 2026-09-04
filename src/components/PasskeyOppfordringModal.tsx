@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
-import { IconFaceId } from "@/components/icons";
+import { IconFingerprint } from "@/components/icons";
 import { useRegistrerPasskey } from "@/lib/useRegistrerPasskey";
 import { useWebAuthnStotte } from "@/lib/useWebAuthnStotte";
 
@@ -27,7 +27,7 @@ function avvis() {
 }
 
 // Vist én gang rett etter innlogging til en bruker uten registrerte passkeyer —
-// dytter dem mot å registrere Face ID/Touch ID/Windows Hello. Takker de nei,
+// dytter dem mot å registrere biometrisk pålogging. Takker de nei,
 // husker vi det i localStorage (samme mønster som TemaVelger) og maser ikke mer;
 // enheter administreres uansett videre på /internal/profil.
 export function PasskeyOppfordringModal({ harPasskeys }: { harPasskeys: boolean }) {
@@ -51,15 +51,15 @@ export function PasskeyOppfordringModal({ harPasskeys }: { harPasskeys: boolean 
         <Dialog className="outline-none">
           <div className="flex flex-col items-center gap-4 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <IconFaceId className="h-7 w-7" />
+              <IconFingerprint className="h-7 w-7" />
             </div>
             <div>
               <Heading slot="title" className="text-lg font-semibold tracking-tight">
                 Rask innlogging neste gang?
               </Heading>
               <p className="mt-1.5 text-sm text-foreground/60">
-                Registrer denne enheten med Face ID, Touch ID eller Windows Hello, så slipper du å
-                vente på en ny e-post neste gang du skal inn.
+                Registrer denne enheten med biometri, så slipper du å vente på en ny e-post neste
+                gang du skal inn.
               </p>
             </div>
             <div aria-live="polite" className="w-full">
@@ -71,7 +71,7 @@ export function PasskeyOppfordringModal({ harPasskeys }: { harPasskeys: boolean 
                 isDisabled={laster}
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
               >
-                <IconFaceId className="h-5 w-5" />
+                <IconFingerprint className="h-5 w-5" />
                 {laster ? "Registrerer…" : "Registrer enheten"}
               </Button>
               <Button

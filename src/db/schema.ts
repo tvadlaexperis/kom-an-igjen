@@ -302,7 +302,7 @@ export const anmeldelser = sqliteTable("anmeldelser", {
     .default(sql`(unixepoch())`),
 });
 
-// Passkeys (Face ID/Touch ID) for /internal-innlogging, ved siden av magic-link.
+// Passkeys (biometrisk pålogging) for /internal-innlogging, ved siden av magic-link.
 // epost er identiteten — ingen egen brukertabell, se src/lib/internalBruker.ts.
 // Tilgang re-sjekkes mot erTillattEpost() ved HVER innlogging, ikke bare ved
 // registrering, så en credential alene gir aldri tilgang uavhengig av allowlisten.

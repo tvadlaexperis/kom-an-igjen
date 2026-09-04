@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { bePomMagicLink, bePomInternTilgang, type MagicLinkState, type TilgangState } from "@/app/internal/actions";
 import { fullforInnlogging, startInnlogging } from "@/app/internal/passkey/actions";
-import { IconFaceId, IconMail } from "@/components/icons";
+import { IconFingerprint, IconMail } from "@/components/icons";
 import { SubmitButton } from "@/components/SubmitButton";
 import { useWebAuthnStotte } from "@/lib/useWebAuthnStotte";
 
@@ -39,7 +39,7 @@ export function InternalLoggInnForm() {
       router.push("/internal");
       router.refresh();
     } catch {
-      setPasskeyFeil("Kunne ikke logge inn med Face ID/Touch ID. Prøv e-post i stedet.");
+      setPasskeyFeil("Kunne ikke logge inn med biometri. Prøv e-post i stedet.");
     } finally {
       setLoggerInn(false);
     }
@@ -73,8 +73,8 @@ export function InternalLoggInnForm() {
               aria-busy={loggerInn}
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
             >
-              <IconFaceId className="h-5 w-5" />
-              {loggerInn ? "Logger inn…" : "Logg inn med Face ID/Touch ID"}
+              <IconFingerprint className="h-5 w-5" />
+              {loggerInn ? "Logger inn…" : "Logg inn med biometri"}
             </button>
             <div aria-live="polite">
               {passkeyFeil && <p className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">{passkeyFeil}</p>}
