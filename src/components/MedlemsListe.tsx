@@ -843,7 +843,7 @@ function MedlemRad({
 
   return (
     <li className="flex flex-col transition-colors hover:bg-primary/10 sm:flex-row sm:items-center sm:gap-2">
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 flex-1 items-center gap-1">
         <button
           type="button"
           onClick={onApne}
