@@ -341,7 +341,7 @@ export function RsvpSkjema({
           </div>
         )}
         <div className="mt-2 w-full rounded-xl bg-primary/10 px-4 py-3">
-          <AnmeldelseCta />
+          <AnmeldelseCta navn={personValg?.navn} />
         </div>
       </div>
     );

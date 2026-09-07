@@ -1,6 +1,7 @@
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { anmeldelser } from "@/db/schema";
+import { AnmeldelserModal } from "@/components/AnmeldelserModal";
 import { IconStar } from "@/components/icons";
 
 type Anmeldelse = {
@@ -29,7 +30,7 @@ function AnmeldelseKort({
           />
         ))}
       </div>
-      <blockquote className="text-[11px] leading-snug text-foreground/80">
+      <blockquote className="line-clamp-3 text-[11px] leading-snug text-foreground/80">
         &ldquo;{anmeldelse.sitat}&rdquo;
       </blockquote>
       <figcaption className="text-[10px] font-medium text-foreground/50">
@@ -52,15 +53,21 @@ export async function AnmeldelserBanner() {
   return (
     <section aria-label="Anmeldelser" className="mt-4 w-full py-2 md:mt-8">
       <h2 className="sr-only">Hva teamet sier om Kom&acute;an</h2>
-      <div className="mx-auto w-full max-w-5xl overflow-hidden">
+      <div className="w-full overflow-hidden">
         <div className="animate-marquee flex w-max gap-3">
           {liste.map((a, i) => (
             <AnmeldelseKort key={i} anmeldelse={a} />
           ))}
           {liste.map((a, i) => (
-            <AnmeldelseKort key={`duplikat-${i}`} anmeldelse={a} skjultForSkjermleser />
+            <AnmeldelseKort key={`duplikat-1-${i}`} anmeldelse={a} skjultForSkjermleser />
+          ))}
+          {liste.map((a, i) => (
+            <AnmeldelseKort key={`duplikat-2-${i}`} anmeldelse={a} skjultForSkjermleser />
           ))}
         </div>
+      </div>
+      <div className="mx-auto mt-3 flex w-full max-w-5xl justify-end px-4">
+        <AnmeldelserModal anmeldelser={liste} />
       </div>
     </section>
   );

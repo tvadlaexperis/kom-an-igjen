@@ -33,7 +33,7 @@ function StjerneVelger({ verdi, onEndre }: { verdi: number; onEndre: (v: number)
   );
 }
 
-function AnmeldelseSkjema() {
+function AnmeldelseSkjema({ fornavn }: { fornavn?: string }) {
   const [state, formAction] = useActionState(sendAnmeldelse, initialState);
   const [stjerner, setStjerner] = useState(0);
   const [anbefaler, setAnbefaler] = useState<"ja" | "nei" | null>(null);
@@ -52,23 +52,30 @@ function AnmeldelseSkjema() {
   return (
     <form action={formAction} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-foreground/80">Hvor mange stjerner gir du Koman?</p>
+        <p className="text-sm font-medium text-foreground/80">Hvor mange stjerner gir du Kom&acute;an?</p>
         <StjerneVelger verdi={stjerner} onEndre={setStjerner} />
         <input type="hidden" name="stjerner" value={stjerner} />
       </div>
 
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium text-foreground/80">Navn (valgfritt)</span>
-        <input name="avsender" type="text" maxLength={60} placeholder="Ola Nordmann" className={inputClass} />
+        <input
+          name="avsender"
+          type="text"
+          maxLength={60}
+          defaultValue={fornavn ?? ""}
+          placeholder="Ola Nordmann"
+          className={inputClass}
+        />
       </label>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-foreground/80">Hva tror du?</span>
+        <span className="text-sm font-medium text-foreground/80">Hva syns du?</span>
         <textarea name="tekst" required maxLength={240} rows={3} placeholder="Fortell oss hva du synes…" className={`${inputClass} resize-none`} />
       </label>
 
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-foreground/80">Vil du anbefale Koman til en kollega?</p>
+        <p className="text-sm font-medium text-foreground/80">Vil du anbefale Kom&acute;an til en kollega?</p>
         <div className="flex gap-2">
           {(["ja", "nei"] as const).map((valg) => {
             const valgt = anbefaler === valg;
@@ -104,7 +111,8 @@ function AnmeldelseSkjema() {
   );
 }
 
-export function AnmeldelseCta({ className = "" }: { className?: string }) {
+export function AnmeldelseCta({ navn, className = "" }: { navn?: string; className?: string }) {
+  const fornavn = navn?.trim().split(/\s+/)[0];
   return (
     <DialogTrigger>
       <div className={`flex flex-col items-center gap-3 text-center ${className}`}>
@@ -123,7 +131,7 @@ export function AnmeldelseCta({ className = "" }: { className?: string }) {
               <>
                 <div className="flex items-start justify-between gap-3">
                   <Heading slot="title" className="text-lg font-semibold tracking-tight">
-                    Hva synes du om Kom&acute;an?
+                    Hva syns du om Kom&acute;an?
                   </Heading>
                   <Button
                     onPress={close}
@@ -133,7 +141,7 @@ export function AnmeldelseCta({ className = "" }: { className?: string }) {
                     <IconClose className="h-5 w-5" />
                   </Button>
                 </div>
-                <AnmeldelseSkjema />
+                <AnmeldelseSkjema fornavn={fornavn} />
               </>
             )}
           </Dialog>

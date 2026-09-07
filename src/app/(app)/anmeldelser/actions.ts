@@ -30,7 +30,7 @@ export async function sendAnmeldelse(
     return { error: `Anmeldelsen kan være maks ${MAKS_LENGDE} tegn.` };
   }
   if (anbefalerRaw !== "ja" && anbefalerRaw !== "nei") {
-    return { error: "Vil du anbefale Koman til en kollega?" };
+    return { error: "Vil du anbefale Kom´an til en kollega?" };
   }
 
   const headerListe = await headers();
