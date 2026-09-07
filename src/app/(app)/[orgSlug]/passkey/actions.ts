@@ -159,7 +159,7 @@ export async function fullforInnlogging(
   if (!challenge) return { feil: "Utfordringen har utløpt. Prøv igjen." };
 
   const [rad] = await db.select().from(orgPersonPasskey).where(eq(orgPersonPasskey.credentialId, response.id));
-  if (!rad) return { feil: "Ukjent enhet. Logg inn med navn i stedet." };
+  if (!rad) return { feil: "Ukjent enhet. Logg inn med e-post i stedet." };
 
   const orgRader = await db.select().from(organisasjoner).where(eq(organisasjoner.slug, orgSlug)).limit(1);
   const organisasjon = orgRader[0];

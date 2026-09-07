@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { loggUtOrganisasjon } from "@/app/(app)/[orgSlug]/actions";
 import {
   IconCalendar,
   IconClose,
   IconDots,
   IconLightbulb,
   IconLogIn,
-  IconLogOut,
   IconMenu,
   IconUser,
   IconUsers,
@@ -106,17 +104,10 @@ export function NavMenu({
             </Link>
           ))}
           <div className="mt-1 flex flex-col gap-1 border-t border-foreground/10 pt-2">
-            {innloggetSomArrangor ? (
-              <form action={loggUtOrganisasjon.bind(null, STANDARD_ORG_SLUG)}>
-                <button
-                  type="submit"
-                  className="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-primary-hover/15 active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <IconLogOut className="h-4 w-4" />
-                  Logg ut
-                </button>
-              </form>
-            ) : (
+            {/* Logg ut fjernet herfra — "Min profil" (over) har sin egen Logg
+                ut-knapp, og å ha den to steder var duplisert opprydding brukeren
+                ba om 2026-09-07. Logg inn-lenken for uinnloggede gjester består. */}
+            {!innloggetSomArrangor && (
               <Link
                 href={`/${STANDARD_ORG_SLUG}`}
                 onClick={() => setApen(false)}

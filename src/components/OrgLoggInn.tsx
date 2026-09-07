@@ -99,7 +99,7 @@ export function OrgLoggInn({ orgSlug, orgNavn, neste }: { orgSlug: string; orgNa
               <button
                 type="button"
                 onClick={loggInnMedPasskey}
-                disabled={loggerInn}
+                disabled={loggerInn || !!passkeyFeil}
                 aria-busy={loggerInn}
                 className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
               >

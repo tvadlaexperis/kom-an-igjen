@@ -56,7 +56,14 @@ export function PasskeyOppfordringModal({
       isDismissable
       className="entering:animate-in entering:fade-in exiting:animate-out exiting:fade-out fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
     >
-      <Modal className="entering:animate-in entering:slide-in-from-bottom-4 sm:entering:zoom-in-95 exiting:animate-out exiting:slide-out-to-bottom-4 sm:exiting:zoom-out-95 w-full max-w-sm rounded-t-2xl bg-surface p-6 sm:rounded-2xl">
+      {/* outline-none her, i motsetning til appens andre Modal-er (Anmeldelser/Forhandsvisning/
+          Rediger/Personvern): de åpnes alle via et manuelt DialogTrigger-klikk, som undertrykker
+          :focus-visible på den påfølgende auto-fokuseringen. Denne modalen åpner seg selv ved
+          innlogging uten noe forutgående museklikk — da regner nettleseren initial-fokuset som
+          tastatur-lignende, og den globale :focus-visible-ringen (globals.css) havnet rett på
+          selve Modal-kortets kant, med p-6-paddingen som eneste (for knappe) luft til innholdet.
+          Knappene inni beholder sin egen ring ved faktisk Tab-navigering. */}
+      <Modal className="entering:animate-in entering:slide-in-from-bottom-4 sm:entering:zoom-in-95 exiting:animate-out exiting:slide-out-to-bottom-4 sm:exiting:zoom-out-95 w-full max-w-sm rounded-t-2xl bg-surface p-6 outline-none sm:rounded-2xl">
         <Dialog className="outline-none">
           <div className="flex flex-col items-center gap-4 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
