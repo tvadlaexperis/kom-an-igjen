@@ -276,7 +276,9 @@ export default async function ArrangorSide({ params }: Props) {
       >
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="sr-only">{statusLabel}</span>
-          <p className={`shrink-0 font-medium ${farge}`}>{gjest.navn}</p>
+          <p className={`min-w-0 max-w-36 truncate font-medium sm:max-w-64 ${farge}`} title={gjest.navn}>
+            {gjest.navn}
+          </p>
           <p className="hidden truncate text-sm text-foreground/60 sm:block">
             {gjest.epost ?? "Ingen e-post registrert ennå"}
           </p>
