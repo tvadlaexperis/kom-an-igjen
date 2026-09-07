@@ -88,9 +88,8 @@ export function OrgLoggInn({ orgSlug, orgNavn, neste }: { orgSlug: string; orgNa
                 raskere innlogging neste gang.
               </p>
               <p className="mt-2">
-                Får du ikke e-posten, kan du logge inn med adminpassordet i stedet — spør en
-                admin om det. Mangler du e-postadresse i medlemslisten, be en admin legge den
-                inn.
+                Får du ikke e-posten — eller mangler du e-postadresse i medlemslisten — kan du
+                alltid logge inn med adminpassordet i stedet. Spør en admin om det.
               </p>
             </InfoKnapp>
           </div>
