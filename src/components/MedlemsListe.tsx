@@ -8,6 +8,7 @@ import {
   leggTilMedlemmer,
   oppdaterGruppe,
   oppdaterMedlem,
+  settPersonAdmin,
   settPersonGrupper,
   slettGruppe,
   slettMedlem,
@@ -33,6 +34,7 @@ type Medlem = {
   telefon: string | null;
   allergier: string[];
   verified: boolean;
+  erAdmin: boolean;
   gruppeIder: string[];
 };
 
@@ -860,6 +862,11 @@ function MedlemRad({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p className="font-medium">{medlem.navn}</p>
+              {medlem.erAdmin && (
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                  Admin
+                </span>
+              )}
               {!medlem.verified && (
                 <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
                   Venter godkjenning
@@ -965,6 +972,34 @@ function GruppeVelger({ orgSlug, medlem, grupper }: { orgSlug: string; medlem: M
   );
 }
 
+// Instant-lagring, samme mønster som GruppeVelger. Ingen handling håndhever ennå
+// erAdmin-flagget (se validated-roaming-falcon.md Del 6), så en redigerbar boks gir
+// ingen ny makt til noen — det gjør den trygg å legge til før tillatelsesmatrisen finnes.
+function AdminVelger({ orgSlug, medlem }: { orgSlug: string; medlem: Medlem }) {
+  const id = useId();
+  const [erAdmin, setErAdmin] = useState(medlem.erAdmin);
+  const [, startTransition] = useTransition();
+
+  function veksle() {
+    const neste = !erAdmin;
+    setErAdmin(neste);
+    startTransition(() => settPersonAdmin(orgSlug, medlem.id, neste));
+  }
+
+  return (
+    <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-foreground/80">
+      <input
+        id={id}
+        type="checkbox"
+        checked={erAdmin}
+        onChange={veksle}
+        className="h-4 w-4 rounded border-border text-primary focus-visible:outline-2 focus-visible:outline-primary"
+      />
+      Admin
+    </label>
+  );
+}
+
 function RedigerMedlemForm({
   orgSlug,
   medlem,
@@ -1063,6 +1098,7 @@ function RedigerMedlemForm({
           </div>
         </div>
         <GruppeVelger orgSlug={orgSlug} medlem={medlem} grupper={grupper} />
+        <AdminVelger orgSlug={orgSlug} medlem={medlem} />
         <FeilMelding error={state.error} />
         {dirty && (
           <p className="text-sm font-medium text-amber-600 dark:text-amber-400">Du har ulagrede endringer.</p>

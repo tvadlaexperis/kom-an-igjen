@@ -228,6 +228,26 @@ export async function slettMedlem(orgSlug: string, personId: string): Promise<vo
   revalidatePath(`/${orgSlug}/medlemmer`);
 }
 
+// Admin håndhever ingenting ennå (se validated-roaming-falcon.md Del 6) — flagget
+// lagres og vises, men ingen handling sjekker det. En redigerbar avkrysningsboks
+// gir derfor ingen ny makt til noen, i motsetning til om tillatelsesmatrisen
+// allerede var koblet inn.
+export async function settPersonAdmin(orgSlug: string, personId: string, erAdmin: boolean): Promise<void> {
+  const organisasjon = await finnGodkjentOrganisasjon(orgSlug);
+  if (!organisasjon) return;
+
+  const personRader = await db
+    .select({ organisasjonId: personer.organisasjonId })
+    .from(personer)
+    .where(eq(personer.id, personId))
+    .limit(1);
+  const person = personRader[0];
+  if (!person || person.organisasjonId !== organisasjon.id) return;
+
+  await db.update(personer).set({ erAdmin }).where(eq(personer.id, personId));
+  revalidatePath(`/${orgSlug}/medlemmer`);
+}
+
 export type GruppeState = { error?: string };
 
 export async function leggTilGruppe(

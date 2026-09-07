@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { grupper, organisasjoner, personer, personGrupper } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
-import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { OrgLoggInn } from "@/components/OrgLoggInn";
 import { MedlemsListe } from "@/components/MedlemsListe";
 import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 
@@ -24,7 +24,7 @@ export default async function MedlemmerSide({ params }: Props) {
   if (!innlogget) {
     return (
       <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
-        <OrgLoggInnForm orgSlug={orgSlug} orgNavn={organisasjon.navn} neste={`/${orgSlug}/medlemmer`} />
+        <OrgLoggInn orgSlug={orgSlug} orgNavn={organisasjon.navn} neste={`/${orgSlug}/medlemmer`} />
       </main>
     );
   }

@@ -1,40 +1,49 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { IconFingerprint } from "@/components/icons";
+import type { PasskeyRegistreringActions } from "@/lib/passkeyTyper";
 import { useRegistrerPasskey } from "@/lib/useRegistrerPasskey";
 import { useWebAuthnStotte } from "@/lib/useWebAuthnStotte";
 
-const AVVIST_KEY = "koman-internal-passkey-avvist";
+const STANDARD_AVVIST_KEY = "koman-internal-passkey-avvist";
 
 function subscribe(callback: () => void) {
   window.addEventListener("storage", callback);
   return () => window.removeEventListener("storage", callback);
 }
 
-function erAvvistSnapshot(): boolean {
-  return localStorage.getItem(AVVIST_KEY) === "1";
-}
 function erAvvistServerSnapshot(): boolean {
   return true;
-}
-
-function avvis() {
-  localStorage.setItem(AVVIST_KEY, "1");
-  window.dispatchEvent(new StorageEvent("storage", { key: AVVIST_KEY }));
 }
 
 // Vist én gang rett etter innlogging til en bruker uten registrerte passkeyer —
 // dytter dem mot å registrere biometrisk pålogging. Takker de nei,
 // husker vi det i localStorage (samme mønster som TemaVelger) og maser ikke mer;
-// enheter administreres uansett videre på /internal/profil.
-export function PasskeyOppfordringModal({ harPasskeys }: { harPasskeys: boolean }) {
+// enheter administreres uansett videre på egen profilside. `avvistKey` er
+// parameterisert slik at /internal og org-dashbordet holder sin egen,
+// uavhengige avvisning — ellers ville "Ikke nå" på den ene siden feilaktig
+// dempet oppfordringen på den andre.
+export function PasskeyOppfordringModal({
+  harPasskeys,
+  actions,
+  avvistKey = STANDARD_AVVIST_KEY,
+}: {
+  harPasskeys: boolean;
+  actions: PasskeyRegistreringActions;
+  avvistKey?: string;
+}) {
   const router = useRouter();
   const stottes = useWebAuthnStotte();
+  const erAvvistSnapshot = useCallback(() => localStorage.getItem(avvistKey) === "1", [avvistKey]);
   const avvist = useSyncExternalStore(subscribe, erAvvistSnapshot, erAvvistServerSnapshot);
-  const { registrer, laster, feil } = useRegistrerPasskey(() => router.refresh());
+  const avvis = useCallback(() => {
+    localStorage.setItem(avvistKey, "1");
+    window.dispatchEvent(new StorageEvent("storage", { key: avvistKey }));
+  }, [avvistKey]);
+  const { registrer, laster, feil } = useRegistrerPasskey(actions, () => router.refresh());
 
   const apen = stottes && !harPasskeys && !avvist;
 

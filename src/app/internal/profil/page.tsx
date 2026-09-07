@@ -1,4 +1,4 @@
-import { hentMinePasskeyer } from "@/app/internal/passkey/actions";
+import { fjernPasskey, fullforRegistrering, hentMinePasskeyer, startRegistrering } from "@/app/internal/passkey/actions";
 import { loggUtInternal } from "@/app/internal/actions";
 import { IconLogOut } from "@/components/icons";
 import { LeggTilPasskeyKnapp } from "@/components/LeggTilPasskeyKnapp";
@@ -23,7 +23,11 @@ export default async function ProfilSide() {
         </div>
       </div>
 
-      <LeggTilPasskeyKnapp enheter={minePasskeyer} />
+      <LeggTilPasskeyKnapp
+        enheter={minePasskeyer}
+        actions={{ startRegistrering, fullforRegistrering }}
+        fjernPasskey={fjernPasskey}
+      />
 
       <form action={loggUtInternal}>
         <button

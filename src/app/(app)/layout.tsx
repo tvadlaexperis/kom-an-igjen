@@ -1,15 +1,25 @@
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { personer } from "@/db/schema";
 import { Footer } from "@/components/Footer";
 import { Logo } from "@/components/Logo";
 import { MobilTilbakeKnapp } from "@/components/MobilTilbakeKnapp";
 import { MobilTilbakeProvider } from "@/components/MobilTilbakeContext";
 import { NavMenu } from "@/components/NavMenu";
+import { OrgProfilAvatar } from "@/components/OrgProfilAvatar";
 import { OrgVarselBjelle } from "@/components/OrgVarselBjelle";
 import { StatusBanner } from "@/components/StatusBanner";
 import { SupportChat } from "@/components/SupportChat";
-import { hentOrgIdFraSesjon } from "@/lib/orgSesjon";
+import { hentOrgIdFraSesjon, hentOrgPersonFraSesjon } from "@/lib/orgSesjon";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const innloggetOrgId = await hentOrgIdFraSesjon();
+  const [innloggetOrgId, orgPerson] = await Promise.all([hentOrgIdFraSesjon(), hentOrgPersonFraSesjon()]);
+  // Kun en navngitt økt (personId) har et navn å vise initialer for — en
+  // passord-økt gir ingen orgPerson, se OrgProfilAvatar.tsx.
+  const personNavn = orgPerson
+    ? ((await db.select({ navn: personer.navn }).from(personer).where(eq(personer.id, orgPerson.personId)).limit(1))[0]
+        ?.navn ?? null)
+    : null;
   return (
     <MobilTilbakeProvider>
       <header className="print:hidden sticky top-0 z-40">
@@ -27,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Logo innloggetSomArrangor={innloggetOrgId !== null} />
           <div className="flex items-center justify-end gap-1">
             {innloggetOrgId && <OrgVarselBjelle glass />}
+            {personNavn && <OrgProfilAvatar navn={personNavn} glass />}
             <NavMenu innloggetSomArrangor={innloggetOrgId !== null} glass />
           </div>
         </div>
@@ -42,6 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Logo innloggetSomArrangor={innloggetOrgId !== null} invers />
             <div className="flex items-center gap-2">
               {innloggetOrgId && <OrgVarselBjelle invers />}
+              {personNavn && <OrgProfilAvatar navn={personNavn} invers />}
               <NavMenu innloggetSomArrangor={innloggetOrgId !== null} invers />
             </div>
           </div>

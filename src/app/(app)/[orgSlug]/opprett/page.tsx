@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, grupper, personer, personGrupper, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
-import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { OrgLoggInn } from "@/components/OrgLoggInn";
 import { OpprettMedChat } from "@/components/OpprettMedChat";
 import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 
@@ -30,7 +30,7 @@ export default async function OpprettSide({ params, searchParams }: Props) {
   if (!innlogget) {
     return (
       <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
-        <OrgLoggInnForm orgSlug={orgSlug} orgNavn={organisasjon.navn} neste={`/${orgSlug}/opprett`} />
+        <OrgLoggInn orgSlug={orgSlug} orgNavn={organisasjon.navn} neste={`/${orgSlug}/opprett`} />
       </main>
     );
   }

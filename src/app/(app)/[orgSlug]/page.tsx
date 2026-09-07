@@ -3,12 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer } from "@/db/schema";
-import { harOrgSesjon } from "@/lib/orgSesjon";
+import { fullforRegistrering, hentMinePasskeyer, startRegistrering } from "@/app/(app)/[orgSlug]/passkey/actions";
+import { harOrgSesjon, hentOrgPersonFraSesjon } from "@/lib/orgSesjon";
 import { IconCalendar, IconCar, IconChevronDown, IconMapPin } from "@/components/icons";
-import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { OrgLoggInn } from "@/components/OrgLoggInn";
 import { OrgHeader } from "@/components/OrgHeader";
+import { PasskeyOppfordringModal } from "@/components/PasskeyOppfordringModal";
 import { VisstetDuAtBoks } from "@/components/VisstetDuAtBoks";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
+
+// Kun navngitte (magic-link/passkey) økter skal noensinne se
+// passkey-oppfordringen — hentOrgPersonFraSesjon() returnerer null for
+// BÅDE anonyme besøkende OG passord-økter, så én sjekk dekker begge.
+// Se validated-roaming-falcon.md constraint #4 ("aldri biometri-registrering
+// på en økt fra det delte passordet").
+const ORG_PASSKEY_AVVIST_KEY = "koman-org-passkey-avvist";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long", timeZone: OSLO_TIDSSONE });
 const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: OSLO_TIDSSONE });
@@ -51,12 +60,14 @@ export default async function OrganisasjonSide({ params }: Props) {
   if (!innlogget) {
     return (
       <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
-        <OrgLoggInnForm orgSlug={orgSlug} orgNavn={organisasjon.navn} />
+        <OrgLoggInn orgSlug={orgSlug} orgNavn={organisasjon.navn} />
       </main>
     );
   }
 
-  const [alleArrangementer, roster, alleSvar, alleDeler] = await Promise.all([
+  const orgPerson = await hentOrgPersonFraSesjon();
+
+  const [alleArrangementer, roster, alleSvar, alleDeler, minePasskeyer] = await Promise.all([
     db
       .select()
       .from(arrangementer)
@@ -72,6 +83,7 @@ export default async function OrganisasjonSide({ params }: Props) {
       .from(delarrangementer)
       .innerJoin(arrangementer, eq(delarrangementer.arrangementId, arrangementer.id))
       .where(eq(arrangementer.organisasjonId, organisasjon.id)),
+    orgPerson ? hentMinePasskeyer() : Promise.resolve([]),
   ]);
 
   const svarPerArrangement = new Map<string, { ja: number; kanskje: number; nei: number }>();
@@ -218,6 +230,14 @@ export default async function OrganisasjonSide({ params }: Props) {
       )}
 
       <VisstetDuAtBoks orgSlug={orgSlug} />
+
+      {orgPerson && (
+        <PasskeyOppfordringModal
+          harPasskeys={minePasskeyer.length > 0}
+          actions={{ startRegistrering, fullforRegistrering }}
+          avvistKey={ORG_PASSKEY_AVVIST_KEY}
+        />
+      )}
     </main>
   );
 }

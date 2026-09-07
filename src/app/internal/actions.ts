@@ -56,27 +56,29 @@ export async function bePomMagicLink(
   return { melding: NOYTRAL_MELDING };
 }
 
-export type TilgangState = { melding?: string };
+export type InnloggingsHjelpState = { melding?: string };
 
-const TILGANG_MELDING = "Takk! Forespørselen er sendt — du får beskjed når du har fått tilgang.";
+const HJELP_MELDING = "Takk! Vi har fått beskjed og tar kontakt.";
 
-// Varsler INTERNAL_ADMIN_EPOST om at noen ber om tilgang. Adressen leses KUN
-// her, server-side, og går aldri inn i denne actionens returverdi eller noen
-// props til en klient-komponent — den kan derfor ikke havne i JS-bundlen
-// eller nettverksfanen, i motsetning til om den hadde vært en klient-synlig
-// konstant. Bevisst en @me.com-adresse, ikke @no.experis.com — se
-// begrunnelse i src/lib/internalAllowlist.ts.
-export async function bePomInternTilgang(
-  _prevState: TilgangState,
+// Varsler INTERNAL_ADMIN_EPOST om at noen har problemer med å logge inn.
+// Adressen leses KUN her, server-side, og går aldri inn i denne actionens
+// returverdi eller noen props til en klient-komponent — den kan derfor ikke
+// havne i JS-bundlen eller nettverksfanen, i motsetning til om den hadde
+// vært en klient-synlig konstant. Bevisst en @me.com-adresse, ikke
+// @no.experis.com — se begrunnelse i src/lib/internalAllowlist.ts.
+export async function bePomInnloggingsHjelp(
+  _prevState: InnloggingsHjelpState,
   formData: FormData,
-): Promise<TilgangState> {
+): Promise<InnloggingsHjelpState> {
   const epost = String(formData.get("epost") ?? "").trim().toLowerCase();
+  const beskrivelse = String(formData.get("beskrivelse") ?? "").trim();
   if (!epost || !epost.includes("@")) return { melding: "Skriv inn en gyldig e-postadresse." };
+  if (!beskrivelse) return { melding: "Beskriv kort hva som skjer." };
 
-  const noekkel = `tilgang:${epost}`;
+  const noekkel = `hjelp:${epost}`;
   const sisteTid = sisteForespoersel.get(noekkel);
   if (sisteTid && Date.now() - sisteTid < COOLDOWN_MS) {
-    return { melding: TILGANG_MELDING };
+    return { melding: HJELP_MELDING };
   }
   sisteForespoersel.set(noekkel, Date.now());
 
@@ -84,18 +86,18 @@ export async function bePomInternTilgang(
   if (adminEpost) {
     await sendEpost({
       til: adminEpost,
-      emne: "Ny tilgangsforespørsel til Kom´an Internal",
-      tekst: `${epost} har bedt om tilgang til Kom´an Internal.\n\nLegg de til i INTERNAL_ALLOWLIST_EPOSTER (Vercel-miljøvariabel) for å gi tilgang.`,
+      emne: "Noen har problemer med å logge inn på Kom´an Internal",
+      tekst: `${epost} får ikke logget inn på Kom´an Internal.\n\nBeskrivelse:\n${beskrivelse}`,
       html: byggEpostHtml({
-        forhandsvisning: "Ny tilgangsforespørsel til Kom´an Internal",
-        innholdHtml: `<p style="margin:0 0 8px;font-size:17px;font-weight:600;">Ny tilgangsforespørsel</p>
-          <p style="margin:0;"><strong>${escapeHtml(epost)}</strong> har bedt om tilgang til Kom´an Internal.</p>
-          <p style="margin:12px 0 0;">Legg de til i <code>INTERNAL_ALLOWLIST_EPOSTER</code> (Vercel-miljøvariabel) for å gi tilgang.</p>`,
+        forhandsvisning: "Noen har problemer med å logge inn på Kom´an Internal",
+        innholdHtml: `<p style="margin:0 0 8px;font-size:17px;font-weight:600;">Problemer med innlogging</p>
+          <p style="margin:0;"><strong>${escapeHtml(epost)}</strong> får ikke logget inn på Kom´an Internal.</p>
+          <p style="margin:12px 0 0;white-space:pre-line;">${escapeHtml(beskrivelse)}</p>`,
       }),
     });
   }
 
-  return { melding: TILGANG_MELDING };
+  return { melding: HJELP_MELDING };
 }
 
 export async function loggUtInternal(): Promise<void> {

@@ -11,6 +11,7 @@ import {
   IconLogIn,
   IconLogOut,
   IconMenu,
+  IconUser,
   IconUsers,
 } from "@/components/icons";
 import { TemaVelger } from "@/components/TemaVelger";
@@ -21,6 +22,7 @@ import { STANDARD_ORG_SLUG } from "@/lib/orgKonstant";
 const arrangorLenker = [
   { href: `/${STANDARD_ORG_SLUG}`, label: "Mine arrangementer", icon: IconCalendar },
   { href: `/${STANDARD_ORG_SLUG}/medlemmer`, label: "Medlemmer", icon: IconUsers },
+  { href: `/${STANDARD_ORG_SLUG}/profil`, label: "Min profil", icon: IconUser },
 ];
 
 export function NavMenu({

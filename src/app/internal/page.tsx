@@ -13,7 +13,7 @@ import {
   personer,
   svar,
 } from "@/db/schema";
-import { hentMinePasskeyer } from "@/app/internal/passkey/actions";
+import { fullforRegistrering, hentMinePasskeyer, startRegistrering } from "@/app/internal/passkey/actions";
 import { HoverLabel } from "@/components/HoverLabel";
 import { ManedensAnsattKort } from "@/components/ManedensAnsattKort";
 import { NyheterKort } from "@/components/NyheterKort";
@@ -147,7 +147,10 @@ export default async function InternalDashbord() {
         <NyheterKort nyheter={nyheter} />
       </div>
 
-      <PasskeyOppfordringModal harPasskeys={minePasskeyer.length > 0} />
+      <PasskeyOppfordringModal
+        harPasskeys={minePasskeyer.length > 0}
+        actions={{ startRegistrering, fullforRegistrering }}
+      />
 
       <section aria-labelledby="oppgaver-heading" className="rounded-2xl bg-surface p-4">
         <div className="flex items-center justify-between">

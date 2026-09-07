@@ -160,8 +160,12 @@ export function InternalHeader({
 }) {
   return (
     <header className="print:hidden sticky top-0 z-40 bg-background">
-      {/* Mobil: hamburger venstre, logo sentrert, profil høyre */}
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2.5 md:hidden">
+      {/* Mobil: hamburger venstre, logo sentrert, profil høyre. safe-area-inset-top
+          samme mønster som (app)/layout.tsx sin mobilheader — uten denne blir headeren
+          (og dermed hele siden, siden den er sticky top-0) dratt inn under statuslinjen/
+          dynamic island i installert PWA (statusBarStyle: black-translucent i layout.tsx
+          gjør at innhold går helt til kanten), og knapper blir utilgjengelige. */}
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] md:hidden">
         <InternalMeny antallApneForslag={antallApneForslag} plassering="left" />
         <InternalWordmerke />
         <div className="flex justify-end">

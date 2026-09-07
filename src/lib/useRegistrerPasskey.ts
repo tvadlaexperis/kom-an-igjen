@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { startRegistration } from "@simplewebauthn/browser";
-import { fullforRegistrering, startRegistrering } from "@/app/internal/passkey/actions";
+import type { PasskeyRegistreringActions } from "@/lib/passkeyTyper";
 
 // Delt mellom LeggTilPasskeyKnapp (profilsiden) og PasskeyOppfordringModal
 // (auto-vist etter innlogging) — begge trenger nøyaktig samme
-// registrer→verifiser-runde, kun UI-en rundt er forskjellig.
-export function useRegistrerPasskey(paaFullfort: () => void) {
+// registrer→verifiser-runde, kun UI-en rundt er forskjellig. `actions` sendes
+// inn av kalleren (/internal eller org) i stedet for å importeres direkte her,
+// se validated-roaming-falcon.md Del 5.
+export function useRegistrerPasskey(actions: PasskeyRegistreringActions, paaFullfort: () => void) {
   const [laster, setLaster] = useState(false);
   const [feil, setFeil] = useState<string | null>(null);
 
@@ -15,13 +17,13 @@ export function useRegistrerPasskey(paaFullfort: () => void) {
     setFeil(null);
     setLaster(true);
     try {
-      const options = await startRegistrering();
+      const options = await actions.startRegistrering();
       if ("feil" in options) {
         setFeil(options.feil);
         return;
       }
       const respons = await startRegistration({ optionsJSON: options });
-      const resultat = await fullforRegistrering(respons);
+      const resultat = await actions.fullforRegistrering(respons);
       if ("feil" in resultat) {
         setFeil(resultat.feil);
         return;

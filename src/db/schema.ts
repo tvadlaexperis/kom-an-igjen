@@ -67,6 +67,10 @@ export const personer = sqliteTable(
     telefon: text("telefon"),
     allergier: text("allergier", { mode: "json" }).$type<string[]>().notNull().default([]),
     verified: integer("verified", { mode: "boolean" }).notNull().default(true),
+    // Håndhever INGENTING ennå — kun lagret/vist (badge på profilsiden, markør i
+    // MedlemsListe). Send/slett virker fortsatt for enhver innlogget økt uansett
+    // dette flagget. Se validated-roaming-falcon.md Del 6.
+    erAdmin: integer("er_admin", { mode: "boolean" }).notNull().default(false),
     opprettet: integer("opprettet", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -309,6 +313,33 @@ export const anmeldelser = sqliteTable("anmeldelser", {
 export const internalPasskey = sqliteTable("internal_passkey", {
   id: text("id").primaryKey(),
   epost: text("epost").notNull(),
+  credentialId: text("credential_id").notNull().unique(),
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").notNull().default(0),
+  enhetNavn: text("enhet_navn"),
+  opprettet: integer("opprettet", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  sistBrukt: integer("sist_brukt", { mode: "timestamp" }),
+});
+
+// Passkeys for navngitt org-admin-innlogging (magic-link + passkey), speiler
+// internalPasskey felt-for-felt. Nøklet på personId (ikke epost) — FK-cascade
+// rydder credentials automatisk når noen fjernes fra rosteret, og e-post er
+// mutabel (rettet i prod før, se CLAUDE.md 2026-08-31 no.expris.com-skrivefeilen).
+// organisasjonId er denormalisert: login-flyten starter fra credentialId alene
+// uten org-kontekst, så feltet gir org uten en join og lar innlogging verifisere
+// at lagret org fortsatt matcher personens nåværende organisasjonId. Tilgang
+// re-sjekkes mot harNavngittInnloggingsTilgang() ved HVER innlogging, ikke bare
+// ved registrering. Se validated-roaming-falcon.md Del 2.
+export const orgPersonPasskey = sqliteTable("org_person_passkey", {
+  id: text("id").primaryKey(),
+  personId: text("person_id")
+    .notNull()
+    .references(() => personer.id, { onDelete: "cascade" }),
+  organisasjonId: text("organisasjon_id")
+    .notNull()
+    .references(() => organisasjoner.id, { onDelete: "cascade" }),
   credentialId: text("credential_id").notNull().unique(),
   publicKey: text("public_key").notNull(),
   counter: integer("counter").notNull().default(0),

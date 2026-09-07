@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     title: "Kom´an",
     statusBarStyle: "black-translucent",
+    startupImage: "/apple-splash",
   },
 };
 

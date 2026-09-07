@@ -279,6 +279,15 @@ export function IconUsers({ className = "h-5 w-5" }: IconProps) {
   );
 }
 
+export function IconUser({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5" />
+    </svg>
+  );
+}
+
 export function IconAlertTriangle({ className = "h-5 w-5" }: IconProps) {
   return (
     <svg {...base} className={className}>
@@ -374,6 +383,20 @@ export function IconFingerprint({ className = "h-5 w-5" }: IconProps) {
       <path d="M12 3.5a7 7 0 0 1 7 7v1" />
       <path d="M9 10.5a3 3 0 0 1 6 0v2.5c0 3 .9 5.5 2.5 7.5" />
       <path d="M12 10.5v2.5c0 2 .4 3.8 1.2 5.3" />
+    </svg>
+  );
+}
+
+export function IconFaceId({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8" />
+      <path d="M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8" />
+      <path d="M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16" />
+      <path d="M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16" />
+      <path d="M9 10.5v1.5" />
+      <path d="M15 10.5v1.5" />
+      <path d="M9 15.5c.8.7 1.9 1 3 1s2.2-.3 3-1" />
     </svg>
   );
 }

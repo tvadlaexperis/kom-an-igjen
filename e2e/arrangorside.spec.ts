@@ -8,17 +8,30 @@ test("uinnlogget besøkende møter passordgate, kan logge inn og se dashbordet",
   await page.goto("/a/demo1");
 
   await expect(page.getByRole("heading", { name: "Experis Bergen" })).toBeVisible();
+
+  // Adminpassordet er nå en tidsforsinket fallback som først dukker opp
+  // PASSORD_FALLBACK_MS etter at e-post-seksjonen er åpnet (se OrgLoggInn.tsx
+  // / validated-roaming-falcon.md Del 5 + brukerens 2026-09-07-tilbakemelding
+  // om å vektlegge e-post-innlogging først).
+  await page.getByRole("button", { name: "Logg inn med e-post" }).click();
+
+  const passordFallbackKnapp = page.getByRole("button", {
+    name: "Har du ikke fått e-posten? Logg inn med adminpassord",
+  });
+  await expect(passordFallbackKnapp).toBeVisible({ timeout: 12_000 });
+  await passordFallbackKnapp.click();
+
   const passordFelt = page.getByLabel("Adminpassord");
   await expect(passordFelt).toBeVisible();
 
   await passordFelt.fill("bergen1234");
-  const loginBtn = page.getByRole("button", { name: /logg inn/i });
+  const loginBtn = page.getByRole("button", { name: "Logg inn", exact: true });
+  await loginBtn.click();
 
-  // Click and wait for navigation + dashboard heading in parallel to avoid races
-  await Promise.all([
-    page.waitForURL(/\/a\/demo1$/, { timeout: 15_000 }),
-    loginBtn.click(),
-  ]);
+  // Innlogging re-rendrer server-side på SAMME url (ingen navigasjon) —
+  // page.waitForURL ville resolvet umiddelbart siden mønsteret allerede
+  // matcher, så vi poller i stedet på at passordskjemaet faktisk forsvinner.
+  await page.waitForFunction(() => !document.body.innerText.includes("Adminpassord"), { timeout: 15_000 });
 
   // Ensure the main dashboard heading is visible (longer timeout for CI/slower runs)
   await page.getByRole("heading", { name: "Skalldyrsfest 2026" }).waitFor({ state: "visible", timeout: 15_000 });

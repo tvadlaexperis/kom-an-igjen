@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { fjernPasskey, type PasskeyEnhet } from "@/app/internal/passkey/actions";
 import { IconFingerprint, IconTrash } from "@/components/icons";
+import type { PasskeyEnhet, PasskeyFjernAction, PasskeyRegistreringActions } from "@/lib/passkeyTyper";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 import { useRegistrerPasskey } from "@/lib/useRegistrerPasskey";
 import { useWebAuthnStotte } from "@/lib/useWebAuthnStotte";
@@ -12,10 +12,20 @@ const datoFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "sh
 // Delt med InternalLoggInnForm.tsx, som gjenbruker samme startAuthentication()-kall
 // mot logg-inn-varianten av server actions — se den filen for innloggingsflyten.
 // Denne komponenten er kun REGISTRERING av nye enheter for en allerede innlogget bruker.
-export function LeggTilPasskeyKnapp({ enheter }: { enheter: PasskeyEnhet[] }) {
+// `actions`/`fjern` sendes inn av kalleren (/internal eller org-profilsiden) i
+// stedet for å hardkode /internal sine, se validated-roaming-falcon.md Del 5.
+export function LeggTilPasskeyKnapp({
+  enheter,
+  actions,
+  fjernPasskey,
+}: {
+  enheter: PasskeyEnhet[];
+  actions: PasskeyRegistreringActions;
+  fjernPasskey: PasskeyFjernAction;
+}) {
   const router = useRouter();
   const stottes = useWebAuthnStotte();
-  const { registrer, laster, feil, setFeil } = useRegistrerPasskey(() => router.refresh());
+  const { registrer, laster, feil, setFeil } = useRegistrerPasskey(actions, () => router.refresh());
 
   async function fjern(id: string) {
     setFeil(null);

@@ -37,7 +37,7 @@ import { harOrgSesjon } from "@/lib/orgSesjon";
 import { lagPersonToken } from "@/lib/personToken";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 import { hentVaermelding } from "@/lib/vaermelding";
-import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { OrgLoggInn } from "@/components/OrgLoggInn";
 import { godkjennPerson } from "./actions";
 
 const cardClass = "rounded-2xl bg-surface p-5";
@@ -79,7 +79,11 @@ export default async function ArrangorSide({ params }: Props) {
 
   const innlogget = await harOrgSesjon(organisasjon.id);
   if (!innlogget) {
-    return <OrgLoggInnForm orgSlug={organisasjon.slug} orgNavn={organisasjon.navn} neste={`/a/${kortkode}`} />;
+    return (
+      <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
+        <OrgLoggInn orgSlug={organisasjon.slug} orgNavn={organisasjon.navn} neste={`/a/${kortkode}`} />
+      </main>
+    );
   }
 
   const [
