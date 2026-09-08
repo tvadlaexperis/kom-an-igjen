@@ -56,9 +56,10 @@ async function sendPurremail(arrangement: Arrangement, protokoll: string, host: 
 // Påminnelse dagen før til alle som har svart "ja", verifisert med registrert e-post.
 // Kjøring-oversikten (sjåfører med plass / trenger skyss) hentes fra de samme verifiserte
 // "ja"-svarene, kun tatt med hvis arrangementet faktisk spør om kjøring.
-async function sendPaminnelse(arrangement: Arrangement): Promise<number> {
+async function sendPaminnelse(arrangement: Arrangement, protokoll: string, host: string | null): Promise<number> {
   const jaSvar = await db
     .select({
+      personId: personer.id,
       navn: personer.navn,
       epost: personer.epost,
       verified: personer.verified,
@@ -84,14 +85,18 @@ async function sendPaminnelse(arrangement: Arrangement): Promise<number> {
 
   const koordinat = await hentKoordinat(arrangement);
   const vaermelding = koordinat ? await hentVaermelding(koordinat, arrangement.tidspunkt) : null;
+  const antallPameldte = verifiserte.length;
 
   for (const person of mottakere) {
+    const lenke = `${protokoll}://${host}/i/${arrangement.kortkode}?p=${lagPersonToken(person.personId)}`;
     const { emne, tekst, html } = lagPaminnelseEpost({
       navn: person.navn,
       tittel: arrangement.tittel,
       stedNavn: arrangement.stedNavn,
       periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
       vaermelding,
+      antallPameldte,
+      lenke,
       sjaforer,
       trengerSkyss,
     });
@@ -134,7 +139,7 @@ export async function GET(request: Request) {
 
     if (!arrangement.paminnelseSendt && erEnDagFor(arrangement.tidspunkt)) {
       try {
-        paminnelseTall += await sendPaminnelse(arrangement);
+        paminnelseTall += await sendPaminnelse(arrangement, protokoll, host);
       } catch (err) {
         console.error("cron: påminnelse feilet", arrangement.id, err);
         await loggHendelse("epost", err instanceof Error ? err.message : "Ukjent feil ved påminnelse", {

@@ -25,6 +25,16 @@ function formaterPeriode({ tidspunkt, sluttTidspunkt }: Periode): string {
     : `${start} – ${dagFormat.format(sluttTidspunkt)} kl. ${tidFormat.format(sluttTidspunkt)}`;
 }
 
+// Kun klokkeslettet, til bruk i løpende tekst der datoen allerede er dekket av
+// "i morgen" — samme-dag-spenn ("16:00–19:00") beholdes, flerdagers arrangement
+// faller tilbake til kun starttid siden "i morgen" uansett kun dekker startdagen.
+function klokkeslettTekst({ tidspunkt, sluttTidspunkt }: Periode): string {
+  const start = tidFormat.format(tidspunkt);
+  if (!sluttTidspunkt) return start;
+  const sammeDag = osloMidnatt(tidspunkt).getTime() === osloMidnatt(sluttTidspunkt).getTime();
+  return sammeDag ? `${start}–${tidFormat.format(sluttTidspunkt)}` : start;
+}
+
 export function lagInvitasjonsSms(input: {
   tittel: string;
   stedNavn: string;
@@ -173,21 +183,31 @@ const VÆR_TEKST: Record<Vaermelding["ikon"], string> = {
 };
 
 // Sendes av den daglige cron-jobben dagen før arrangementet til alle som har
-// svart "ja" — jf. src/app/api/cron/daglige-eposter/route.ts. Ingen personlig
-// svar-lenke, dette er ren info, ikke en handling.
+// svart "ja" — jf. src/app/api/cron/daglige-eposter/route.ts. Løpende tekst
+// fremfor Tid/Sted-liste (claude.md-beslutning 2026-09-07): en enkelt "vi
+// gleder oss"-setning leser varmere enn en dashbord-aktig felt-liste, og siden
+// dette alltid sendes eksakt én dag før trenger vi ikke gjenta datoen — "i
+// morgen" holder. Svarlenken er nå med (tidligere bevisst utelatt som "ren
+// info, ikke en handling") — kostnadsfritt siden token-lenken uansett finnes
+// for andre e-poster, og en tilbakeholden fotnote konkurrerer ikke visuelt.
 export function lagPaminnelseEpost(input: {
   navn: string;
   tittel: string;
   stedNavn: string;
   periode: Periode;
   vaermelding: Vaermelding | null;
+  antallPameldte: number;
+  lenke: string;
   sjaforer: { navn: string; plasser: number }[];
   trengerSkyss: string[];
 }): { emne: string; tekst: string; html: string } {
-  const periodeTekst = formaterPeriode(input.periode);
+  const klokkeslett = klokkeslettTekst(input.periode);
   const vaerTekst = input.vaermelding
-    ? `${VÆR_TEKST[input.vaermelding.ikon]}, ${input.vaermelding.minGrader}–${input.vaermelding.maxGrader}°`
+    ? `${VÆR_TEKST[input.vaermelding.ikon].toLowerCase()} og ${input.vaermelding.minGrader}–${input.vaermelding.maxGrader}°`
     : null;
+  const antallTekst =
+    input.antallPameldte <= 1 ? "Du blir dessverre alene så langt — men flere kan fortsatt svare!" : `Vi blir ${input.antallPameldte} stykker!`;
+  const kartUrl = `https://maps.google.com/?q=${encodeURIComponent(input.stedNavn)}`;
 
   const kjoringLinjer: string[] = [];
   if (input.sjaforer.length > 0) {
@@ -201,16 +221,11 @@ export function lagPaminnelseEpost(input: {
 
   const tekst = `Hei ${input.navn}!
 
-Vi gleder oss til å se deg i morgen på ${input.tittel}!
+Vi gleder oss til å se deg klokken ${klokkeslett} i morgen på ${input.tittel}! Stedet er ${input.stedNavn} (${kartUrl})${vaerTekst ? `, det er meldt ${vaerTekst}` : ""}. ${antallTekst}
+${kjoringLinjer.length > 0 ? `\n${kjoringLinjer.join("\n")}\n` : ""}
+Se eller endre svaret ditt: ${input.lenke}
 
-Tid: ${periodeTekst}
-Sted: ${input.stedNavn}
-${vaerTekst ? `Værmelding: ${vaerTekst}\n` : ""}${kjoringLinjer.length > 0 ? `\n${kjoringLinjer.join("\n")}\n` : ""}
 Vi sees!`;
-
-  const vaerHtml = vaerTekst
-    ? `<p style="margin:8px 0 0;"><strong>Værmelding:</strong> ${escapeHtml(vaerTekst)}</p>`
-    : "";
 
   const kjoringHtml =
     kjoringLinjer.length > 0
@@ -219,11 +234,10 @@ Vi sees!`;
       : "";
 
   const innholdHtml = `<p style="margin:0 0 12px;font-size:17px;font-weight:600;">Vi gleder oss til å se deg i morgen!</p>
-    <p style="margin:0 0 4px;"><strong>Tid:</strong> ${escapeHtml(periodeTekst)}</p>
-    <p style="margin:0;"><strong>Sted:</strong> ${escapeHtml(input.stedNavn)}</p>
-    ${vaerHtml}
+    <p style="margin:0 0 16px;line-height:1.5;">Klokken ${escapeHtml(klokkeslett)} på <a href="${kartUrl}" style="color:inherit;text-decoration:underline;">${escapeHtml(input.stedNavn)}</a>${vaerTekst ? `, det er meldt ${escapeHtml(vaerTekst)}` : ""}. ${escapeHtml(antallTekst)}</p>
     ${kjoringHtml}
-    <p style="margin:16px 0 0;">Vi sees, ${escapeHtml(input.navn)}!</p>`;
+    <p style="margin:16px 0 0;">Vi sees, ${escapeHtml(input.navn)}!</p>
+    <p style="margin:16px 0 0;font-size:13px;"><a href="${escapeHtml(input.lenke)}" style="color:inherit;">Se eller endre svaret ditt</a></p>`;
 
   const html = byggEpostHtml({
     forhandsvisning: `Vi sees i morgen på ${input.tittel}!`,
