@@ -50,31 +50,28 @@ function statusUtseende(status: TjenesteStatus) {
   return { prikk: "bg-red-500", tekst: "Nede" };
 }
 
-function StatusTile({ navn, status }: { navn: string; status: TjenesteStatus }) {
+function StatusPille({ navn, status }: { navn: string; status: TjenesteStatus }) {
   const { prikk, tekst } = statusUtseende(status);
   const hoverTekst = [`${navn}: ${tekst}`, status.detaljer, `sist sjekket ${klokkeslettFormat.format(status.sjekketTid)}`]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <HoverLabel tekst={hoverTekst} className="flex">
-      <div className="flex w-full flex-col gap-1.5 rounded-xl bg-background p-2.5">
-        <p className="truncate text-[11px] font-medium uppercase tracking-wide text-foreground/40">{navn}</p>
-        <div className="flex items-center gap-1.5">
-          <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-            <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${prikk}`} />
-            <span className={`relative inline-flex h-2 w-2 rounded-full ${prikk}`} />
-          </span>
-          <span className="text-sm font-semibold">{tekst}</span>
-        </div>
-      </div>
+    <HoverLabel tekst={hoverTekst}>
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground/70">
+        <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
+          <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${prikk}`} />
+          <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${prikk}`} />
+        </span>
+        {navn}: <span className="font-semibold text-foreground">{tekst}</span>
+      </span>
     </HoverLabel>
   );
 }
 
 function TallTile({ navn, verdi }: { navn: string; verdi: number }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl bg-background p-2.5">
+    <div className="min-w-27.5 flex-1 rounded-xl bg-background p-2.5">
       <p className="truncate text-[11px] font-medium uppercase tracking-wide text-foreground/40">{navn}</p>
       <p className="text-lg font-semibold tabular-nums">{verdi}</p>
     </div>
@@ -126,13 +123,19 @@ export default async function InternalDashbord() {
     <div className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold tracking-tight">Oversikt</h1>
 
-      <section aria-labelledby="noekkeltall-heading" className="rounded-2xl bg-surface p-3">
-        <h2 id="noekkeltall-heading" className="text-sm font-semibold">
-          Nøkkeltall
+      <section aria-labelledby="status-heading" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-surface px-4 py-2.5">
+        <h2 id="status-heading" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-foreground/40">
+          Status
         </h2>
-        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
-          <StatusTile navn="Database" status={dbStatus} />
-          <StatusTile navn="Chatbot" status={chatbotStatus} />
+        <StatusPille navn="Database" status={dbStatus} />
+        <StatusPille navn="Chatbot" status={chatbotStatus} />
+      </section>
+
+      <section aria-labelledby="statistikk-heading" className="rounded-2xl bg-surface p-3">
+        <h2 id="statistikk-heading" className="text-sm font-semibold">
+          Statistikk
+        </h2>
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {noekkeltall.map((n) => (
             <TallTile key={n.navn} navn={n.navn} verdi={n.verdi} />
           ))}
