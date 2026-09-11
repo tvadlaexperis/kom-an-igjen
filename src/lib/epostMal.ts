@@ -60,9 +60,9 @@ export function byggEpostHtml({ forhandsvisning, innholdHtml, knapp, footerLenke
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
   </head>
-  <body style="margin:0;padding:0;background:${BAKGRUNN};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(forhandsvisning)}</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BAKGRUNN};padding:32px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
       <tr>
         <td align="center">
           <table role="presentation" width="100%" style="max-width:480px;background:${OVERFLATE};border-radius:24px;">

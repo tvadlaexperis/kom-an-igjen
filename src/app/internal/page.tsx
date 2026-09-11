@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { fullforRegistrering, hentMinePasskeyer, startRegistrering } from "@/app/internal/passkey/actions";
 import { HoverLabel } from "@/components/HoverLabel";
+import { HendelseJsonView } from "@/components/JsonView";
 import { ManedensAnsattKort } from "@/components/ManedensAnsattKort";
 import { NyheterKort } from "@/components/NyheterKort";
 import { PasskeyOppfordringModal } from "@/components/PasskeyOppfordringModal";
@@ -49,23 +50,34 @@ function statusUtseende(status: TjenesteStatus) {
   return { prikk: "bg-red-500", tekst: "Nede" };
 }
 
-function StatusKort({ navn, status }: { navn: string; status: TjenesteStatus }) {
+function StatusTile({ navn, status }: { navn: string; status: TjenesteStatus }) {
   const { prikk, tekst } = statusUtseende(status);
   const hoverTekst = [`${navn}: ${tekst}`, status.detaljer, `sist sjekket ${klokkeslettFormat.format(status.sjekketTid)}`]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <HoverLabel tekst={hoverTekst} className="flex w-full">
-      <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-surface p-3">
-        <p className="truncate text-xs text-foreground/60">{navn}</p>
-        <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
-          <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${prikk}`} />
-          <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${prikk}`} />
-        </span>
-        <span className="sr-only">{tekst}</span>
+    <HoverLabel tekst={hoverTekst} className="flex">
+      <div className="flex w-full flex-col gap-1.5 rounded-xl bg-background p-2.5">
+        <p className="truncate text-[11px] font-medium uppercase tracking-wide text-foreground/40">{navn}</p>
+        <div className="flex items-center gap-1.5">
+          <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+            <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${prikk}`} />
+            <span className={`relative inline-flex h-2 w-2 rounded-full ${prikk}`} />
+          </span>
+          <span className="text-sm font-semibold">{tekst}</span>
+        </div>
       </div>
     </HoverLabel>
+  );
+}
+
+function TallTile({ navn, verdi }: { navn: string; verdi: number }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl bg-background p-2.5">
+      <p className="truncate text-[11px] font-medium uppercase tracking-wide text-foreground/40">{navn}</p>
+      <p className="text-lg font-semibold tabular-nums">{verdi}</p>
+    </div>
   );
 }
 
@@ -111,34 +123,23 @@ export default async function InternalDashbord() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold tracking-tight">Oversikt</h1>
 
-      <section aria-labelledby="status-heading" className="rounded-2xl bg-surface p-4">
-        <h2 id="status-heading" className="text-sm font-semibold">
-          Status
+      <section aria-labelledby="noekkeltall-heading" className="rounded-2xl bg-surface p-3">
+        <h2 id="noekkeltall-heading" className="text-sm font-semibold">
+          Nøkkeltall
         </h2>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <StatusKort navn="Database" status={dbStatus} />
-          <StatusKort navn="Chatbot" status={chatbotStatus} />
-        </div>
-      </section>
-
-      <section aria-labelledby="statistikk-heading" className="rounded-2xl bg-surface p-4">
-        <h2 id="statistikk-heading" className="text-sm font-semibold">
-          Statistikk
-        </h2>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
+          <StatusTile navn="Database" status={dbStatus} />
+          <StatusTile navn="Chatbot" status={chatbotStatus} />
           {noekkeltall.map((n) => (
-            <div key={n.navn} className="flex items-center justify-between gap-2 rounded-xl bg-background p-3">
-              <p className="text-xs text-foreground/60">{n.navn}</p>
-              <p className="text-lg font-semibold tabular-nums">{n.verdi}</p>
-            </div>
+            <TallTile key={n.navn} navn={n.navn} verdi={n.verdi} />
           ))}
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <ManedensAnsattKort
           navn={nyesteAnsatt[0]?.navn ?? null}
           begrunnelse={nyesteAnsatt[0]?.begrunnelse ?? null}
@@ -152,7 +153,7 @@ export default async function InternalDashbord() {
         actions={{ startRegistrering, fullforRegistrering }}
       />
 
-      <section aria-labelledby="oppgaver-heading" className="rounded-2xl bg-surface p-4">
+      <section aria-labelledby="oppgaver-heading" className="rounded-2xl bg-surface p-3">
         <div className="flex items-center justify-between">
           <h2 id="oppgaver-heading" className="text-sm font-semibold">
             Oppgaver
@@ -164,12 +165,12 @@ export default async function InternalDashbord() {
             Se full tavle
           </Link>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {OPPGAVE_KOLONNER.map((kol) => {
             const forslag = tavleForhandsvisning.filter((f) => f.status === kol.status);
             const synlige = forslag.slice(0, 4);
             return (
-              <div key={kol.status} className="flex min-h-40 flex-col gap-2 rounded-xl bg-background p-3">
+              <div key={kol.status} className="flex min-h-32 flex-col gap-1.5 rounded-xl bg-background p-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold text-foreground/70">{kol.tittel}</p>
                   <span className="text-xs text-foreground/40">{forslag.length}</span>
@@ -197,7 +198,7 @@ export default async function InternalDashbord() {
         </div>
       </section>
 
-      <section aria-labelledby="hendelser-heading" className="rounded-xl bg-surface p-4">
+      <section aria-labelledby="hendelser-heading" className="rounded-xl bg-surface p-3">
         <div className="flex items-center justify-between">
           <h2 id="hendelser-heading" className="text-sm font-semibold">
             Siste hendelser
@@ -224,6 +225,11 @@ export default async function InternalDashbord() {
                   </div>
                   <span className="shrink-0 text-xs text-foreground/40">{tidFormat.format(h.opprettet)}</span>
                 </div>
+                {h.detaljer && (
+                  <div className="mt-2 overflow-x-auto rounded-lg bg-surface p-2 font-mono text-xs">
+                    <HendelseJsonView data={h.detaljer} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
