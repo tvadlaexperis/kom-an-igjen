@@ -1,6 +1,13 @@
 "use client";
 
-import { parseDateTime, type CalendarDateTime, type DateValue } from "@internationalized/date";
+import {
+  getLocalTimeZone,
+  parseDateTime,
+  toCalendarDateTime,
+  today,
+  type CalendarDateTime,
+  type DateValue,
+} from "@internationalized/date";
 import {
   Button,
   Calendar,
@@ -21,6 +28,8 @@ import {
 
 const segmentClass =
   "px-0.5 tabular-nums outline-none rounded focus:bg-primary focus:text-primary-foreground";
+
+const KLOKKESLETT_HURTIGVALG = ["08:00", "12:00", "17:00", "18:00", "20:00"];
 
 export function tilDatoVerdi(iso?: string | null): CalendarDateTime | null {
   if (!iso) return null;
@@ -56,6 +65,7 @@ export function DateTimeField({
       granularity="minute"
       hourCycle={24}
       isRequired={required}
+      validationBehavior="native"
       value={value}
       minValue={minValue}
       maxValue={maxValue}
@@ -117,12 +127,29 @@ export function DateTimeField({
                 {(date) => (
                   <CalendarCell
                     date={date}
-                    className="h-9 w-9 cursor-pointer rounded-full text-center text-sm leading-9 outline-none data-[hovered]:bg-primary/10 data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-primary-foreground data-[outside-month]:text-foreground/30 data-[unavailable]:line-through"
+                    className="relative h-9 w-9 cursor-pointer rounded-full text-center text-sm leading-9 outline-none data-[hovered]:bg-primary/10 data-[today]:font-semibold data-[today]:text-primary data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-primary-foreground data-[outside-month]:text-foreground/30 data-[unavailable]:line-through data-[disabled]:cursor-not-allowed data-[disabled]:text-foreground/20 data-[disabled]:hover:bg-transparent after:absolute after:bottom-1 after:left-1/2 after:hidden after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-primary data-[today]:after:block data-[selected]:after:bg-primary-foreground"
                   />
                 )}
               </CalendarGridBody>
             </CalendarGrid>
           </Calendar>
+          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+            {KLOKKESLETT_HURTIGVALG.map((klokkeslett) => {
+              const [hour, minute] = klokkeslett.split(":").map(Number);
+              return (
+                <Button
+                  key={klokkeslett}
+                  onPress={() => {
+                    const base = value ?? toCalendarDateTime(today(getLocalTimeZone()));
+                    onChange(base.set({ hour, minute }));
+                  }}
+                  className="rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary data-[hovered]:bg-primary/20"
+                >
+                  {klokkeslett}
+                </Button>
+              );
+            })}
+          </div>
         </Dialog>
       </Popover>
     </DatePicker>

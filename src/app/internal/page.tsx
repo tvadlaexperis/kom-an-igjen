@@ -1,4 +1,4 @@
-import { and, count, desc, ne } from "drizzle-orm";
+import { count, desc, ne } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
 import {
@@ -13,8 +13,12 @@ import {
   personer,
   svar,
 } from "@/db/schema";
+import { fullforRegistrering, hentMinePasskeyer, startRegistrering } from "@/app/internal/passkey/actions";
+import { HoverLabel } from "@/components/HoverLabel";
+import { HendelseJsonView } from "@/components/JsonView";
 import { ManedensAnsattKort } from "@/components/ManedensAnsattKort";
 import { NyheterKort } from "@/components/NyheterKort";
+import { PasskeyOppfordringModal } from "@/components/PasskeyOppfordringModal";
 import { hentChatbotStatus, sjekkDatabaseLive, type TjenesteStatus } from "@/lib/helsesjekk";
 import { fornavnFraEpost } from "@/lib/internalBruker";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
@@ -33,13 +37,12 @@ const klokkeslettFormat = new Intl.DateTimeFormat("nb-NO", {
   timeZone: OSLO_TIDSSONE,
 });
 
-const STATUS_TITTEL: Record<ForbedringsforslagStatus, string> = {
-  ny: "Ny",
-  shortlistet: "Vurderes",
-  pagar: "Pågår",
-  ferdig: "Ferdig",
-  forkastet: "Forkastet",
-};
+const OPPGAVE_KOLONNER: { status: ForbedringsforslagStatus; tittel: string }[] = [
+  { status: "ny", tittel: "Ny" },
+  { status: "shortlistet", tittel: "Vurderes" },
+  { status: "pagar", tittel: "Pågår" },
+  { status: "ferdig", tittel: "Ferdig" },
+];
 
 function statusUtseende(status: TjenesteStatus) {
   if (status.oppe) return { prikk: "bg-emerald-500", tekst: "Oppe" };
@@ -47,20 +50,30 @@ function statusUtseende(status: TjenesteStatus) {
   return { prikk: "bg-red-500", tekst: "Nede" };
 }
 
-function StatusKort({ navn, status }: { navn: string; status: TjenesteStatus }) {
+function StatusPille({ navn, status }: { navn: string; status: TjenesteStatus }) {
   const { prikk, tekst } = statusUtseende(status);
   const hoverTekst = [`${navn}: ${tekst}`, status.detaljer, `sist sjekket ${klokkeslettFormat.format(status.sjekketTid)}`]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <div title={hoverTekst} className="flex items-center justify-between gap-2 rounded-xl bg-surface p-3">
-      <p className="truncate text-xs text-foreground/60">{navn}</p>
-      <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
-        <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${prikk}`} />
-        <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${prikk}`} />
+    <HoverLabel tekst={hoverTekst}>
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground/70">
+        <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
+          <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${prikk}`} />
+          <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${prikk}`} />
+        </span>
+        {navn}: <span className="font-semibold text-foreground">{tekst}</span>
       </span>
-      <span className="sr-only">{tekst}</span>
+    </HoverLabel>
+  );
+}
+
+function TallTile({ navn, verdi }: { navn: string; verdi: number }) {
+  return (
+    <div className="min-w-27.5 flex-1 rounded-xl bg-background p-2.5">
+      <p className="truncate text-[11px] font-medium uppercase tracking-wide text-foreground/40">{navn}</p>
+      <p className="text-lg font-semibold tabular-nums">{verdi}</p>
     </div>
   );
 }
@@ -76,8 +89,9 @@ export default async function InternalDashbord() {
     forslagAntall,
     sisteHendelser,
     nyesteAnsatt,
-    apneOppgaver,
+    tavleForhandsvisning,
     nyheter,
+    minePasskeyer,
   ] = await Promise.all([
     sjekkDatabaseLive(),
     hentChatbotStatus(),
@@ -91,10 +105,10 @@ export default async function InternalDashbord() {
     db
       .select()
       .from(forbedringsforslag)
-      .where(and(ne(forbedringsforslag.status, "ferdig"), ne(forbedringsforslag.status, "forkastet")))
-      .orderBy(desc(forbedringsforslag.oppdatert))
-      .limit(5),
+      .where(ne(forbedringsforslag.status, "forkastet"))
+      .orderBy(desc(forbedringsforslag.oppdatert)),
     db.select().from(internNyheter).orderBy(desc(internNyheter.opprettet)).limit(5),
+    hentMinePasskeyer(),
   ]);
 
   const noekkeltall = [
@@ -106,76 +120,88 @@ export default async function InternalDashbord() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <h1 className="text-xl font-semibold tracking-tight">Oversikt</h1>
 
-      <section aria-labelledby="status-heading" className="rounded-2xl bg-surface p-4">
-        <h2 id="status-heading" className="text-sm font-semibold">
+      <section aria-labelledby="status-heading" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-surface px-4 py-2.5">
+        <h2 id="status-heading" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-foreground/40">
           Status
         </h2>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <StatusKort navn="Database" status={dbStatus} />
-          <StatusKort navn="Chatbot" status={chatbotStatus} />
-        </div>
+        <StatusPille navn="Database" status={dbStatus} />
+        <StatusPille navn="Chatbot" status={chatbotStatus} />
       </section>
 
-      <section aria-labelledby="statistikk-heading" className="rounded-2xl bg-surface p-4">
+      <section aria-labelledby="statistikk-heading" className="rounded-2xl bg-surface p-3">
         <h2 id="statistikk-heading" className="text-sm font-semibold">
           Statistikk
         </h2>
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {noekkeltall.map((n) => (
-            <div key={n.navn} className="flex items-center justify-between gap-2 rounded-xl bg-background p-3">
-              <p className="text-xs text-foreground/60">{n.navn}</p>
-              <p className="text-lg font-semibold tabular-nums">{n.verdi}</p>
-            </div>
+            <TallTile key={n.navn} navn={n.navn} verdi={n.verdi} />
           ))}
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <ManedensAnsattKort
           navn={nyesteAnsatt[0]?.navn ?? null}
           begrunnelse={nyesteAnsatt[0]?.begrunnelse ?? null}
         />
 
-        <section aria-labelledby="oppgaver-heading" className="rounded-2xl bg-surface p-4">
-          <div className="flex items-center justify-between">
-            <h2 id="oppgaver-heading" className="text-sm font-semibold">
-              Oppgaver
-            </h2>
-            <Link
-              href="/internal/forbedringsforslag"
-              className="rounded-md text-sm font-medium text-primary outline-none focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              Se full tavle
-            </Link>
-          </div>
-          {apneOppgaver.length === 0 ? (
-            <p className="mt-2 text-sm text-foreground/50">Ingen åpne oppgaver.</p>
-          ) : (
-            <ul className="mt-2 flex flex-col gap-1.5">
-              {apneOppgaver.map((f) => (
-                <li key={f.id} className="rounded-xl bg-background p-2.5">
-                  <p className="truncate text-sm text-foreground/80">{f.tekst}</p>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                      {STATUS_TITTEL[f.status]}
-                    </span>
-                    <span className="text-xs text-foreground/40">
-                      {f.eier ? fornavnFraEpost(f.eier) : "Ikke tildelt"}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
         <NyheterKort nyheter={nyheter} />
       </div>
 
-      <section aria-labelledby="hendelser-heading" className="rounded-xl bg-surface p-4">
+      <PasskeyOppfordringModal
+        harPasskeys={minePasskeyer.length > 0}
+        actions={{ startRegistrering, fullforRegistrering }}
+      />
+
+      <section aria-labelledby="oppgaver-heading" className="rounded-2xl bg-surface p-3">
+        <div className="flex items-center justify-between">
+          <h2 id="oppgaver-heading" className="text-sm font-semibold">
+            Oppgaver
+          </h2>
+          <Link
+            href="/internal/forbedringsforslag"
+            className="rounded-md text-sm font-medium text-primary outline-none focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            Se full tavle
+          </Link>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {OPPGAVE_KOLONNER.map((kol) => {
+            const forslag = tavleForhandsvisning.filter((f) => f.status === kol.status);
+            const synlige = forslag.slice(0, 4);
+            return (
+              <div key={kol.status} className="flex min-h-32 flex-col gap-1.5 rounded-xl bg-background p-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-foreground/70">{kol.tittel}</p>
+                  <span className="text-xs text-foreground/40">{forslag.length}</span>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {synlige.length === 0 ? (
+                    <p className="text-xs text-foreground/40">Ingen her.</p>
+                  ) : (
+                    synlige.map((f) => (
+                      <div key={f.id} className="rounded-lg bg-surface px-2.5 py-2">
+                        <p className="truncate text-xs text-foreground/80">{f.tekst}</p>
+                        <p className="mt-1 truncate text-[11px] text-foreground/40">
+                          {f.eier ? fornavnFraEpost(f.eier) : "Ikke tildelt"}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                  {forslag.length > synlige.length && (
+                    <p className="text-xs text-foreground/40">+{forslag.length - synlige.length} mer</p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="hendelser-heading" className="rounded-xl bg-surface p-3">
         <div className="flex items-center justify-between">
           <h2 id="hendelser-heading" className="text-sm font-semibold">
             Siste hendelser
@@ -202,6 +228,11 @@ export default async function InternalDashbord() {
                   </div>
                   <span className="shrink-0 text-xs text-foreground/40">{tidFormat.format(h.opprettet)}</span>
                 </div>
+                {h.detaljer && (
+                  <div className="mt-2 overflow-x-auto rounded-lg bg-surface p-2 font-mono text-xs">
+                    <HendelseJsonView data={h.detaljer} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

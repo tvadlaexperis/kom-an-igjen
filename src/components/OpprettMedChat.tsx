@@ -10,12 +10,16 @@ export function OpprettMedChat({
   orgSlug,
   seedTekst,
   forslagId,
+  grupper,
+  medlemmer,
   sidepanel,
 }: {
   organisasjonId: string;
   orgSlug: string;
   seedTekst?: string;
   forslagId?: string;
+  grupper?: { id: string; navn: string }[];
+  medlemmer?: { id: string; navn: string; harEpost: boolean; gruppeIder: string[] }[];
   sidepanel?: React.ReactNode;
 }) {
   const [utkast, setUtkast] = useState<UtkastData | undefined>(undefined);
@@ -35,13 +39,15 @@ export function OpprettMedChat({
             setVersjon((v) => v + 1);
           }}
         />
-        {sidepanel}
+        {sidepanel && <div className="hidden md:block">{sidepanel}</div>}
       </div>
       <OpprettForm
         key={versjon}
         organisasjonId={organisasjonId}
         defaultVerdier={utkast}
         forslagId={forslagId}
+        grupper={grupper}
+        medlemmer={medlemmer}
         className="md:order-1"
       />
     </div>

@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const BORDEAUX = "#6b0000";
+const VINBLA = "#1b2a5e";
 
 export default async function OpengraphImage() {
   const fontDir = join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans");
@@ -24,7 +24,7 @@ export default async function OpengraphImage() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: BORDEAUX,
+          background: VINBLA,
         }}
       >
         <div
@@ -36,14 +36,19 @@ export default async function OpengraphImage() {
             height: 200,
             borderRadius: 44,
             background: "rgba(255,255,255,0.14)",
-            color: "#ffffff",
-            fontSize: 108,
-            fontWeight: 700,
-            letterSpacing: -5,
             marginBottom: 44,
           }}
         >
-          eV
+          <div
+            style={{
+              display: "flex",
+              width: 32,
+              height: 108,
+              borderRadius: 999,
+              transform: "rotate(45deg)",
+              background: "#ffffff",
+            }}
+          />
         </div>
         <div
           style={{
@@ -54,7 +59,7 @@ export default async function OpengraphImage() {
             letterSpacing: -2,
           }}
         >
-          eVent
+          Kom´an
         </div>
         <div
           style={{
@@ -65,7 +70,7 @@ export default async function OpengraphImage() {
             marginTop: 20,
           }}
         >
-          Lag og del invitasjoner til arrangementer på sekunder.
+          Lag og del invitasjoner på under to minutter.
         </div>
       </div>
     ),

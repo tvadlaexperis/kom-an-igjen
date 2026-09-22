@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "eVent",
-    short_name: "eVent",
-    description: "Lag og del invitasjoner til arrangementer på sekunder.",
+    name: "Kom´an",
+    short_name: "Kom´an",
+    description: "Lag og del invitasjoner på under to minutter.",
     start_url: "/",
     display: "standalone",
     background_color: "#f5f5f7",
-    theme_color: "#6b0000",
+    theme_color: "#1b2a5e",
     icons: [
       {
         src: "/icon",

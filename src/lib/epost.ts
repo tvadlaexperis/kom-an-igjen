@@ -21,7 +21,7 @@ function klient(): Resend | null {
 
 function avsender(): string {
   const domene = process.env.RESEND_EMAIL_DOMAIN;
-  return domene ? `eVent <invitasjon@${domene}>` : "eVent <onboarding@resend.dev>";
+  return domene ? `Kom´an <invitasjon@${domene}>` : "Kom´an <onboarding@resend.dev>";
 }
 
 export async function sendEpost({ til, emne, tekst, html }: SendEpostInput): Promise<SendEpostResultat> {

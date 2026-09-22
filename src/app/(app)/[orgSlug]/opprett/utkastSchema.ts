@@ -34,6 +34,16 @@ export const UtkastSchema = z.object({
       }),
     )
     .optional(),
+  sporsmal: z
+    .array(
+      z.object({
+        tekst: z
+          .string()
+          .describe('Selve spørsmålet, formulert som et ja/nei-spørsmål, f.eks. "Vil du sitte på med felles taxi?"'),
+      }),
+    )
+    .optional()
+    .describe("Egne ja/nei-spørsmål arrangøren vil stille alle gjester ved påmelding"),
 });
 
 export type UtkastData = z.infer<typeof UtkastSchema>;

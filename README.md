@@ -1,4 +1,4 @@
-# eVent
+# Koman
 
 Apple-inspirert, mobile-first webapp for å opprette og dele digitale
 invitasjoner til bedriftsarrangementer med flere delarrangementer, RSVP,
@@ -9,7 +9,7 @@ Ett arrangement = én kort delbar lenke, f.eks. `/i/nm2f3`.
 
 <table>
 <tr>
-<td><img src="docs/screenshots/forside.png" alt="Forsiden til eVent" width="400"></td>
+<td><img src="docs/screenshots/forside.png" alt="Forsiden til Koman" width="400"></td>
 <td><img src="docs/screenshots/chatbot-opprett.png" alt="KI-assistenten på opprett-siden" width="400"></td>
 </tr>
 </table>

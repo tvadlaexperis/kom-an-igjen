@@ -4,16 +4,32 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, organisasjoner, personer } from "@/db/schema";
+import {
+  arrangementer,
+  arrangementGrupper,
+  delarrangementer,
+  grupper,
+  organisasjoner,
+  personer,
+  personGrupper,
+} from "@/db/schema";
+import { nyId } from "@/lib/id";
 import { harOrgSesjon } from "@/lib/orgSesjon";
 import { lagPersonToken } from "@/lib/personToken";
-import { lagGodkjentEpost, lagPersonligInvitasjonsepost } from "@/lib/invitasjonstekst";
+import { lagGodkjentEpost } from "@/lib/invitasjonstekst";
 import { sendEpost } from "@/lib/epost";
+import { sendInvitasjonTilPerson } from "@/lib/invitasjonsEpost";
 
-export async function godkjennPerson(kortkode: string, personId: string) {
+export async function godkjennPerson(kortkode: string, personId: string, formData: FormData) {
   const rader = await db
-    .select({ organisasjonId: arrangementer.organisasjonId, tittel: arrangementer.tittel })
+    .select({
+      id: arrangementer.id,
+      organisasjonId: arrangementer.organisasjonId,
+      tittel: arrangementer.tittel,
+      orgSlug: organisasjoner.slug,
+    })
     .from(arrangementer)
+    .innerJoin(organisasjoner, eq(arrangementer.organisasjonId, organisasjoner.id))
     .where(eq(arrangementer.kortkode, kortkode))
     .limit(1);
   const arrangement = rader[0];
@@ -28,6 +44,38 @@ export async function godkjennPerson(kortkode: string, personId: string) {
     .limit(1);
   const person = personRader[0];
 
+  // Selvregistrerte gjester har som regel ingen gruppe ennå — arrangøren må velge
+  // én ved godkjenning (så lenge organisasjonen faktisk har grupper), ellers
+  // forsvinner personen stille fra fremtidige gruppeavgrensede arrangementer, se
+  // hentInvitertRoster. Valget er begrenset til gruppen(e) som faktisk er invitert
+  // til DETTE arrangementet (eller alle org-grupper hvis arrangementet ikke er
+  // gruppeavgrenset) — admin skal ikke kunne plassere en ukjent selvregistrert
+  // gjest i en helt urelatert gruppe. "ingen" er et eksplisitt tredje valg for
+  // engangsgjester som ikke skal bli stående medlem av noe team.
+  const orgGrupper = await db
+    .select({ id: grupper.id })
+    .from(grupper)
+    .where(eq(grupper.organisasjonId, arrangement.organisasjonId));
+  if (orgGrupper.length > 0) {
+    const inviterteGrupper = await db
+      .select({ gruppeId: arrangementGrupper.gruppeId })
+      .from(arrangementGrupper)
+      .where(eq(arrangementGrupper.arrangementId, arrangement.id));
+    const tillatteGruppeIder = new Set(
+      inviterteGrupper.length > 0 ? inviterteGrupper.map((g) => g.gruppeId) : orgGrupper.map((g) => g.id),
+    );
+
+    const valgtGruppeId = String(formData.get("gruppeId") ?? "");
+    if (valgtGruppeId !== "ingen") {
+      // Stille avvisning hvis feltet mangler/er forfalsket eller peker på en
+      // gruppe som ikke er invitert til dette arrangementet — skjemaet krever
+      // valg via <input required>, så dette treffer kun forsøk på å omgå
+      // klienten.
+      if (!tillatteGruppeIder.has(valgtGruppeId)) return;
+      await db.insert(personGrupper).values({ id: nyId(), personId, gruppeId: valgtGruppeId });
+    }
+  }
+
   // Personer hører til Organisasjon, ikke Arrangement — uten organisasjonId-sjekken her
   // kunne en innlogget admin i én org godkjenne en vilkårlig person i en annen org.
   await db
@@ -35,6 +83,7 @@ export async function godkjennPerson(kortkode: string, personId: string) {
     .set({ verified: true })
     .where(and(eq(personer.id, personId), eq(personer.organisasjonId, arrangement.organisasjonId)));
   revalidatePath(`/a/${kortkode}`);
+  revalidatePath(`/${arrangement.orgSlug}/medlemmer`);
 
   if (person?.epost) {
     const host = (await headers()).get("host");
@@ -68,57 +117,6 @@ export async function avvisPerson(kortkode: string, personId: string) {
       ),
     );
   revalidatePath(`/a/${kortkode}`);
-}
-
-type ArrangementForEpost = {
-  organisasjonId: string;
-  kortkode: string;
-  tittel: string;
-  stedNavn: string;
-  tidspunkt: Date;
-  sluttTidspunkt: Date | null;
-  infotekst: string | null;
-};
-
-// Delt av både bulk-sending (sendInvitasjoner) og enkelt-resending
-// (sendEnkeltInvitasjon) — selve e-postsendingen til én person.
-async function sendInvitasjonTilPerson(
-  arrangement: ArrangementForEpost,
-  personId: string,
-  delerNavn: string[],
-  protokoll: string,
-  host: string | null,
-): Promise<boolean> {
-  const personRader = await db
-    .select({ id: personer.id, navn: personer.navn, epost: personer.epost, organisasjonId: personer.organisasjonId })
-    .from(personer)
-    .where(eq(personer.id, personId))
-    .limit(1);
-  const person = personRader[0];
-  if (!person || person.organisasjonId !== arrangement.organisasjonId || !person.epost) return false;
-
-  const orgRader = await db
-    .select({ slug: organisasjoner.slug })
-    .from(organisasjoner)
-    .where(eq(organisasjoner.id, arrangement.organisasjonId))
-    .limit(1);
-  const orgSlug = orgRader[0]?.slug;
-
-  const lenke = `${protokoll}://${host}/i/${arrangement.kortkode}?p=${lagPersonToken(person.id)}`;
-  const { emne, tekst, html } = lagPersonligInvitasjonsepost({
-    navn: person.navn,
-    tittel: arrangement.tittel,
-    stedNavn: arrangement.stedNavn,
-    lenke,
-    periode: { tidspunkt: arrangement.tidspunkt, sluttTidspunkt: arrangement.sluttTidspunkt },
-    delarrangementNavn: delerNavn,
-    infotekst: arrangement.infotekst,
-    forslagUrl: `${protokoll}://${host}/${orgSlug}/forslag`,
-    tilbakemeldingUrl: `${protokoll}://${host}/tilbakemelding`,
-  });
-
-  const resultat = await sendEpost({ til: person.epost, emne, tekst, html });
-  return resultat.ok;
 }
 
 export type SendInvitasjonerState = { sendt: number; feilet: number; feilmelding?: string } | null;

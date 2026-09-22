@@ -2,7 +2,6 @@ import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { hendelseslogg } from "@/db/schema";
 import { HendelseJsonView } from "@/components/JsonView";
-import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
 import { OSLO_TIDSSONE } from "@/lib/tidssone";
 
 const tidFormat = new Intl.DateTimeFormat("nb-NO", {
@@ -19,7 +18,6 @@ export default async function LoggerSide() {
 
   return (
     <div className="flex flex-col gap-4">
-      <MobilTilbakeTil href="/internal" />
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Logger</h1>
         <p className="mt-1 text-sm text-foreground/60">

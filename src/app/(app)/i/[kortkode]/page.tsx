@@ -1,14 +1,17 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { arrangementer, delarrangementer, personer } from "@/db/schema";
+import { arrangementer, arrangementSporsmal, delarrangementer } from "@/db/schema";
 import { RsvpSkjema } from "@/components/RsvpSkjema";
+import { AnmeldelseCta } from "@/components/AnmeldelseCta";
 import { Kart } from "@/components/Kart";
 import { SupportChat } from "@/components/SupportChat";
 import { VaerBadge } from "@/components/VaerBadge";
-import { IconCalendar } from "@/components/icons";
-import { geokodeAdresse } from "@/lib/geokoding";
+import { IconCalendar, IconClock } from "@/components/icons";
+import { forkortAdresse, mapsLenke } from "@/lib/geokoding";
+import { hentKoordinat } from "@/lib/geokodingServer";
+import { hentInvitertRoster } from "@/lib/inviterteRoster";
 import { lesPersonToken } from "@/lib/personToken";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
 import { hentVaermelding } from "@/lib/vaermelding";
@@ -30,7 +33,10 @@ function formaterPeriode(start: Date, slutt: Date | null): string {
   return `${startTekst} – ${dagFormat.format(slutt)} kl. ${tidFormat.format(slutt)}`;
 }
 
-type Props = { params: Promise<{ kortkode: string }>; searchParams: Promise<{ ny?: string; p?: string }> };
+type Props = {
+  params: Promise<{ kortkode: string }>;
+  searchParams: Promise<{ ny?: string; p?: string; epostSendt?: string; epostMangler?: string }>;
+};
 
 async function hentArrangement(kortkode: string) {
   try {
@@ -46,9 +52,23 @@ async function hentArrangement(kortkode: string) {
   }
 }
 
+export async function generateMetadata({ params }: Props) {
+  const { kortkode } = await params;
+  const arrangement = await hentArrangement(kortkode);
+  if (!arrangement) return { title: "Kom´an" };
+  return {
+    title: arrangement.tittel,
+    description: `Du er invitert til ${arrangement.tittel}. Svar på invitasjonen her.`,
+    openGraph: {
+      title: arrangement.tittel,
+      description: `Du er invitert til ${arrangement.tittel}. Svar på invitasjonen her.`,
+    },
+  };
+}
+
 export default async function InvitasjonPage({ params, searchParams }: Props) {
   const { kortkode } = await params;
-  const { ny, p } = await searchParams;
+  const { ny, p, epostSendt, epostMangler } = await searchParams;
   const arrangement = await hentArrangement(kortkode);
 
   if (arrangement === undefined) {
@@ -64,14 +84,17 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
 
   if (!arrangement) notFound();
 
-  const [deler, personerRoster, koordinat] = await Promise.all([
+  const [deler, invitertRoster, koordinat, sporsmal] = await Promise.all([
     db.select().from(delarrangementer).where(eq(delarrangementer.arrangementId, arrangement.id)),
+    hentInvitertRoster(arrangement.id, arrangement.organisasjonId),
+    hentKoordinat(arrangement),
     db
-      .select({ id: personer.id, navn: personer.navn })
-      .from(personer)
-      .where(eq(personer.organisasjonId, arrangement.organisasjonId)),
-    geokodeAdresse(arrangement.stedNavn),
+      .select({ id: arrangementSporsmal.id, tekst: arrangementSporsmal.tekst })
+      .from(arrangementSporsmal)
+      .where(eq(arrangementSporsmal.arrangementId, arrangement.id))
+      .orderBy(asc(arrangementSporsmal.rekkefolge)),
   ]);
+  const personerRoster = invitertRoster.map((p) => ({ id: p.id, navn: p.navn }));
   const vaer = koordinat ? await hentVaermelding(koordinat, arrangement.tidspunkt) : null;
 
   const forhandsvalgtPersonId = p ? lesPersonToken(p) : null;
@@ -79,16 +102,33 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
     ? (personerRoster.find((person) => person.id === forhandsvalgtPersonId) ?? null)
     : null;
 
+  const na = new Date();
+  const svarfristPassert = arrangement.svarfrist !== null && arrangement.svarfrist.getTime() < na.getTime();
+
+  const sendtTall = Number(epostSendt ?? 0);
+  const manglerTall = Number(epostMangler ?? 0);
+  const bekreftelseTekst =
+    sendtTall > 0
+      ? `Arrangementet er opprettet, og varsling er sendt til ${sendtTall} ${sendtTall === 1 ? "person" : "personer"} på e-post.`
+      : "Arrangementet er opprettet.";
+
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-10">
       {ny === "1" && (
         <div className="flex flex-col gap-2 rounded-xl bg-primary/10 px-4 py-3" role="status">
-          <p className="text-sm font-medium text-primary">
-            Arrangementet er opprettet! Lenken under er klar til å deles.
-          </p>
+          <p className="text-sm font-medium text-primary">{bekreftelseTekst}</p>
+          {manglerTall > 0 && (
+            <p className="text-sm text-foreground/70">
+              {manglerTall} {manglerTall === 1 ? "person mangler" : "personer mangler"} registrert e-post og fikk
+              ikke varsel — bruk SMS-teksten på arrangørsiden for å nå dem også.
+            </p>
+          )}
           <Link href={`/a/${kortkode}`} className="text-sm font-medium text-primary underline">
             Gå til arrangørsiden →
           </Link>
+          <div className="pt-1">
+            <AnmeldelseCta />
+          </div>
         </div>
       )}
 
@@ -98,9 +138,22 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
           {formaterPeriode(arrangement.tidspunkt, arrangement.sluttTidspunkt)}
         </p>
         <p className="flex items-center gap-3 text-sm text-foreground/60">
-          <span>{arrangement.stedNavn}</span>
+          <a
+            href={mapsLenke(arrangement.stedNavn, koordinat)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
+          >
+            {forkortAdresse(arrangement.stedNavn)}
+          </a>
           {vaer && <VaerBadge vaer={vaer} />}
         </p>
+        {arrangement.svarfrist && !svarfristPassert && (
+          <p className="flex items-center gap-1.5 text-xs text-foreground/50">
+            <IconClock className="h-3.5 w-3.5" />
+            Svar innen {formaterPeriode(arrangement.svarfrist, null)}
+          </p>
+        )}
         <a
           href={`/i/${kortkode}/kalender`}
           className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary-hover/15"
@@ -156,7 +209,23 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
                 <p className="text-sm text-foreground/60">
                   {formaterPeriode(del.tidspunkt, del.sluttTidspunkt)}
                 </p>
-                {del.stedNavn && <p className="text-sm text-foreground/60">{del.stedNavn}</p>}
+                {del.stedNavn && (
+                  <p className="text-sm text-foreground/60">
+                    <a
+                      href={mapsLenke(
+                        del.stedNavn,
+                        del.stedLat !== null && del.stedLng !== null
+                          ? { lat: del.stedLat, lon: del.stedLng }
+                          : null,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-foreground/30 underline-offset-2 transition-colors hover:text-foreground"
+                    >
+                      {forkortAdresse(del.stedNavn)}
+                    </a>
+                  </p>
+                )}
                 {del.matservering && (
                   <p className="text-sm text-foreground/60">
                     Matservering{del.matType ? `: ${del.matType}` : ""}
@@ -175,16 +244,25 @@ export default async function InvitasjonPage({ params, searchParams }: Props) {
         </section>
       )}
 
-      <RsvpSkjema
-        kortkode={kortkode}
-        arrangementTittel={arrangement.tittel}
-        personer={personerRoster}
-        deler={deler}
-        sporOmKjoring={arrangement.sporOmKjoring}
-        forhandsvalgtPerson={forhandsvalgtPerson}
-        harKart={koordinat !== null}
-        stedNavn={arrangement.stedNavn}
-      />
+      {svarfristPassert ? (
+        <section className="flex flex-col items-center gap-2 rounded-2xl bg-surface p-6 text-center">
+          <h2 className="text-base font-semibold">Påmeldingsfristen er passert</h2>
+          <p className="text-sm text-foreground/60">
+            Svarfristen var {formaterPeriode(arrangement.svarfrist ?? na, null)}. Ta kontakt med arrangøren hvis du
+            likevel ønsker å melde deg på.
+          </p>
+        </section>
+      ) : (
+        <RsvpSkjema
+          kortkode={kortkode}
+          arrangementTittel={arrangement.tittel}
+          personer={personerRoster}
+          deler={deler}
+          sporsmal={sporsmal}
+          sporOmKjoring={arrangement.sporOmKjoring}
+          forhandsvalgtPerson={forhandsvalgtPerson}
+        />
+      )}
 
       {forhandsvalgtPerson && <SupportChat personToken={p} />}
     </main>

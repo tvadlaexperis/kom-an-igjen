@@ -10,3 +10,15 @@ export function tilSetningsformat(tekst: string): string {
   );
   return utenRop.replace(/(^|[.!?]+\s+|\n+\s*)([a-zæøåäöü])/gi, (_match, forrige: string, bokstav: string) => forrige + bokstav.toUpperCase());
 }
+
+// Samme regel som over, men per kommaseparert element — for lister som allergivarsler
+// ("skalldyr, peanøtter" -> "Skalldyr, Peanøtter") der hvert element leses som sin egen
+// "setning", ikke bare første ord i hele strengen.
+export function tilSetningsformatListe(kommaListe: string): string {
+  if (!kommaListe) return kommaListe;
+  return kommaListe
+    .split(",")
+    .map((del) => tilSetningsformat(del.trim()))
+    .filter(Boolean)
+    .join(", ");
+}

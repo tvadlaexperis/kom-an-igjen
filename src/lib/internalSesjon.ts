@@ -57,3 +57,13 @@ export async function harInternalSesjon(): Promise<boolean> {
   if (!token) return false;
   return lesInternalToken(token) !== null;
 }
+
+// Brukes av passkey-registrering (src/app/internal/passkey/actions.ts) for å vite
+// HVEM som registrerer en enhet — kun tilgjengelig for en allerede innlogget sesjon,
+// jf. magic-link-flyten som allerede har bevist eposten.
+export async function hentInternalEpost(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAVN)?.value;
+  if (!token) return null;
+  return lesInternalToken(token)?.epost ?? null;
+}

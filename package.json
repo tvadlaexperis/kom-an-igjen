@@ -1,5 +1,5 @@
 {
-  "name": "eventapp",
+  "name": "koman",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -18,8 +18,13 @@
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@fontsource/instrument-sans": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/zen-kaku-gothic-new": "^5.3.0",
     "@internationalized/date": "^3.12.3",
     "@libsql/client": "^0.17.4",
+    "@simplewebauthn/browser": "^14.0.0",
+    "@simplewebauthn/server": "^14.0.0",
     "drizzle-orm": "^0.45.2",
     "framer-motion": "^13.1.0",
     "geist": "^1.7.2",
@@ -32,6 +37,7 @@
     "react-qrcode-logo": "^4.1.0",
     "react18-json-view": "^0.2.10",
     "resend": "^6.20.0",
+    "server-only": "^0.0.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {

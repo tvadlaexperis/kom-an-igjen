@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { aktivitetsforslag, organisasjoner } from "@/db/schema";
 import { harOrgSesjon } from "@/lib/orgSesjon";
-import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { OrgLoggInn } from "@/components/OrgLoggInn";
 import { SlettForslagKnapp } from "@/components/SlettForslagKnapp";
 import { IconQrCode } from "@/components/icons";
 import { MobilTilbakeTil } from "@/components/MobilTilbakeTil";
@@ -41,7 +41,7 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
   if (!innlogget) {
     return (
       <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
-        <OrgLoggInnForm
+        <OrgLoggInn
           orgSlug={orgSlug}
           orgNavn={organisasjon.navn}
           neste={`/${orgSlug}/forslag-oversikt`}
@@ -93,8 +93,8 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
       ) : (
         <ul className="flex flex-col gap-3">
           {forslag.map((f) => (
-            <li key={f.id} className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface p-5">
-              <div className="min-w-0 flex-1">
+            <li key={f.id} className="flex flex-col gap-4 rounded-2xl bg-surface p-5 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="min-w-0 sm:flex-1">
                 <div className="flex items-center gap-2">
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -107,14 +107,14 @@ export default async function ForslagOversiktSide({ params, searchParams }: Prop
                 </div>
                 <p className="mt-2 text-sm text-foreground/90">{f.tekst}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-start">
                 <Link
                   href={`/${orgSlug}/opprett?forslagId=${f.id}`}
-                  title="Lag eVent basert på dette forslaget"
+                  title="Lag arrangement basert på dette forslaget"
                   className="shrink-0 rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
                 >
-                  <span className="sm:hidden">Lag eVent →</span>
-                  <span className="hidden sm:inline">Lag eVent basert på dette forslaget →</span>
+                  <span className="sm:hidden">Lag arrangement →</span>
+                  <span className="hidden sm:inline">Lag arrangement basert på dette forslaget →</span>
                 </Link>
                 <SlettForslagKnapp orgSlug={orgSlug} forslagId={f.id} />
               </div>

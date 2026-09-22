@@ -1,15 +1,43 @@
+@import "@fontsource/instrument-sans/latin-500.css";
+@import "@fontsource/instrument-sans/latin-600.css";
+@import "@fontsource/instrument-sans/latin-700.css";
 @import "tailwindcss";
 
 :root {
   --background: #f5f5f7;
   --foreground: #1d1d1f;
   --surface: #ffffff;
-  --primary: #6b0000;
+  /* "Vinblå" — dyp marineblå, byttet fra bordeaux (#6b0000) 2026-08-26 etter
+     brukerønske om en ny retning. Se claude.md-beslutning. */
+  --primary: #1b2a5e;
   --primary-hover: color-mix(in srgb, var(--primary) 82%, white 18%);
   --primary-foreground: #ffffff;
+  /* Gammel bordeaux, beholdt som eget negativt/feil-signal (ikke lenger
+     --primary) — brukes f.eks. på "Kommer ikke"-tallet i statkortene på
+     arrangørsiden, se claude.md-beslutning 2026-08-26. */
+  --negativ: #6b0000;
+  /* Status-fargekoding på gjestelistens filterfaner/rad-indikatorer (Kommer/
+     Kommer kanskje/Ikke svart) — samme "mørk i lys modus, lys i mørk modus"-
+     kontrastprinsipp som --primary/--negativ. Se claude.md-beslutning
+     2026-09-01. */
+  --positiv: #166534;
+  --advarsel: #92400e;
+  /* Aksentfarge for "Visste du at"-tipsboksen (se claude.md-beslutning
+     2026-09-02). Første forsøk var en frittstående fiolett — bruker ville
+     heller ha noe "avhengig av primærfargen", men ren --primary ble for
+     mye blått blandet inn mellom alle de andre bg-primary/10-badgene på
+     siden. Løst med samme color-mix-teknikk som --primary-hover: blander
+     --primary med --positiv (60/40) til en teal-nyanse som fortsatt er en
+     direkte funksjon av --primary — endres primærfargen, følger denne med,
+     helt automatisk, uten egne lys/mørk-verdier å holde synkronisert. */
+  --tips: color-mix(in srgb, var(--primary) 60%, var(--positiv) 40%);
   --border: rgba(0, 0, 0, 0.08);
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
+  /* Wordmarket ("Koman"-merket) bruker Instrument Sans i stedet for systemfont-
+     stacken, se claude.md-beslutning om Koman-rebrandingen. Ingen 800/900-vekt
+     tilgjengelig, så wordmarket bruker font-bold (700), ikke font-extrabold. */
+  --font-wordmark: "Instrument Sans", var(--font-sans);
 }
 
 @theme inline {
@@ -19,8 +47,13 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-negativ: var(--negativ);
+  --color-positiv: var(--positiv);
+  --color-advarsel: var(--advarsel);
+  --color-tips: var(--tips);
   --color-border: var(--border);
   --font-sans: var(--font-sans);
+  --font-wordmark: var(--font-wordmark);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -33,14 +66,17 @@
     --background: #121214;
     --foreground: #f5f5f7;
     --surface: #1c1c1e;
-    /* Lysere enn lys modus sin #6b0000 — samme mønster som opprinnelig
-       #007AFF/#0A84FF-paret. #6b0000 mot mørk bakgrunn gir for lav kontrast
-       (WCAG AA krever 4.5:1 for tekst / 3:1 for UI), noe som blant annet
-       gjorde den globale :focus-visible-ringen praktisk talt usynlig.
-       #e05252 har grønn == blå (ren rødhue, ingen magenta-vridning, unngår
-       at den leses som rosa/korall) og ~4.9:1 mot #121214 — mindre skarp enn
-       det tidligere #ef4444 (~5.6:1 mot rent svart), fortsatt godt over AA. */
-    --primary: #e05252;
+    /* Lysere enn lys modus sin #1b2a5e, samme prinsipp som det tidligere
+       bordeaux-paret: en mørk aksentfarge trenger et lysere motstykke i mørk
+       modus for å holde WCAG AA (4.5:1 tekst / 3:1 UI). #6d87e8 (~5,6:1 mot
+       #121214) leste for lilla/indigo for brukerens smak — byttet 2026-08-27
+       til en mer steelblå/gråblå "Land Rover Defender lyseblå"-tone, samme
+       lyshet-prinsipp men hue dreid bort fra fiolett mot klassisk blå
+       (~6,9:1 mot #121214). */
+    --primary: #6fa3c9;
+    --negativ: #e05252;
+    --positiv: #4ade80;
+    --advarsel: #fbbf24;
     --border: rgba(255, 255, 255, 0.12);
   }
 }
@@ -49,7 +85,10 @@
   --background: #121214;
   --foreground: #f5f5f7;
   --surface: #1c1c1e;
-  --primary: #e05252;
+  --primary: #6fa3c9;
+  --negativ: #e05252;
+  --positiv: #4ade80;
+  --advarsel: #fbbf24;
   --border: rgba(255, 255, 255, 0.12);
 }
 
@@ -59,9 +98,13 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Reserve scrollbar gutter to avoid layout shift when vertical scrollbar appears */
+/* Reserve scrollbar gutter to avoid layout shift when vertical scrollbar appears.
+   overflow-x: clip (ikke hidden) hindrer sideveis dokument-scroll fra elementer som
+   flyter utenfor viewport (f.eks. edge-nære HoverLabel-tooltips) uten å opprette en
+   ny scroll-kontekst som ville brutt eksisterende position: fixed/sticky-elementer. */
 html {
   scrollbar-gutter: stable;
+  overflow-x: clip;
 }
 
 /* Synlig fokusring på alt klikkbart — fjernes aldri uten erstatning */
@@ -77,22 +120,19 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
-@keyframes loader-e-stretch {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scaleX(0.6);
+@keyframes loader-spinn {
+  from {
+    transform: rotate(0deg);
   }
-  50% {
-    opacity: 1;
-    transform: scaleX(1);
+  to {
+    transform: rotate(360deg);
   }
 }
 
-.loader-e {
+.loader-spinn {
   display: inline-block;
-  transform-origin: left center;
-  animation: loader-e-stretch 1.2s ease-in-out infinite;
+  transform-origin: center;
+  animation: loader-spinn 1s linear infinite;
 }
 
 /* Tynn, tilbakeholden scrollbar for meldingslogger — matcher det flate,
@@ -113,6 +153,19 @@ button:not(:disabled) {
 .tynn-scroll::-webkit-scrollbar-thumb {
   background-color: color-mix(in srgb, var(--foreground) 20%, transparent);
   border-radius: 999px;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-33.3333%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 65s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -146,20 +199,6 @@ button:not(:disabled) {
 .leaflet-container a.leaflet-popup-close-button {
   color: var(--foreground);
   opacity: 0.5;
-}
-
-.leaflet-kartMorkFliser-pane {
-  display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .leaflet-kartMorkFliser-pane {
-    display: block;
-  }
-}
-
-:root[data-theme="dark"] .leaflet-kartMorkFliser-pane {
-  display: block;
 }
 
 /* Proff JSON-visning (hendelseslogg) via react18-json-view — fargene følger
@@ -263,27 +302,31 @@ button:not(:disabled) {
                        som "grå bakgrunn med glass", ikke som en hvit plate
                        oppå den grå appen ("egentlig er det jeg ber om å
                        fjerne hvitfarge på header", bruker).
-   - .glass-primary — for heldekkede bg-primary-CTA-er. Beholder
-                       merkevarefargen (bordeaux), men gjør den halvgjennomsiktig
-                       + blurret i stedet for solid, slik at den fortsatt leses
-                       som "primærknappen" — bare med iOS-frost i stedet for flat. */
+   - .glass-primary — FJERNET 2026-08-27. Gjorde primærknapper (bg-primary)
+                       halvgjennomsiktige + blurret på mobil/PWA, men resultatet
+                       leste som en DISABLED/utgrået knapp i stedet for
+                       "frostet CTA" — spesielt tydelig sammenlignet med
+                       logoens fullt opake --primary-farge rett ved siden av.
+                       Primærknapper er nå bevisst SOLID --primary på alle
+                       flater (ingen glass), slik at "Lag arrangement" og
+                       logoen alltid har eksakt samme farge. Kun sekundære
+                       glass-flater (.glass-30/.glass-header) beholder frosten.
+
+   IKKE skriv -webkit-backdrop-filter manuelt ved siden av backdrop-filter her —
+   Lightning CSS (Tailwinds byggverktøy) kolliderer med den håndskrevne
+   -webkit-varianten og STRYKER den ustandardiserte backdrop-filter-linjen helt
+   ut av kompilert CSS, slik at hele glass-effekten uteblir (header ble
+   gjennomsiktig ved scroll, ikke blurret). La Tailwind autoprefixe selv —
+   se claude.md-beslutning 2026-08-26. */
 @media (max-width: 767px) {
   .glass-30 {
     background: color-mix(in srgb, var(--surface) 68%, transparent);
     backdrop-filter: blur(10px) saturate(160%);
-    -webkit-backdrop-filter: blur(10px) saturate(160%);
   }
 
   .glass-header {
     background: color-mix(in srgb, var(--background) 75%, transparent);
     backdrop-filter: blur(10px) saturate(160%);
-    -webkit-backdrop-filter: blur(10px) saturate(160%);
-  }
-
-  .glass-primary {
-    background: color-mix(in srgb, var(--primary) 82%, transparent);
-    backdrop-filter: blur(10px) saturate(160%);
-    -webkit-backdrop-filter: blur(10px) saturate(160%);
   }
 }
 
@@ -291,18 +334,10 @@ button:not(:disabled) {
   .glass-30 {
     background: color-mix(in srgb, var(--surface) 55%, transparent);
     backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
   }
 
   .glass-header {
     background: color-mix(in srgb, var(--background) 60%, transparent);
     backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-  }
-
-  .glass-primary {
-    background: color-mix(in srgb, var(--primary) 70%, transparent);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
   }
 }

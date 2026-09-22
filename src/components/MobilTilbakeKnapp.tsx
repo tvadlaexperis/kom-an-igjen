@@ -12,9 +12,9 @@ export function MobilTilbakeKnapp() {
     <Link
       href={href}
       title="Tilbake"
-      className="glass-30 inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary active:bg-primary-hover/25"
+      className="glass-30 inline-flex h-12 w-12 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-primary-hover/15 focus-visible:outline-2 focus-visible:outline-primary active:bg-primary-hover/25"
     >
-      <IconChevronLeft className="h-5 w-5" />
+      <IconChevronLeft className="h-6 w-6" />
     </Link>
   );
 }

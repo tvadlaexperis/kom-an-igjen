@@ -14,31 +14,34 @@ function Knapp() {
       disabled={pending}
       aria-busy={pending}
       title={pending ? "Purrer…" : "Send påminnelse på e-post til alle som ikke har svart ennå"}
-      className="text-left text-[11px] font-medium text-primary transition-colors hover:text-primary-hover disabled:opacity-60"
+      className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/15 active:bg-primary/20 disabled:opacity-60"
     >
-      {pending ? "Purrer…" : "Purr →"}
+      {pending ? "Purrer…" : "Purr"}
     </button>
   );
 }
 
-// Ekte, selvstendig purr-knapp direkte i opptellingskortet — ikke lenger en
-// scroll-til-lenke ned til SendInvitasjonerKort (bruker: "her må vi ha ekte
-// knapp, ikke gå til purr knappen lengre ned på siden"). Gjenbruker samme
-// sendInvitasjoner-action som resten av invitasjonsflyten.
+// Ekte, selvstendig purr-knapp direkte i gjeste-seksjonens header — ikke gjemt
+// inne i "Har ikke svart"-fanen (bruker: "purr knappen må være synlig hele
+// tiden"), siden GjesteFilterListe kun rendrer den aktive fanens innhold og
+// "Alle" er default-fanen. Gjenbruker samme sendInvitasjoner-action som
+// resten av invitasjonsflyten.
 export function PurrKnapp({ kortkode, personIds }: { kortkode: string; personIds: string[] }) {
   const [state, action] = useActionState(sendInvitasjoner.bind(null, kortkode), initialState);
 
   if (state && !state.feilmelding) {
-    return <p className="text-[11px] text-foreground/50">Purret ({state.sendt})</p>;
+    return <p className="shrink-0 text-xs font-medium text-foreground/50">Purret ({state.sendt})</p>;
   }
 
   return (
-    <form action={action}>
+    <form action={action} className="shrink-0">
       {personIds.map((id) => (
         <input key={id} type="hidden" name="personId" value={id} />
       ))}
       <Knapp />
-      {state?.feilmelding && <p className="text-[11px] text-red-600 dark:text-red-400">{state.feilmelding}</p>}
+      {state?.feilmelding && (
+        <p className="mt-1 text-xs text-red-600 dark:text-red-400">{state.feilmelding}</p>
+      )}
     </form>
   );
 }

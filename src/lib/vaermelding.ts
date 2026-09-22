@@ -34,6 +34,18 @@ export async function hentVaermelding(koordinat: Koordinat, dato: Date): Promise
     const res = await fetch(url, { next: { revalidate: 60 * 60 * 3 } });
     if (!res.ok) return null;
 
+    // Open-Meteo svarer i sjeldne tilfeller 200 OK med et ikke-JSON driftsmelding-
+    // eller rate-limit-svar. Sjekk content-type FØR parsing — unngår at res.json()
+    // kaster en kryptisk "Unexpected token"-feil og gir i stedet en lesbar loggrad.
+    const contentType = res.headers.get("content-type") ?? "";
+    if (!contentType.includes("json")) {
+      await loggHendelse("vaermelding", `Uventet ikke-JSON-svar fra Open-Meteo (status ${res.status})`, {
+        status: res.status,
+        contentType,
+      });
+      return null;
+    }
+
     const data = (await res.json()) as {
       daily?: { time: string[]; weathercode: number[]; temperature_2m_max: number[]; temperature_2m_min: number[] };
     };

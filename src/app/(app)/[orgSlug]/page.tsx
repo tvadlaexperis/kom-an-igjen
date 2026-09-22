@@ -3,11 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { arrangementer, arrangementSvar, delarrangementer, organisasjoner, personer } from "@/db/schema";
-import { harOrgSesjon } from "@/lib/orgSesjon";
+import { fullforRegistrering, hentMinePasskeyer, startRegistrering } from "@/app/(app)/[orgSlug]/passkey/actions";
+import { harOrgSesjon, hentOrgPersonFraSesjon } from "@/lib/orgSesjon";
 import { IconCalendar, IconCar, IconChevronDown, IconMapPin } from "@/components/icons";
-import { OrgLoggInnForm } from "@/components/OrgLoggInnForm";
+import { OrgLoggInn } from "@/components/OrgLoggInn";
 import { OrgHeader } from "@/components/OrgHeader";
+import { PasskeyOppfordringModal } from "@/components/PasskeyOppfordringModal";
+import { VisstetDuAtBoks } from "@/components/VisstetDuAtBoks";
 import { osloMidnatt, OSLO_TIDSSONE } from "@/lib/tidssone";
+
+// Kun navngitte (magic-link/passkey) økter skal noensinne se
+// passkey-oppfordringen — hentOrgPersonFraSesjon() returnerer null for
+// BÅDE anonyme besøkende OG passord-økter, så én sjekk dekker begge.
+// Se validated-roaming-falcon.md constraint #4 ("aldri biometri-registrering
+// på en økt fra det delte passordet").
+const ORG_PASSKEY_AVVIST_KEY = "koman-org-passkey-avvist";
 
 const dagFormat = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long", timeZone: OSLO_TIDSSONE });
 const tidFormat = new Intl.DateTimeFormat("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: OSLO_TIDSSONE });
@@ -23,6 +33,15 @@ function statusEtikett(dager: number): string {
   if (dager === 0) return "I dag";
   if (dager === 1) return "I morgen";
   return `Om ${dager} dager`;
+}
+
+// Nominatim-adresser er ofte lange kommaseparerte lister (gate, bydel, kommune,
+// fylke, postnr, land) — vis kun husnummeret (hvis adressen starter med ett) og
+// de to første stedsnavnene, resten er støy i en kompakt oversiktsliste.
+function kortAdresse(stedNavn: string): string {
+  const deler = stedNavn.split(",").map((d) => d.trim());
+  const harHusnummer = /^\d+$/.test(deler[0]);
+  return deler.slice(0, harHusnummer ? 3 : 2).join(", ");
 }
 
 export default async function OrganisasjonSide({ params }: Props) {
@@ -41,12 +60,14 @@ export default async function OrganisasjonSide({ params }: Props) {
   if (!innlogget) {
     return (
       <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-5 pt-6 pb-10">
-        <OrgLoggInnForm orgSlug={orgSlug} orgNavn={organisasjon.navn} />
+        <OrgLoggInn orgSlug={orgSlug} orgNavn={organisasjon.navn} />
       </main>
     );
   }
 
-  const [alleArrangementer, roster, alleSvar, alleDeler] = await Promise.all([
+  const orgPerson = await hentOrgPersonFraSesjon();
+
+  const [alleArrangementer, roster, alleSvar, alleDeler, minePasskeyer] = await Promise.all([
     db
       .select()
       .from(arrangementer)
@@ -62,6 +83,7 @@ export default async function OrganisasjonSide({ params }: Props) {
       .from(delarrangementer)
       .innerJoin(arrangementer, eq(delarrangementer.arrangementId, arrangementer.id))
       .where(eq(arrangementer.organisasjonId, organisasjon.id)),
+    orgPerson ? hentMinePasskeyer() : Promise.resolve([]),
   ]);
 
   const svarPerArrangement = new Map<string, { ja: number; kanskje: number; nei: number }>();
@@ -97,7 +119,7 @@ export default async function OrganisasjonSide({ params }: Props) {
       <li key={a.id}>
         <Link
           href={`/a/${a.kortkode}`}
-          className="flex items-center gap-3 py-5 outline-none transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary md:gap-4"
+          className="flex items-center gap-3 px-5 py-5 outline-none transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary md:gap-4"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary md:h-11 md:w-11">
             <IconCalendar className="h-4 w-4 md:h-5 md:w-5" />
@@ -119,7 +141,7 @@ export default async function OrganisasjonSide({ params }: Props) {
                 {a.stedNavn && (
                   <p className="mt-0.5 flex items-center gap-1 text-sm text-foreground/60">
                     <IconMapPin className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{a.stedNavn}</span>
+                    <span className="truncate">{kortAdresse(a.stedNavn)}</span>
                   </p>
                 )}
               </div>
@@ -187,9 +209,9 @@ export default async function OrganisasjonSide({ params }: Props) {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-6 pb-16 md:max-w-5xl" id="main">
       <OrgHeader orgSlug={orgSlug} orgNavn={organisasjon.navn} antallMedlemmer={roster.length} />
 
-      <section aria-label="Arrangementer" className="rounded-2xl bg-surface p-5">
+      <section aria-label="Arrangementer" className="overflow-hidden rounded-2xl bg-surface">
         {kommende.length === 0 ? (
-          <p className="text-sm text-foreground/50">Ingen kommende arrangementer — opprett det første over.</p>
+          <p className="p-5 text-sm text-foreground/50">Ingen kommende arrangementer — opprett det første over.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border">{kommende.map(arrangementKort)}</ul>
         )}
@@ -205,6 +227,16 @@ export default async function OrganisasjonSide({ params }: Props) {
             {tidligere.map(historikkKort)}
           </ul>
         </details>
+      )}
+
+      <VisstetDuAtBoks orgSlug={orgSlug} />
+
+      {orgPerson && (
+        <PasskeyOppfordringModal
+          harPasskeys={minePasskeyer.length > 0}
+          actions={{ startRegistrering, fullforRegistrering }}
+          avvistKey={ORG_PASSKEY_AVVIST_KEY}
+        />
       )}
     </main>
   );

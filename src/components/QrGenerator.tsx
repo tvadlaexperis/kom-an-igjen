@@ -8,7 +8,7 @@ import { IconDownload, IconPrint } from "@/components/icons";
 
 // QR-koden selv er alltid sort/hvit — best skann-pålitelighet, og enklest ("bare kjør
 // sort qr-kode", bruker). Appens egen aksentfarge brukes i stedet der den allerede
-// brukes andre steder på siden (knapper, "eVent"-lockup) — ingen egen fargepalett
+// brukes andre steder på siden (knapper, "Koman"-lockup) — ingen egen fargepalett
 // for selve QR-koden.
 const QR_SORT = "#1d1d1f";
 
@@ -62,7 +62,7 @@ export function QrGenerator({ standardUrl, orgNavn }: Props) {
   }, []);
 
   function lastNed() {
-    qrRef.current?.download("png", "event-qr-kode");
+    qrRef.current?.download("png", "koman-qr-kode");
   }
 
   function skrivUt() {
@@ -100,7 +100,7 @@ export function QrGenerator({ standardUrl, orgNavn }: Props) {
         <button
           type="button"
           onClick={lastNed}
-          className="glass-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
         >
           <IconDownload className="h-4 w-4" />
           Last ned QR-kode (PNG)
@@ -175,7 +175,7 @@ export function QrGenerator({ standardUrl, orgNavn }: Props) {
         <button
           type="button"
           onClick={skrivUt}
-          className="glass-primary print:hidden inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+          className="print:hidden inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
         >
           <IconPrint className="h-4 w-4" />
           Skriv ut / last ned som PDF
@@ -274,7 +274,14 @@ function PosterHalvdel({
       className={`flex h-full w-full flex-col items-center justify-center bg-white text-center text-black ${padding} ${gap} ${randKlasse}`}
     >
       <div className="flex items-center gap-2 text-primary">
-        <span className="text-sm font-semibold tracking-tight">eVent</span>
+        <span className="font-wordmark inline-flex items-baseline text-sm font-bold tracking-tight">
+          Kom
+          <span
+            aria-hidden="true"
+            className="mx-[0.05em] inline-block h-[0.4em] w-[0.12em] translate-x-[0.11em] translate-y-[-0.44em] rotate-45 rounded-full bg-primary"
+          />
+          an
+        </span>
         <span className="text-black/25" aria-hidden="true">
           |
         </span>

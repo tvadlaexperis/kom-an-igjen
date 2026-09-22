@@ -3,19 +3,21 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "eVent",
-  description: "Lag og del invitasjoner til arrangementer på sekunder.",
+  title: "Kom´an",
+  description: "Lag og del invitasjoner på under to minutter.",
   appleWebApp: {
-    title: "eVent",
+    title: "Kom´an",
     statusBarStyle: "black-translucent",
+    startupImage: "/apple-splash",
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#6b0000" },
-    { media: "(prefers-color-scheme: dark)", color: "#e05252" },
+    { media: "(prefers-color-scheme: light)", color: "#1b2a5e" },
+    { media: "(prefers-color-scheme: dark)", color: "#6fa3c9" },
   ],
+  viewportFit: "cover",
 };
 
 // Speiler de statiske media-query-taggene over for eksplisitt tema-valg (TemaVelger),
@@ -23,8 +25,8 @@ export const viewport: Viewport = {
 const TEMA_INIT_SCRIPT = `(function(){try{
 var t=localStorage.getItem("event-theme");
 var c=null;
-if(t==="lys"){document.documentElement.setAttribute("data-theme","light");c="#6b0000";}
-else if(t==="mork"){document.documentElement.setAttribute("data-theme","dark");c="#e05252";}
+if(t==="lys"){document.documentElement.setAttribute("data-theme","light");c="#1b2a5e";}
+else if(t==="mork"){document.documentElement.setAttribute("data-theme","dark");c="#6fa3c9";}
 if(c){
 var m=document.head.querySelector('meta[name="theme-color"][data-dynamic]');
 if(!m){m=document.createElement("meta");m.setAttribute("name","theme-color");m.setAttribute("data-dynamic","");document.head.appendChild(m);}

@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendSupportChatMelding, type ChatMelding } from "@/components/supportChatActions";
+import { HoverLabel } from "@/components/HoverLabel";
 import { IconChat, IconClose, IconSend } from "@/components/icons";
 import { Loader } from "@/components/Loader";
 
-const BOT_NAVN = "Evy";
-const HILSEN = `Hei, jeg heter ${BOT_NAVN}. Jeg er her hvis du trenger hjelp til eVent.`;
+const BOT_NAVN = "Konrad";
+const HILSEN = `Hei, jeg heter ${BOT_NAVN}. Jeg er her hvis du trenger hjelp til Kom´an.`;
 
 export function SupportChat({ personToken }: { personToken?: string }) {
   const [aapen, setAapen] = useState(false);
@@ -99,30 +100,32 @@ export function SupportChat({ personToken }: { personToken?: string }) {
               placeholder="Skriv en melding …"
               className="w-full rounded-xl bg-background px-4 py-3 text-base text-foreground placeholder:text-foreground/40"
             />
-            <button
-              type="button"
-              onClick={sendMelding}
-              disabled={isPending || !tekst.trim()}
-              aria-label="Send melding"
-              title="Send melding"
-              className="glass-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
-            >
-              <IconSend className="h-5 w-5" />
-            </button>
+            <HoverLabel tekst="Send melding">
+              <button
+                type="button"
+                onClick={sendMelding}
+                disabled={isPending || !tekst.trim()}
+                aria-label="Send melding"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80 disabled:opacity-60"
+              >
+                <IconSend className="h-5 w-5" />
+              </button>
+            </HoverLabel>
           </div>
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setAapen((v) => !v)}
-        aria-label={aapen ? `Lukk ${BOT_NAVN}` : `Åpne ${BOT_NAVN}, support-assistent`}
-        aria-pressed={aapen}
-        title={aapen ? "Lukk chat" : `Snakk med ${BOT_NAVN}`}
-        className="glass-primary ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
-      >
-        {aapen ? <IconClose className="h-6 w-6" /> : <IconChat className="h-6 w-6" />}
-      </button>
+      <HoverLabel tekst={aapen ? "Lukk chat" : `Snakk med ${BOT_NAVN}`} className="ml-auto inline-flex" align="end">
+        <button
+          type="button"
+          onClick={() => setAapen((v) => !v)}
+          aria-label={aapen ? `Lukk ${BOT_NAVN}` : `Åpne ${BOT_NAVN}, support-assistent`}
+          aria-pressed={aapen}
+          className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover active:opacity-80"
+        >
+          {aapen ? <IconClose className="h-6 w-6" /> : <IconChat className="h-6 w-6" />}
+        </button>
+      </HoverLabel>
     </div>
   );
 }

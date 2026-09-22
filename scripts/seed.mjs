@@ -22,7 +22,11 @@ const ORG_PASSORD = "bergen1234";
 
 const TEAM = [
   { navn: "Torstein", epost: "torstein@no.experis.com", allergier: [] },
-  { navn: "Gunhild", epost: "gunhild@no.experis.com", allergier: ["Søtpotet og bønner ååårgh"] },
+  {
+    navn: "Gunhild",
+    epost: "gunhild@no.experis.com",
+    allergier: ["Søtpotet og bønner ååårgh"],
+  },
   { navn: "Espen", epost: "espen@no.experis.com", allergier: [] },
   { navn: "An", epost: "an@no.experis.com", allergier: ["Melk"] },
   { navn: "Carl", epost: "carl@no.experis.com", allergier: [] },
@@ -34,10 +38,14 @@ const TEAM = [
 
 const url = process.env.TURSO_DATABASE_URL ?? "file:local.db";
 const authToken = process.env.TURSO_AUTH_TOKEN;
-const client = createClient(url.startsWith("file:") ? { url } : { url, authToken });
+const client = createClient(
+  url.startsWith("file:") ? { url } : { url, authToken },
+);
 
 async function main() {
-  const manedensAnsattFinnes = await client.execute({ sql: "select id from manedens_ansatt limit 1" });
+  const manedensAnsattFinnes = await client.execute({
+    sql: "select id from manedens_ansatt limit 1",
+  });
   if (manedensAnsattFinnes.rows.length === 0) {
     await client.execute({
       sql: "insert into manedens_ansatt (id, navn, begrunnelse) values (?, ?, ?)",
@@ -51,7 +59,9 @@ async function main() {
     args: [ORG_SLUG],
   });
   if (finnes.rows.length > 0) {
-    console.log(`Organisasjonen "${ORG_SLUG}" finnes allerede — hopper over seeding.`);
+    console.log(
+      `Organisasjonen "${ORG_SLUG}" finnes allerede — hopper over seeding.`,
+    );
     return;
   }
 
@@ -69,6 +79,31 @@ async function main() {
       sql: "insert into personer (id, organisasjon_id, navn, epost, allergier, verified) values (?, ?, ?, ?, ?, 1)",
       args: [id, orgId, navn, epost, JSON.stringify(allergier)],
     });
+  }
+
+  // Grupper med litt overlapp (Maxwell er med i to) — brukes til å demonstrere
+  // gruppeavgrensning av hvem som er invitert til et arrangement.
+  const GRUPPER = {
+    "Senior Konsulenter": ["Torstein", "Espen", "Vegard", "Maxwell"],
+    Academy: ["An", "Carl", "Simen", "Maxwell"],
+    Administrasjon: ["Gunhild", "Steinar"],
+  };
+  const gruppeId = new Map();
+  for (const navn of Object.keys(GRUPPER)) {
+    const id = nanoid();
+    gruppeId.set(navn, id);
+    await client.execute({
+      sql: "insert into grupper (id, organisasjon_id, navn) values (?, ?, ?)",
+      args: [id, orgId, navn],
+    });
+  }
+  for (const [gruppeNavn, medlemmer] of Object.entries(GRUPPER)) {
+    for (const navn of medlemmer) {
+      await client.execute({
+        sql: "insert into person_grupper (id, person_id, gruppe_id) values (?, ?, ?)",
+        args: [nanoid(), personId.get(navn), gruppeId.get(gruppeNavn)],
+      });
+    }
   }
 
   const arrangementId = nanoid();
@@ -93,7 +128,7 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
       tidspunkt,
       "Storingavika, Mathopen, Bergen",
       infotekst,
-      JSON.stringify(["Skalldyr", "Kan inneholde spor av peanøtter"]),
+      JSON.stringify(["Skalldyr", "Peanøtter"]),
     ],
   });
 
@@ -124,7 +159,22 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
   await client.execute({
     sql: `insert into delarrangementer (id, arrangement_id, navn, tidspunkt, sted_navn, matservering, mat_type)
       values (?, ?, ?, ?, ?, 1, ?)`,
-    args: [nanoid(), arrangement2Id, "Minigolf", 1788631200, "Bergen Minigolfpark", "Taco"],
+    args: [
+      nanoid(),
+      arrangement2Id,
+      "Minigolf",
+      1788631200,
+      "Bergen Minigolfpark",
+      "Taco",
+    ],
+  });
+
+  // Demo2 avgrenses til Academy-gruppen — demonstrerer at kun inviterte ser
+  // arrangementet i navnevalget på /i/demo2 og i arrangørsidens gjesteliste.
+  // Demo1 (Skalldyrsfesten) forblir bevisst ugruppert = hele org er invitert.
+  await client.execute({
+    sql: "insert into arrangement_grupper (id, arrangement_id, gruppe_id) values (?, ?, ?)",
+    args: [nanoid(), arrangement2Id, gruppeId.get("Academy")],
   });
 
   // Dummy RSVP-/bilkjøring-svar slik at arrangørsidens opptelling og
@@ -142,17 +192,31 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
     { navn: "An", status: "ja", kjoring: "kjorer_uten_plass", plasser: null },
     { navn: "Carl", status: "nei", kjoring: null, plasser: null },
     { navn: "Vegard", status: "ja", kjoring: "kjorer_med_plass", plasser: 5 },
-    { navn: "Simen", status: "kanskje", kjoring: "trenger_skyss", plasser: null },
-    { navn: "Maxwell", status: "kanskje", kjoring: "kjorer_uten_plass", plasser: null },
+    {
+      navn: "Simen",
+      status: "kanskje",
+      kjoring: "trenger_skyss",
+      plasser: null,
+    },
+    {
+      navn: "Maxwell",
+      status: "kanskje",
+      kjoring: "kjorer_uten_plass",
+      plasser: null,
+    },
   ];
+  // Kun Academy-medlemmer svarer på demo2, siden arrangementet er gruppeavgrenset
+  // til nettopp Academy (se arrangement_grupper-innsettingen over).
   const svarDemo2 = [
-    { navn: "Torstein", status: "ja", kjoring: "kjorer_med_plass", plasser: 3 },
-    { navn: "Vegard", status: "ja", kjoring: "kjorer_med_plass", plasser: 2 },
-    { navn: "Gunhild", status: "ja", kjoring: "kjorer_uten_plass", plasser: null },
-    { navn: "Espen", status: "ja", kjoring: "trenger_skyss", plasser: null },
     { navn: "An", status: "ja", kjoring: "trenger_skyss", plasser: null },
     { navn: "Carl", status: "ja", kjoring: "kjorer_ikke", plasser: null },
     { navn: "Simen", status: "ja", kjoring: null, plasser: null },
+    {
+      navn: "Maxwell",
+      status: "kanskje",
+      kjoring: "kjorer_uten_plass",
+      plasser: null,
+    },
   ];
   for (const [arrId, svar] of [
     [arrangementId, svarDemo1],
@@ -167,7 +231,25 @@ Maten serveres kl. 19. Utover kvelden blir det musikkquiz og blokkfløytekonkurr
     }
   }
 
-  console.log(`Seedet organisasjon "${ORG_NAVN}" (/${ORG_SLUG}), passord: ${ORG_PASSORD}`);
+  // Fem tøyseanmeldelser fra teamet, seedet som ekte rader i anmeldelser slik
+  // at forsidens marquee ikke er tom før noen faktisk sender inn en anmeldelse.
+  const anmeldelser = [
+    { tekst: "Det kan ikkje hete Koman — det gårkje an!", avsender: "Gunhild", stjerner: 2, anbefaler: true },
+    { tekst: "Likte navnet veldig godt.", avsender: "An", stjerner: 5, anbefaler: true },
+    { tekst: "Brukervennlig og stilig.", avsender: "Vegard", stjerner: 5, anbefaler: true },
+    { tekst: "Fakturerer dere ikke??", avsender: "Espen", stjerner: 1, anbefaler: false },
+    { tekst: "Dette er nybrotsarbeid.", avsender: "Torstein", stjerner: 5, anbefaler: true },
+  ];
+  for (const { tekst, avsender, stjerner, anbefaler } of anmeldelser) {
+    await client.execute({
+      sql: `insert into anmeldelser (id, stjerner, avsender, tekst, anbefaler) values (?, ?, ?, ?, ?)`,
+      args: [nanoid(), stjerner, avsender, tekst, anbefaler ? 1 : 0],
+    });
+  }
+
+  console.log(
+    `Seedet organisasjon "${ORG_NAVN}" (/${ORG_SLUG}), passord: ${ORG_PASSORD}`,
+  );
   console.log(`${TEAM.length} personer i teamrosteret.`);
   console.log(`Demo-arrangement "Skalldyrsfest 2026" på /a/${kortkode}`);
   console.log(`Demo-arrangement "Innedag og Minigolf" på /a/${kortkode2}`);

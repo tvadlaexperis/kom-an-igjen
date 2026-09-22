@@ -16,7 +16,7 @@ const datoFormat = new Intl.DateTimeFormat("nb-NO", {
 
 // Vises i den globale app-headeren på alle sider, men kun når man faktisk er
 // innlogget i org-sesjonen — usynlig på offentlige gjeste-/markedsføringssider.
-export function OrgVarselBjelle({ glass = false }: { glass?: boolean }) {
+export function OrgVarselBjelle({ glass = false, invers = false }: { glass?: boolean; invers?: boolean }) {
   const [data, setData] = useState<{ antall: number; varsler: Varsel[] } | null>(null);
   const [apen, setApen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,11 +58,17 @@ export function OrgVarselBjelle({ glass = false }: { glass?: boolean }) {
         aria-expanded={apen}
         aria-haspopup="true"
         title="Varslinger"
-        className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-2 focus-visible:outline-primary ${glass ? "glass-30" : ""}`}
+        className={`relative inline-flex shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:outline-2 ${
+          invers
+            ? "text-primary-foreground/80 hover:bg-primary-foreground/15 hover:text-primary-foreground active:bg-primary-foreground/25 focus-visible:outline-primary-foreground"
+            : "text-foreground/70 hover:bg-primary-hover/15 hover:text-foreground active:bg-primary-hover/25 focus-visible:outline-primary"
+        } ${glass ? "glass-30 h-12 w-12" : "h-11 w-11"}`}
       >
-        <IconBell className="h-5 w-5" />
+        <IconBell className={glass ? "h-6 w-6" : "h-5 w-5"} />
         {data.antall > 0 && (
-          <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+          <span
+            className={`absolute flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ${invers ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"} ${glass ? "top-2 right-2" : "top-1.5 right-1.5"}`}
+          >
             {data.antall}
           </span>
         )}
