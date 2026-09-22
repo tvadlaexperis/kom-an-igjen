@@ -9,6 +9,12 @@ describe("tekstFormat.tilSetningsformat", () => {
     const out = tilSetningsformat(input);
     expect(out).toBe("This is fun. Is it not? Yes!\nNew line here.");
   });
+
+  it("preserves capitalized names written mid-sentence", () => {
+    const input = "Hilsen Torstein, Ole og Nils";
+    const out = tilSetningsformat(input);
+    expect(out).toBe("Hilsen Torstein, Ole og Nils");
+  });
 });
 
 describe("ics utilities", () => {
