@@ -43,7 +43,7 @@ Avkrysningsbokser for allergener (kun fritekst-liste i v1)
 Brukerkontoer/innlogging for gjester
 Navn
 
-Prosjektet heter eVent. Domenevalg er ikke avklart ennå (sjekk tilgjengelighet før dere registrerer noe) — bruk eventapp som midlertidig prosjekt-/mappenavn.
+Prosjektet heter Koman (kort for «kom'an igjen»), tidligere eVent. Domene og mappenavn: komanigjen / koman. Gamle "eVent"-referanser i Decisions-loggen under er historikk og skal stå.
 
 Design-brief (v1)
 Primærfarge: iOS system blue #007AFF (lys), #0A84FF (mørk modus) — én tydelig aksent, resten er lys/mørk gråskala
