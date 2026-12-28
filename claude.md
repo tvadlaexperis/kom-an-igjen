@@ -69,6 +69,12 @@ Tilbakeknapp: KUN på mobil (MobilTilbakeKnapp/MobilTilbakeContext, `md:hidden`)
 - Ikke bruk `shadow-*`/`box-shadow` NOE STEDS, heller ikke på flytende overlays — bruk hårfin `border border-border` i stedet (se "Shadows"/"Borders" over).
 - Ikke bruk tykke/synlige borders som generell kort-styling — kun den nesten umerkelige hairline-varianten, og kun på flytende overlays.
 
+## Publisering
+- Etter hver endring: kjør testene, commit og push rett til `main` — ingen feature-branch/PR, ikke spør først. Push til `main` deployer automatisk til prod på Vercel (migrasjoner i `drizzle/` kjøres av `vercel-build`).
+- Feiler testene: ikke push, si fra hva som feilet.
+- Unntak: store GUI-endringer / gjentatte designbrudd drøftes med Vegard før push (se prosessregelen under).
+- Ta kun med egne endringer i commiten — andre uncommittede filer i arbeidstreet lar du ligge.
+
 ## Prosessregel: store GUI-endringer/gjentatte designbrudd skal drøftes med Vegard
 Hvis noen (inkludert Claude Code) bryter FLERE av designreglene over på én gang, eller gjør en STOR endring i GUI-et (ny designretning, omfattende restrukturering av layout/navigasjon, fjerning/erstatning av eksisterende UI-mønstre) — drøft det med Vegard FØR det committes/merges til main, ikke i etterkant. Gjelder uansett om endringen kommer fra en annen bidragsyter (f.eks. Torstein) eller fra Claude Code selv. Små, isolerte endringer innenfor eksisterende designspråk (justere padding, bytte ett ikon, en enkelt hairline-border) trenger ikke forhåndsgodkjenning — det er gjentatte/store brudd og retningsendringer denne regelen gjelder. Bakgrunn: se 2026-08-25-beslutningen under om designfilosofi-uenigheten og at ekte branch protection ikke er teknisk mulig på dette GitHub-planet, så dette er den eneste reelle bremseklossen mot at store designendringer glir rett inn på main.
 
