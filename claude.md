@@ -71,6 +71,8 @@ Tilbakeknapp: KUN på mobil (MobilTilbakeKnapp/MobilTilbakeContext, `md:hidden`)
 
 ## Publisering
 - Etter hver endring: kjør testene, commit og push rett til `main` — ingen feature-branch/PR, ikke spør først. Push til `main` deployer automatisk til prod på Vercel (migrasjoner i `drizzle/` kjøres av `vercel-build`).
+- Etter push: deploy til prod med `NODE_OPTIONS=--use-system-ca npx vercel --prod --yes` (Vercel-prosjektet er koblet til `torvad/kom-an-igjen`, ikke `tvadlaexperis/kom-an-igjen`, så push trigger ikke auto-deploy). `--use-system-ca` trengs bak Zscaler på jobb-PC.
+- Commit-forfatter MÅ være `995574+torvad@users.noreply.github.com` (satt i lokal git config) — Vercel Hobby blokkerer deploy fra commits som ikke er fra eierens GitHub-konto.
 - Feiler testene: ikke push, si fra hva som feilet.
 - Ta kun med egne endringer i commiten — andre uncommittede filer i arbeidstreet lar du ligge.
 
