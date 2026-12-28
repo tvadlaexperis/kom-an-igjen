@@ -72,7 +72,6 @@ Tilbakeknapp: KUN på mobil (MobilTilbakeKnapp/MobilTilbakeContext, `md:hidden`)
 ## Publisering
 - Etter hver endring: kjør testene, commit og push rett til `main` — ingen feature-branch/PR, ikke spør først. Push til `main` deployer automatisk til prod på Vercel (migrasjoner i `drizzle/` kjøres av `vercel-build`).
 - Feiler testene: ikke push, si fra hva som feilet.
-- Unntak: store GUI-endringer / gjentatte designbrudd drøftes med Vegard før push (se prosessregelen under).
 - Ta kun med egne endringer i commiten — andre uncommittede filer i arbeidstreet lar du ligge.
 
 ## Prosessregel: store GUI-endringer/gjentatte designbrudd skal drøftes med Vegard
