@@ -4,7 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { aktivitetsforslag, arrangementer, arrangementGrupper, arrangementSporsmal, delarrangementer, grupper } from "@/db/schema";
+import { aktivitetsforslag, arrangementer, arrangementGrupper, arrangementSporsmal, arrangementUnntak, delarrangementer, grupper, personer } from "@/db/schema";
 import { validerArrangementTider } from "@/lib/arrangementValidering";
 import { nyId, nyKortkode } from "@/lib/id";
 import { hentInvitertRoster } from "@/lib/inviterteRoster";
@@ -156,6 +156,20 @@ export async function opprettArrangement(
         await db.insert(arrangementGrupper).values(
           gyldigeGrupper.map((g) => ({ id: nyId(), arrangementId, gruppeId: g.id })),
         );
+      }
+    }
+
+    // Personer krysset bort i "Hvem er invitert" — kun personer i denne org-en godtas.
+    const fjernedeIder = formData.getAll("fjernetPersonId").map(String);
+    if (fjernedeIder.length > 0) {
+      const gyldigePersoner = await db
+        .select({ id: personer.id })
+        .from(personer)
+        .where(and(eq(personer.organisasjonId, organisasjonId), inArray(personer.id, fjernedeIder)));
+      if (gyldigePersoner.length > 0) {
+        await db
+          .insert(arrangementUnntak)
+          .values(gyldigePersoner.map((p) => ({ id: nyId(), arrangementId, personId: p.id })));
       }
     }
 

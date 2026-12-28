@@ -13,7 +13,7 @@ import {
 } from "@/app/(app)/[orgSlug]/opprett/actions";
 import type { UtkastData } from "@/app/(app)/[orgSlug]/opprett/chatActions";
 import { DateTimeField, tilDatoVerdi } from "@/components/DateTimeField";
-import { IconAlertTriangle, IconChevronDown } from "@/components/icons";
+import { IconAlertTriangle, IconChevronDown, IconClose } from "@/components/icons";
 import { InfoTooltip } from "@/components/InfoTooltip";
 import { StedAutocomplete } from "@/components/StedAutocomplete";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -302,10 +302,17 @@ export function OpprettForm({
   }
   // Ingen grupper valgt = hele teamet inviteres (samme regel som hentInvitertRoster
   // bruker server-side) — så "mangler e-post"-scopet må følge akkurat den regelen.
-  const inviterte =
+  // Personer krysset bort fra "Vis hvem" — sendes som fjernetPersonId og trekkes fra
+  // server-side i hentInvitertRoster.
+  const [fjernede, setFjernede] = useState<Set<string>>(() => new Set());
+  function fjernInvitert(id: string) {
+    setFjernede((forrige) => new Set(forrige).add(id));
+  }
+  const inviterte = (
     valgteGrupper.size > 0
       ? (medlemmer ?? []).filter((m) => m.gruppeIder.some((id) => valgteGrupper.has(id)))
-      : (medlemmer ?? []);
+      : (medlemmer ?? [])
+  ).filter((m) => !fjernede.has(m.id));
   const manglerEpost = inviterte.filter((m) => !m.harEpost);
   const [delrader, setDelrader] = useState<DelRad[]>(() =>
     (defaultVerdier?.program ?? []).map((_, i) => ({ key: `utkast-${i}` })),
@@ -590,13 +597,34 @@ export function OpprettForm({
               {inviterte.map((m) => (
                 <li
                   key={m.id}
-                  className="rounded-full bg-background px-2.5 py-1 text-xs text-foreground/70"
+                  className="inline-flex items-center gap-0.5 rounded-full bg-background py-1 pl-2.5 pr-1 text-xs text-foreground/70"
                 >
                   {m.navn}
+                  <button
+                    type="button"
+                    onClick={() => fjernInvitert(m.id)}
+                    aria-label={`Fjern ${m.navn} fra gjestelisten`}
+                    title="Fjern"
+                    className="-my-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-foreground/40 transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <IconClose className="h-3 w-3" />
+                  </button>
                 </li>
               ))}
             </ul>
+            {fjernede.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setFjernede(new Set())}
+                className="mt-2 text-xs font-medium text-primary"
+              >
+                Angre fjerning ({fjernede.size})
+              </button>
+            )}
           </details>
+          {[...fjernede].map((id) => (
+            <input key={id} type="hidden" name="fjernetPersonId" value={id} />
+          ))}
           <ul className="mt-3 flex flex-wrap gap-2" data-btngruppe>
             {grupper.map((g) => {
               const valgt = valgteGrupper.has(g.id);

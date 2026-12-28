@@ -34,6 +34,7 @@ describe("hentInvitertRoster", () => {
     select.mockReset();
     select
       .mockReturnValueOnce(lagKjede([])) // arrangement_grupper-oppslaget: ingen rader
+      .mockReturnValueOnce(lagKjede([])) // arrangement_unntak: ingen fjernet
       .mockReturnValueOnce(lagKjede(helRoster)); // hele org-rosteret
 
     const resultat = await hentInvitertRoster("arr-1", "org-1");
@@ -48,17 +49,37 @@ describe("hentInvitertRoster", () => {
     ];
     select.mockReset();
     selectDistinct.mockReset();
-    select.mockReturnValueOnce(
-      lagKjede([
-        { gruppeId: "g-academy" },
-        { gruppeId: "g-senior" },
-      ]),
-    );
+    select
+      .mockReturnValueOnce(
+        lagKjede([
+          { gruppeId: "g-academy" },
+          { gruppeId: "g-senior" },
+        ]),
+      )
+      .mockReturnValueOnce(lagKjede([]));
     selectDistinct.mockReturnValueOnce(lagKjede(filtrertRoster));
 
     const resultat = await hentInvitertRoster("arr-2", "org-1");
 
     expect(resultat).toEqual(filtrertRoster);
     expect(resultat).toHaveLength(2);
+  });
+
+  it("utelater personer arrangøren har krysset bort", async () => {
+    select.mockReset();
+    selectDistinct.mockReset();
+    select
+      .mockReturnValueOnce(lagKjede([{ gruppeId: "g-lunsj" }]))
+      .mockReturnValueOnce(lagKjede([{ personId: "p4" }]));
+    selectDistinct.mockReturnValueOnce(
+      lagKjede([
+        { id: "p3", navn: "An" },
+        { id: "p4", navn: "Steinar" },
+      ]),
+    );
+
+    const resultat = await hentInvitertRoster("arr-3", "org-1");
+
+    expect(resultat).toEqual([{ id: "p3", navn: "An" }]);
   });
 });
